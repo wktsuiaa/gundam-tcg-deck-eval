@@ -70,7 +70,8 @@
         "type": "array",
         "items": { "$ref": "#/$defs/CardFaq" }
       }
-    }
+    },
+    "banList": { "$ref": "#/$defs/BanList" }
   },
   "$defs": {
     "TurnPhase": {
@@ -110,6 +111,80 @@
       "properties": {
         "q": { "type": "string", "minLength": 1 },
         "a": { "type": "string", "minLength": 1 }
+      }
+    },
+    "BanListCardRef": {
+      "type": "object",
+      "required": ["cardNo", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "cardNo": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 }
+      }
+    },
+    "RestrictedCardEntry": {
+      "type": "object",
+      "required": ["cardNo", "name", "maxCopies"],
+      "additionalProperties": false,
+      "properties": {
+        "cardNo": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "maxCopies": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "BannedPairEntry": {
+      "type": "object",
+      "required": ["a", "b"],
+      "additionalProperties": false,
+      "properties": {
+        "a": { "$ref": "#/$defs/BanListCardRef" },
+        "b": { "$ref": "#/$defs/BanListCardRef" }
+      }
+    },
+    "BannedPairGroup": {
+      "type": "object",
+      "required": ["id", "description", "cards"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "matchVanillaLv2Cost1Ap2Hp2": { "type": "boolean" },
+        "cards": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BanListCardRef" }
+        }
+      }
+    },
+    "BanList": {
+      "type": "object",
+      "required": [
+        "sourceUrl",
+        "effectiveDate",
+        "banned",
+        "restricted",
+        "bannedPairs",
+        "bannedPairGroups"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sourceUrl": { "type": "string", "minLength": 1 },
+        "effectiveDate": { "type": "string", "minLength": 1 },
+        "banned": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BanListCardRef" }
+        },
+        "restricted": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/RestrictedCardEntry" }
+        },
+        "bannedPairs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BannedPairEntry" }
+        },
+        "bannedPairGroups": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BannedPairGroup" }
+        }
       }
     }
   }

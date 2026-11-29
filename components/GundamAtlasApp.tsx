@@ -11,8 +11,12 @@ import type {
 } from '@/types/gundam';
 import { groupPrintsByCardNo } from '@/lib/gundam-keywords';
 import {
+  OFFICIAL_BAN_LIST,
   createBlankCustomDeck,
   decodeDeckShareParam,
+  findBannedPairConflicts,
+  getCardRestrictionStatus,
+  getEffectiveMaxCopies,
   resolveCardMap,
 } from '@/lib/deck-engine';
 import { CatalogWorkspace } from '@/components/CatalogWorkspace';
@@ -100,11 +104,34 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
   }, [decks, activeDeckId, hydrated]);
 
   const activeDeck = decks.find((d) => d.id === activeDeckId) ?? decks[0];
+  const banList = catalog.rules?.banList ?? OFFICIAL_BAN_LIST;
 
   const handleAddToActiveDeck = (card: GundamCardPrint) => {
     if (!activeDeck) return;
     const isResource = card.type === 'RESOURCE';
-    const maxCopy = isResource ? 10 : 4;
+    const ignoreBanList = Boolean(activeDeck.strategyBlueprint?.constraints?.ignoreBanList);
+    const maxCopy = isResource
+      ? 10
+      : getEffectiveMaxCopies(card, 4, banList, ignoreBanList);
+
+    if (!isResource && !ignoreBanList) {
+      const status = getCardRestrictionStatus(card, banList);
+      if (status.status === 'BANNED') {
+        setSyncNotice(`${card.cardNo} (${card.name}) is Banned under official rules (enable Casual Mode in Deck Builder to override).`);
+        return;
+      }
+      const selectedNos = new Set(activeDeck.mainDeck.filter((e) => e.qty > 0).map((e) => e.cardNo));
+      if (!selectedNos.has(card.cardNo)) {
+        const conflicts = findBannedPairConflicts(card, selectedNos, byCardNo, banList);
+        if (conflicts.length > 0) {
+          setSyncNotice(
+            `Banned Pair: ${card.cardNo} (${card.name}) cannot be paired with ${conflicts[0].cardNo} (${conflicts[0].name}) in "${activeDeck.name}".`
+          );
+          return;
+        }
+      }
+    }
+
     const targetList = isResource ? [...activeDeck.resourceDeck] : [...activeDeck.mainDeck];
     const idx = targetList.findIndex((e) => e.cardNo === card.cardNo);
 
@@ -262,6 +289,7 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
           group={inspectedGroup}
           initialPrintId={inspected?.printId}
           allCards={catalog.cards}
+          banList={banList}
           onAddToDeck={activeDeck ? handleAddToActiveDeck : undefined}
           activeDeckName={activeDeck?.name}
           onSelectCardNo={(cardNo) => setInspected({ cardNo })}

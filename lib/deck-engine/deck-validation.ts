@@ -1,4 +1,5 @@
-import type { CardColor, DeckEntry, DeckValidationResult, GundamCardPrint, SavedDeck } from '@/types/gundam';
+import type { BanListRules, CardColor, DeckEntry, DeckValidationResult, GundamCardPrint, SavedDeck } from '@/types/gundam';
+import { OFFICIAL_BAN_LIST, validateDeckBanList } from './banlist';
 import { MAIN_DECK_TYPES } from './shared';
 
 /** Hypergeometric probability of drawing >= minSuccesses in drawCount draws */
@@ -68,7 +69,8 @@ export function expandEntries(
 export function validateDeck(
   deck: SavedDeck,
   byPrintId: Map<string, GundamCardPrint>,
-  byCardNo: Map<string, GundamCardPrint>
+  byCardNo: Map<string, GundamCardPrint>,
+  banList: BanListRules = OFFICIAL_BAN_LIST
 ): DeckValidationResult {
   const mainExpanded = expandEntries(deck.mainDeck, byPrintId, byCardNo);
   const resExpanded = expandEntries(deck.resourceDeck, byPrintId, byCardNo);
@@ -102,6 +104,11 @@ export function validateDeck(
       errors.push(`${card.cardNo} (${card.name}) is not a RESOURCE card.`);
     }
   }
+
+  const ignoreBanList = Boolean(deck.strategyBlueprint?.constraints?.ignoreBanList);
+  const banCheck = validateDeckBanList(mainExpanded, banList, ignoreBanList);
+  errors.push(...banCheck.errors);
+  warnings.push(...banCheck.warnings);
 
   if (mainCount !== 50) {
     errors.push(`Main Deck requires exactly 50 cards (currently ${mainCount}/50).`);

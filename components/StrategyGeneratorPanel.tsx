@@ -139,6 +139,9 @@ export function StrategyGeneratorPanel({
     if (blueprint.constraints.strictTraitLinkLock) {
       parts.push('Strict Lock');
     }
+    if (blueprint.constraints.ignoreBanList) {
+      parts.push('Casual (Banlist Off)');
+    }
     return parts.join(' · ');
   }, [blueprint.constraints]);
 
@@ -616,6 +619,25 @@ export function StrategyGeneratorPanel({
                     })}
                   </div>
                 </div>
+
+                <label className="flex items-start gap-2.5 rounded-lg border border-white/[0.08] bg-[#0B0E14] p-3 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!blueprint.constraints.ignoreBanList}
+                    onChange={(e) =>
+                      onUpdateConstraints({ ignoreBanList: !e.target.checked })
+                    }
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-blue-500"
+                  />
+                  <div>
+                    <div className="font-medium text-white">
+                      Enforce Official Banned &amp; Restricted List
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      Excludes Banned cards (GD01-020), caps Restricted ⟨2⟩ cards (ST02-016), and blocks Banned Pairs automatically. Uncheck for Casual / Unlimited play.
+                    </p>
+                  </div>
+                </label>
 
                 <label className="flex items-start gap-2.5 rounded-lg border border-white/[0.08] bg-[#0B0E14] p-3 text-xs cursor-pointer">
                   <input

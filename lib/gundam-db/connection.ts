@@ -1,6 +1,7 @@
 import fsSync from 'node:fs';
 import path from 'node:path';
 import type { RulesPayload } from '@/types/gundam';
+import { OFFICIAL_BAN_LIST } from '@/lib/deck-engine/banlist';
 
 export interface SqliteStatement {
   get: (...args: unknown[]) => unknown;
@@ -52,6 +53,7 @@ export const DEFAULT_RULES_PAYLOAD: RulesPayload = {
   sections: [],
   generalFaqs: [],
   cardFaqs: {},
+  banList: OFFICIAL_BAN_LIST,
 };
 
 export function resolveSafeCollectionPath(code: string): string {

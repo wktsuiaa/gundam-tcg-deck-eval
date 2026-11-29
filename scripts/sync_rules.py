@@ -13,6 +13,7 @@ import html as html_lib
 import json
 import re
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -81,6 +82,103 @@ def parse_rules_page(html_str: str) -> tuple[list[dict], list[dict]]:
         })
 
     return sections, documents
+
+
+def find_ban_list_url(rules_html: str, base_url: str = RULES_URL) -> str | None:
+    for href, label in re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', rules_html, re.S | re.I):
+        text = clean_html(label)
+        if ("banned" in text.lower() and "restricted" in text.lower()) or "01_279" in href:
+            return urllib.parse.urljoin(base_url, href)
+    return None
+
+
+def _parse_card_ref(raw_text: str) -> dict | None:
+    cleaned = " ".join(clean_html(raw_text).split())
+    m = re.match(r"^([A-Z]{1,4}\d*-\d{3})\s+(.+)$", cleaned)
+    if not m:
+        return None
+    return {"cardNo": m.group(1), "name": m.group(2).strip()}
+
+
+def parse_ban_list_page(html_str: str, source_url: str) -> dict:
+    date_m = re.search(r'<div[^>]*class="date"[^>]*>(.*?)</div>', html_str, re.S | re.I)
+    effective_date = clean_html(date_m.group(1)) if date_m else ""
+
+    banned_idx = html_str.find('id="BannedCards"')
+    restricted_idx = html_str.find('id="RestrictedCards"')
+    pair_idx = html_str.find('id="BannedPair"')
+
+    banned_chunk = html_str[banned_idx:restricted_idx] if banned_idx != -1 and restricted_idx != -1 else ""
+    restricted_chunk = html_str[restricted_idx:pair_idx] if restricted_idx != -1 and pair_idx != -1 else ""
+    pair_chunk = html_str[pair_idx:] if pair_idx != -1 else ""
+
+    banned: list[dict] = []
+    seen_banned: set[str] = set()
+    for p_txt in re.findall(r'<p[^>]*style="[^"]*text-align:\s*center[^"]*"[^>]*>(.*?)</p>', banned_chunk, re.S | re.I):
+        ref = _parse_card_ref(p_txt)
+        if ref and ref["cardNo"] not in seen_banned:
+            seen_banned.add(ref["cardNo"])
+            banned.append(ref)
+
+    max_copies = 2
+    restr_head = re.search(r'Restricted Cards[^0-9]*(\d+)', restricted_chunk, re.I)
+    if restr_head:
+        max_copies = int(restr_head.group(1))
+
+    restricted: list[dict] = []
+    seen_restricted: set[str] = set()
+    for p_txt in re.findall(r'<p[^>]*style="[^"]*text-align:\s*center[^"]*"[^>]*>(.*?)</p>', restricted_chunk, re.S | re.I):
+        ref = _parse_card_ref(p_txt)
+        if ref and ref["cardNo"] not in seen_restricted:
+            seen_restricted.add(ref["cardNo"])
+            restricted.append({**ref, "maxCopies": max_copies})
+
+    banned_pairs: list[dict] = []
+    pair_cards_in_column2: set[str] = set()
+    for col2_block in re.findall(r'<div[^>]*class="[^"]*sideCol\s+column-2[^"]*"[^>]*>(.*?)</div>\s*</div>\s*</div>\s*</div>', pair_chunk, re.S | re.I):
+        refs = []
+        for p_txt in re.findall(r'<p[^>]*style="[^"]*text-align:\s*center[^"]*"[^>]*>(.*?)</p>', col2_block, re.S | re.I):
+            ref = _parse_card_ref(p_txt)
+            if ref:
+                refs.append(ref)
+        if len(refs) == 2:
+            banned_pairs.append({"a": refs[0], "b": refs[1]})
+            pair_cards_in_column2.add(refs[0]["cardNo"])
+            pair_cards_in_column2.add(refs[1]["cardNo"])
+
+    # Remaining card refs inside BannedPair belong to the Lv.2 / Cost 1 / 2 AP / 2 HP vanilla group
+    group_cards: list[dict] = []
+    seen_group: set[str] = set()
+    for p_txt in re.findall(r'<p[^>]*style="[^"]*text-align:\s*center[^"]*"[^>]*>(.*?)</p>', pair_chunk, re.S | re.I):
+        ref = _parse_card_ref(p_txt)
+        if ref and ref["cardNo"] not in pair_cards_in_column2 and ref["cardNo"] not in seen_group:
+            seen_group.add(ref["cardNo"])
+            group_cards.append(ref)
+
+    desc_m = re.search(r'<p[^>]*>(All combinations of cards that match[^<]+)</p>', pair_chunk, re.S | re.I)
+    group_desc = (
+        " ".join(clean_html(desc_m.group(1)).split())
+        if desc_m
+        else 'Any two distinct "Unit card that is Lv.2 with cost 1, 2 AP, and 2 HP, and without effects" cannot be used together.'
+    )
+
+    banned_pair_groups: list[dict] = []
+    if group_cards:
+        banned_pair_groups.append({
+            "id": "vanilla-lv2-cost1-ap2-hp2",
+            "description": group_desc,
+            "matchVanillaLv2Cost1Ap2Hp2": True,
+            "cards": group_cards,
+        })
+
+    return {
+        "sourceUrl": source_url,
+        "effectiveDate": effective_date or "Unknown",
+        "banned": banned,
+        "restricted": restricted,
+        "bannedPairs": banned_pairs,
+        "bannedPairGroups": banned_pair_groups,
+    }
 
 
 def parse_faq_result_items(html_str: str) -> tuple[list[dict], dict[str, list[dict]]]:
@@ -198,6 +296,8 @@ def main():
     documents: list[dict] = existing.get("documents", [])
     general_faqs: list[dict] = existing.get("generalFaqs", [])
     card_faqs: dict[str, list[dict]] = existing.get("cardFaqs", {})
+    ban_list: dict | None = existing.get("banList")
+    ban_list_url: str | None = None
 
     try:
         rules_html = fetch_text(RULES_URL)
@@ -206,9 +306,25 @@ def main():
             sections = parsed_sections
         if parsed_docs:
             documents = parsed_docs
+        ban_list_url = find_ban_list_url(rules_html, RULES_URL)
         print(f"Fetched rules page: {len(sections)} sections, {len(documents)} documents.", flush=True)
     except Exception as exc:
         print(f"Warning: could not fetch rules page ({exc}); keeping cached/default rules.", flush=True)
+
+    if ban_list_url:
+        try:
+            ban_html = fetch_text(ban_list_url)
+            parsed_ban = parse_ban_list_page(ban_html, ban_list_url)
+            if parsed_ban["banned"] or parsed_ban["restricted"] or parsed_ban["bannedPairs"]:
+                ban_list = parsed_ban
+                print(
+                    f"Fetched banlist ({ban_list['effectiveDate']}): "
+                    f"{len(ban_list['banned'])} banned, {len(ban_list['restricted'])} restricted, "
+                    f"{len(ban_list['bannedPairs'])} explicit pairs, {len(ban_list['bannedPairGroups'])} groups.",
+                    flush=True,
+                )
+        except Exception as exc:
+            print(f"Warning: could not fetch banlist page ({exc}); keeping cached banlist.", flush=True)
 
     try:
         faqs_html = fetch_text(FAQS_URL)
@@ -235,6 +351,8 @@ def main():
         "generalFaqs": general_faqs,
         "cardFaqs": card_faqs,
     }
+    if ban_list is not None:
+        rules_payload["banList"] = ban_list
     RULES_FILE.write_text(json.dumps(rules_payload, ensure_ascii=False, indent=2), encoding="utf-8")
     merged = merge_faqs_into_collections(card_faqs)
     print(f"Wrote {RULES_FILE} and updated FAQs in {merged} collection shard(s).", flush=True)

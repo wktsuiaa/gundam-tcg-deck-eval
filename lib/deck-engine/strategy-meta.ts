@@ -92,6 +92,7 @@ export const DEFAULT_CONSTRAINTS: DeckGenerationConstraints = {
   maxLv: null,
   rarityCap: 'ALL',
   strictTraitLinkLock: false,
+  ignoreBanList: false,
 };
 
 export function normalizeTraitFocus(raw?: string | string[] | null): string[] {
@@ -186,6 +187,10 @@ export function normalizeBlueprint(raw?: StrategyBlueprint): StrategyBlueprint {
     effectStyles,
     traitFocus: normalizeTraitFocus((raw as unknown as { traitFocus?: string | string[] }).traitFocus),
     targetHexagon,
-    constraints: { ...DEFAULT_CONSTRAINTS, ...(raw.constraints ?? {}) },
+    constraints: {
+      ...DEFAULT_CONSTRAINTS,
+      ...(raw.constraints ?? {}),
+      ignoreBanList: Boolean(raw.constraints?.ignoreBanList),
+    },
   };
 }

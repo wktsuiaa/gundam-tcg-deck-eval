@@ -138,9 +138,14 @@ describe('JSON Data Contracts (docs/schemas/*.schema.json)', () => {
     expect(validateSchema(packages, packagesSchema, packagesSchema)).toEqual([]);
   });
 
-  it('validates data/rules.json against rules.schema.json', () => {
-    const rules = loadJson('data', 'rules.json');
+  it('validates data/rules.json (including synced banList) against rules.schema.json', () => {
+    const rules = loadJson<{ banList?: { banned: unknown[]; restricted: unknown[]; bannedPairs: unknown[]; bannedPairGroups: unknown[] } }>('data', 'rules.json');
     expect(validateSchema(rules, rulesSchema, rulesSchema)).toEqual([]);
+    expect(rules.banList).toBeDefined();
+    expect(rules.banList!.banned.length).toBeGreaterThanOrEqual(1);
+    expect(rules.banList!.restricted.length).toBeGreaterThanOrEqual(1);
+    expect(rules.banList!.bannedPairs.length).toBeGreaterThanOrEqual(2);
+    expect(rules.banList!.bannedPairGroups.length).toBeGreaterThanOrEqual(1);
   });
 
   it('validates all 26 collection shards under data/collections/*.json against collection-shard.schema.json', () => {

@@ -46,14 +46,14 @@ In `getRecommendedCardsForStrategy`:
   - `8` copies minimum for density, deck search (`LOOK_TOP (Trait)`), Trash recursion (`DEPLOY_FROM_TRASH` / `ADD_FROM_TRASH_TO_HAND`), Trash-count (`TRASH_COUNT_AT_LEAST`), or mill-scaling effects (`GD04-116`).
   - Against a populated deck (`currentEntries.length > 0`), unmet `primaryClause` prerequisites apply a `-70` fit penalty (`-30` for secondary bonuses like `GD05-121` or `GD04-114`) with an explicit `Requires (...)` reason, while Enablers that satisfy a chosen card's missing **Effect Prerequisite** gain up to `+30` coherence. Against an empty deck (`[]`), Trait prerequisites check eligibility within `focusPool` (if `traitFocus` is set) or the constrained pool.
 
-## 4. Constraint Filtering & 3-Pass Strategy Generation (`generateStrategyDeck`)
+## 4. Constraint Filtering, Banlist Rules & 3-Pass Strategy Generation (`generateStrategyDeck`)
 
-1. `filterPoolByConstraints` filters unique base prints by `allowedPackageCodes`, `maxCost`, `maxLv`, `rarityCap`, target `colors`, and `strictTraitLinkLock` (which restricts to any selected `traitFocus` via OR logic + their Link partners, or Link-capable Unit/Pilot pairs if no trait is chosen).
-2. `evaluateConstraintFeasibility` verifies that at least 50 Main Deck card slots are reachable under `maxCopiesPerCard`.
+1. `filterPoolByConstraints` filters unique base prints by official **Banned Card** status (unless `ignoreBanList` is enabled), `allowedPackageCodes`, `maxCost`, `maxLv`, `rarityCap`, target `colors`, and `strictTraitLinkLock` (which restricts to any selected `traitFocus` via OR logic + their Link partners, or Link-capable Unit/Pilot pairs if no trait is chosen).
+2. `evaluateConstraintFeasibility` sums `getEffectiveMaxCopies` (capping **Restricted Cards** such as `ST02-016` at 2 copies) to verify that at least 50 Main Deck card slots are reachable.
 3. If `colors` is empty (**Any — Auto Best 2**), all 10 two-color combinations (`Blue`, `Green`, `Red`, `Purple`, `White`) are scored on their top 25 recommended cards, and the highest-scoring legal pair is selected.
-4. **3-Pass Sequential Selection** prevents empty-deck scoring from importing dead-brick Commands:
-   - **Pass 1 (Units)**: Ranks against the pool & `traitFocus` and fills Cost ≤ 2 early Units + curve Units while skipping `primaryClause`-blocked Units.
-   - **Pass 2 (Pilots & Bases)**: Re-scores candidates via `getRecommendedCardsForStrategy` against chosen Units, prioritizing Pilots that `[Link]` (`+35` per matched Unit) or unlock a chosen Unit's **Effect Prerequisite** (`+50`).
+4. **3-Pass Sequential Selection** prevents empty-deck scoring from importing dead-brick Commands and enforces **Banned Pair** exclusions dynamically (including both explicit pairs and any two distinct Lv.2 / Cost 1 / 2 AP / 2 HP vanilla Units):
+   - **Pass 1 (Units)**: Ranks against the pool & `traitFocus` and fills Cost ≤ 2 early Units + curve Units while skipping `primaryClause`-blocked Units and locking out conflicting **Banned Pair** partners once a member is chosen.
+   - **Pass 2 (Pilots & Bases)**: Re-scores candidates via `getRecommendedCardsForStrategy` against chosen Units, prioritizing Pilots that `[Link]` (`+35` per matched Unit) or unlock a chosen Unit's **Effect Prerequisite** (`+50`), while respecting Restricted caps and Pilot pair bans.
    - **Pass 3 (Commands & Fill)**: Re-scores remaining candidates against chosen Units + Pilots + Bases, selecting legal Commands (`unmetPrimary === false`) up to target Command count, filling remaining slots cleanly, and falling back to gated cards only if the constrained pool cannot reach 50 cards otherwise.
 
 ## 5. Hypergeometric Odds & Turn-by-Turn Win Chance (`computeTurnWinChances`)

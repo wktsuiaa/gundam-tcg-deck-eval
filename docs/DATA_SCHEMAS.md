@@ -85,6 +85,7 @@ Single document synced by `scripts/sync_rules.py` containing official deck-const
 | `sections` | `RuleSection[]` | `{ id, title, category, summary, sourceUrl }[]`. |
 | `generalFaqs` | `CardFaq[]` | `{ q, a }[]` for non-card-specific rules rulings. |
 | `cardFaqs` | `Record<string, CardFaq[]>` | Map from `cardNo` → `{ q, a }[]`. |
+| `banList` | `BanListRules` | Official Banned Cards (`0` copies), Restricted Cards (`maxCopies`), explicit Banned Pairs, and dynamic Banned Pair groups synced from the official Banned/Restricted notice. |
 
 ---
 

@@ -1,5 +1,6 @@
-import type { CardColor, DeckAnalysis, GundamCardPrint, HandVerdict, PacingTier, SavedDeck } from '@/types/gundam';
+import type { BanListRules, CardColor, DeckAnalysis, GundamCardPrint, HandVerdict, PacingTier, SavedDeck } from '@/types/gundam';
 import { doesPilotLinkUnit, isCommandPilot } from '@/lib/gundam-keywords';
+import { OFFICIAL_BAN_LIST } from './banlist';
 import { scoreSingleCardSignals } from './card-signals';
 import { expandEntries, validateDeck } from './deck-validation';
 import { classifyPacingAndStyle, computeHexagonAndBreakdowns } from './hexagon';
@@ -88,9 +89,10 @@ export function gradeSimulatedHand(
 export function analyzeDeck(
   deck: SavedDeck,
   byPrintId: Map<string, GundamCardPrint>,
-  byCardNo: Map<string, GundamCardPrint>
+  byCardNo: Map<string, GundamCardPrint>,
+  banList: BanListRules = OFFICIAL_BAN_LIST
 ): DeckAnalysis {
-  const validation = validateDeck(deck, byPrintId, byCardNo);
+  const validation = validateDeck(deck, byPrintId, byCardNo, banList);
   const mainExpanded = expandEntries(deck.mainDeck, byPrintId, byCardNo);
 
   const { hexagon, breakdowns, linkCoveragePct, avgCost, avgLv } =

@@ -13,3 +13,12 @@ export type { ConstraintFeasibility } from './deck-engine/constraints';
 export { getRecommendedCardsForStrategy, generateStrategyDeck } from './deck-engine/strategy-deck';
 export { exportDeckToText, parseDeckFromText, encodeDeckShareParam, decodeDeckShareParam, createBlankCustomDeck, STARTER_PRESETS, buildStarterDeckFromCatalog } from './deck-engine/deck-io';
 export type { StarterPresetMeta } from './deck-engine/deck-io';
+export {
+  OFFICIAL_BAN_LIST,
+  isVanillaLv2Cost1Ap2Hp2,
+  getCardRestrictionStatus,
+  getEffectiveMaxCopies,
+  findBannedPairConflicts,
+  validateDeckBanList,
+} from './deck-engine/banlist';
+export type { CardRestrictionKind, CardRestrictionStatus } from './deck-engine/banlist';

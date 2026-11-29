@@ -1,5 +1,6 @@
-import type { CardColor, GundamCardPrint, HexagonAxes, StrategyBlueprint } from '@/types/gundam';
+import type { BanListRules, CardColor, GundamCardPrint, HexagonAxes, StrategyBlueprint } from '@/types/gundam';
 import { doesPilotLinkUnit, isCommandPilot } from '@/lib/gundam-keywords';
+import { OFFICIAL_BAN_LIST, getCardRestrictionStatus, getEffectiveMaxCopies } from './banlist';
 import { MAIN_DECK_TYPES, clamp } from './shared';
 import { DEFAULT_BLUEPRINT, DEFAULT_CONSTRAINTS, TACTICAL_STYLE_META, normalizeTraitFocus } from './strategy-meta';
 
@@ -25,7 +26,8 @@ export function blendTargetHexagon(blueprint: StrategyBlueprint): HexagonAxes {
 
 export function filterPoolByConstraints(
   allCards: GundamCardPrint[],
-  blueprint: StrategyBlueprint
+  blueprint: StrategyBlueprint,
+  banList: BanListRules = OFFICIAL_BAN_LIST
 ): GundamCardPrint[] {
   const uniqueBase = new Map<string, GundamCardPrint>();
   for (const c of allCards) {
@@ -37,9 +39,13 @@ export function filterPoolByConstraints(
   }
 
   const c = blueprint.constraints ?? DEFAULT_CONSTRAINTS;
+  const ignoreBanList = Boolean(c.ignoreBanList);
   const allowedSets = new Set(c.allowedPackageCodes);
 
   let pool = [...uniqueBase.values()].filter((card) => {
+    if (!ignoreBanList && getCardRestrictionStatus(card, banList).status === 'BANNED') {
+      return false;
+    }
     if (allowedSets.size > 0 && !card.packageCodes.some((code) => allowedSets.has(code))) {
       return false;
     }
@@ -115,14 +121,18 @@ export interface ConstraintFeasibility {
 
 export function evaluateConstraintFeasibility(
   allCards: GundamCardPrint[],
-  blueprint: StrategyBlueprint
+  blueprint: StrategyBlueprint,
+  banList: BanListRules = OFFICIAL_BAN_LIST
 ): ConstraintFeasibility {
-  const pool = filterPoolByConstraints(allCards, blueprint);
+  const pool = filterPoolByConstraints(allCards, blueprint, banList);
   const maxCopies = blueprint.constraints?.maxCopiesPerCard ?? 4;
+  const ignoreBanList = Boolean(blueprint.constraints?.ignoreBanList);
+  const sumSlots = (cards: GundamCardPrint[]) =>
+    cards.reduce((s, card) => s + getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList), 0);
 
   if (blueprint.colors.length > 0) {
     const uniqueCards = pool.length;
-    const maxCards = uniqueCards * maxCopies;
+    const maxCards = sumSlots(pool);
     if (maxCards < 50) {
       return {
         feasible: false,
@@ -141,15 +151,16 @@ export function evaluateConstraintFeasibility(
 
   // Any (Auto Best 2 Colors): check if at least one 2-color pair has >= 50 max slots
   const colorList: CardColor[] = ['Blue', 'Green', 'Red', 'Purple', 'White'];
-  let bestPairCount = 0;
+  let bestPairSlots = 0;
   for (let i = 0; i < colorList.length; i++) {
     for (let j = i; j < colorList.length; j++) {
       const pair = new Set([colorList[i], colorList[j]]);
       const sub = pool.filter((c) => c.color === 'Colorless' || pair.has(c.color));
-      if (sub.length > bestPairCount) bestPairCount = sub.length;
+      const slots = sumSlots(sub);
+      if (slots > bestPairSlots) bestPairSlots = slots;
     }
   }
-  const maxCards = bestPairCount * maxCopies;
+  const maxCards = bestPairSlots;
   return {
     feasible: maxCards >= 50,
     uniqueCards: pool.length,

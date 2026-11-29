@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-11-22T14:49:33Z",
+  "syncedAt": "2026-11-29T04:06:08Z",
   "source": "https://www.gundam-gcg.com/asia-en/rules/",
   "faqSource": "https://www.gundam-gcg.com/asia-en/rules/faqs/",
   "deckConstruction": {
@@ -2967,6 +2967,142 @@
       {
         "q": "Can I choose not to activate this 【When Paired】 ability?",
         "a": "No. You are forced to activate this effect up to and including the portion \"Look at the top 3 cards of your deck.\" Whether or not you reveal an eligible card among them and return it to the top of your deck is your choice."
+      }
+    ]
+  },
+  "banList": {
+    "sourceUrl": "https://www.gundam-gcg.com/asia-en/news/01_279.html",
+    "effectiveDate": "September 25, 2026",
+    "banned": [
+      {
+        "cardNo": "GD01-020",
+        "name": "Anksha"
+      }
+    ],
+    "restricted": [
+      {
+        "cardNo": "ST02-016",
+        "name": "Corsica Base",
+        "maxCopies": 2
+      }
+    ],
+    "bannedPairs": [
+      {
+        "a": {
+          "cardNo": "ST01-010",
+          "name": "Amuro Ray"
+        },
+        "b": {
+          "cardNo": "ST05-010",
+          "name": "Mikazuki Augus"
+        }
+      },
+      {
+        "a": {
+          "cardNo": "GD01-008",
+          "name": "Guntank"
+        },
+        "b": {
+          "cardNo": "GD05-015",
+          "name": "M1 Astray Shrike"
+        }
+      }
+    ],
+    "bannedPairGroups": [
+      {
+        "id": "vanilla-lv2-cost1-ap2-hp2",
+        "description": "All combinations of cards that match the above description \"a Unit card that is Lv.2 with cost 1, 2 AP, and 2 HP, and without effects\" are included as banned pairs, and no more than four copies of one card matching this description can be used in a deck.",
+        "matchVanillaLv2Cost1Ap2Hp2": true,
+        "cards": [
+          {
+            "cardNo": "GD01-035",
+            "name": "Zaku Ⅱ"
+          },
+          {
+            "cardNo": "GD01-060",
+            "name": "Zaku Mariner"
+          },
+          {
+            "cardNo": "GD01-085",
+            "name": "Demi Garrison"
+          },
+          {
+            "cardNo": "GD02-013",
+            "name": "Hizack"
+          },
+          {
+            "cardNo": "GD02-080",
+            "name": "Nemo"
+          },
+          {
+            "cardNo": "GD03-032",
+            "name": "Zaku (Four Snake Eyes') [YETI] (GQ)"
+          },
+          {
+            "cardNo": "GD03-063",
+            "name": "0 Gundam"
+          },
+          {
+            "cardNo": "GD04-078",
+            "name": "Borjarnon"
+          },
+          {
+            "cardNo": "GD05-014",
+            "name": "Javelin"
+          },
+          {
+            "cardNo": "GD05-027",
+            "name": "Jegan"
+          },
+          {
+            "cardNo": "GD05-042",
+            "name": "Shining Gundam"
+          },
+          {
+            "cardNo": "GD05-062",
+            "name": "Hobby Hizack"
+          },
+          {
+            "cardNo": "GD05-077",
+            "name": "Leo"
+          },
+          {
+            "cardNo": "ST01-005",
+            "name": "GM"
+          },
+          {
+            "cardNo": "ST04-008",
+            "name": "Ginn"
+          },
+          {
+            "cardNo": "ST05-004",
+            "name": "Graze Custom"
+          },
+          {
+            "cardNo": "ST05-009",
+            "name": "Graze"
+          },
+          {
+            "cardNo": "ST06-004",
+            "name": "Gelgoog (GQ)"
+          },
+          {
+            "cardNo": "ST09-005",
+            "name": "Zaku Warrior"
+          },
+          {
+            "cardNo": "ST10-005",
+            "name": "Nemo"
+          },
+          {
+            "cardNo": "ST11-008",
+            "name": "Daughseat"
+          },
+          {
+            "cardNo": "ST12-010",
+            "name": "Slash Zaku Phantom"
+          }
+        ]
       }
     ]
   }

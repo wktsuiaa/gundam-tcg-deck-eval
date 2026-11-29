@@ -1,19 +1,21 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { X, Plus, ExternalLink, Layers, Link2, HelpCircle } from 'lucide-react';
-import type { GundamCardGroup, GundamCardPrint } from '@/types/gundam';
+import { X, Plus, ExternalLink, Layers, Link2, HelpCircle, ShieldAlert } from 'lucide-react';
+import type { BanListRules, GundamCardGroup, GundamCardPrint } from '@/types/gundam';
 import {
   CARD_COLOR_META,
   doesPilotLinkUnit,
   extractCardKeywords,
 } from '@/lib/gundam-keywords';
+import { OFFICIAL_BAN_LIST, getCardRestrictionStatus } from '@/lib/deck-engine';
 import { CardArtwork } from '@/components/CardArtwork';
 
 interface CardDetailDrawerProps {
   group: GundamCardGroup;
   initialPrintId?: string;
   allCards: GundamCardPrint[];
+  banList?: BanListRules;
   onAddToDeck?: (card: GundamCardPrint) => void;
   activeDeckName?: string;
   onSelectCardNo: (cardNo: string) => void;
@@ -24,6 +26,7 @@ export function CardDetailDrawer({
   group,
   initialPrintId,
   allCards,
+  banList = OFFICIAL_BAN_LIST,
   onAddToDeck,
   activeDeckName,
   onSelectCardNo,
@@ -38,6 +41,10 @@ export function CardDetailDrawer({
 
   const colorMeta = CARD_COLOR_META[activeCard.color] ?? CARD_COLOR_META.Colorless;
   const keywords = useMemo(() => extractCardKeywords(activeCard), [activeCard]);
+  const restriction = useMemo(
+    () => getCardRestrictionStatus(activeCard, banList),
+    [activeCard, banList]
+  );
 
   const linkPartners = useMemo(() => {
     const baseByNo = new Map<string, GundamCardPrint>();
@@ -206,6 +213,25 @@ export function CardDetailDrawer({
                 </div>
               </div>
             </div>
+
+            {/* Tournament Restriction Status */}
+            {restriction.status !== 'LEGAL' && (
+              <div
+                className={`flex items-start gap-2.5 rounded-lg border p-3.5 text-xs ${
+                  restriction.status === 'BANNED'
+                    ? 'border-red-500/40 bg-red-500/10 text-red-200'
+                    : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                }`}
+              >
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="space-y-1">
+                  <div className="font-semibold tracking-wide">
+                    Official Tournament Status: {restriction.label}
+                  </div>
+                  <p className="leading-relaxed opacity-90">{restriction.detail}</p>
+                </div>
+              </div>
+            )}
 
             {/* Card Effect */}
             <div className="space-y-2">

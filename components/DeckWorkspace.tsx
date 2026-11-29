@@ -36,6 +36,7 @@ import type {
   TurnOrderSetting,
 } from '@/types/gundam';
 import {
+  OFFICIAL_BAN_LIST,
   analyzeDeck,
   buildStarterDeckFromCatalog,
   computeTurnWinChances,
@@ -44,7 +45,10 @@ import {
   evaluateConstraintFeasibility,
   evaluateMatchupBetween,
   exportDeckToText,
+  findBannedPairConflicts,
   generateStrategyDeck,
+  getCardRestrictionStatus,
+  getEffectiveMaxCopies,
   getRecommendedCardsForStrategy,
   gradeSimulatedHand,
   META_ARCHETYPES,
@@ -127,11 +131,12 @@ export function DeckWorkspace({
 
   const { byPrintId, byCardNo } = useMemo(() => resolveCardMap(allCards), [allCards]);
   const activeDeck = decks.find((d) => d.id === activeDeckId) ?? decks[0];
+  const banList = rules?.banList ?? OFFICIAL_BAN_LIST;
 
   const analysis: DeckAnalysis | null = useMemo(() => {
     if (!activeDeck) return null;
-    return analyzeDeck(activeDeck, byPrintId, byCardNo);
-  }, [activeDeck, byPrintId, byCardNo]);
+    return analyzeDeck(activeDeck, byPrintId, byCardNo, banList);
+  }, [activeDeck, byPrintId, byCardNo, banList]);
 
   const deckUniqueCards = useMemo(() => {
     if (!activeDeck) return [];
@@ -239,21 +244,32 @@ export function DeckWorkspace({
   }, [uniqueBaseCards, pickerSearch, pickerType, pickerColorOnly, analysis]);
 
   const feasibility = useMemo(
-    () => evaluateConstraintFeasibility(allCards, blueprint),
-    [allCards, blueprint]
+    () => evaluateConstraintFeasibility(allCards, blueprint, banList),
+    [allCards, blueprint, banList]
   );
 
   const strategyRecommendations = useMemo(() => {
     if (!activeDeck) return [];
-    return getRecommendedCardsForStrategy(allCards, blueprint, activeDeck.mainDeck, 24);
-  }, [allCards, blueprint, activeDeck]);
+    return getRecommendedCardsForStrategy(allCards, blueprint, activeDeck.mainDeck, 24, banList);
+  }, [allCards, blueprint, activeDeck, banList]);
 
   const adjustDeckCard = (card: GundamCardPrint, delta: number) => {
     if (!activeDeck) return;
     const isResource = card.type === 'RESOURCE';
+    const ignoreBanList = Boolean(blueprint.constraints.ignoreBanList);
     const list = isResource ? [...activeDeck.resourceDeck] : [...activeDeck.mainDeck];
     const idx = list.findIndex((e) => e.cardNo === card.cardNo);
-    const maxPerCard = isResource ? 10 : 4;
+    const maxPerCard = isResource
+      ? 10
+      : getEffectiveMaxCopies(card, 4, banList, ignoreBanList);
+
+    if (delta > 0 && !isResource && !ignoreBanList) {
+      if (maxPerCard === 0) return;
+      const selectedNos = new Set(list.filter((e) => e.qty > 0).map((e) => e.cardNo));
+      if (!selectedNos.has(card.cardNo) && findBannedPairConflicts(card, selectedNos, byCardNo, banList).length > 0) {
+        return;
+      }
+    }
 
     if (idx === -1 && delta > 0) {
       list.push({ cardNo: card.cardNo, printId: card.printId, qty: Math.min(maxPerCard, delta) });
@@ -276,7 +292,7 @@ export function DeckWorkspace({
 
   const handleGenerateFromStrategy = () => {
     if (!activeDeck || !feasibility.feasible) return;
-    const generated = generateStrategyDeck(allCards, blueprint);
+    const generated = generateStrategyDeck(allCards, blueprint, banList);
     if (generated.mainDeck.length === 0) return;
 
     const styleLabel = blueprint.styles[0] ?? 'Custom';
@@ -702,7 +718,7 @@ export function DeckWorkspace({
             {analysis.validation.isLegal ? (
               <>
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>Tournament Legal</span>
+                <span>{blueprint.constraints.ignoreBanList ? 'Casual Legal' : 'Tournament Legal'}</span>
               </>
             ) : (
               <>
@@ -711,6 +727,21 @@ export function DeckWorkspace({
               </>
             )}
           </span>
+          <button
+            type="button"
+            onClick={() =>
+              updateConstraints({ ignoreBanList: !blueprint.constraints.ignoreBanList })
+            }
+            className={`flex items-center gap-1 rounded-md border px-2.5 py-1 font-sans text-[11px] font-medium transition-colors whitespace-nowrap ${
+              blueprint.constraints.ignoreBanList
+                ? 'border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+            }`}
+            title="Toggle official Banned & Restricted list enforcement for this deck"
+          >
+            <ShieldAlert className="h-3 w-3" />
+            <span>{blueprint.constraints.ignoreBanList ? 'Casual (Banlist Off)' : 'Banlist: Official'}</span>
+          </button>
           {rules && (
             <button
               type="button"
@@ -817,7 +848,17 @@ export function DeckWorkspace({
                         card.type === 'RESOURCE'
                           ? resQtyByNo.get(card.cardNo) ?? 0
                           : mainQtyByNo.get(card.cardNo) ?? 0;
-                      const max = card.type === 'RESOURCE' ? 10 : 4;
+                      const ignoreBanList = Boolean(blueprint.constraints.ignoreBanList);
+                      const restriction = getCardRestrictionStatus(card, banList);
+                      const max =
+                        card.type === 'RESOURCE'
+                          ? 10
+                          : getEffectiveMaxCopies(card, 4, banList, ignoreBanList);
+                      const pairConflicts =
+                        card.type === 'RESOURCE' || ignoreBanList || inDeck > 0
+                          ? []
+                          : findBannedPairConflicts(card, new Set(mainQtyByNo.keys()), byCardNo, banList);
+                      const addBlocked = inDeck >= max || pairConflicts.length > 0;
                       return (
                         <div
                           key={card.printId}
@@ -829,6 +870,21 @@ export function DeckWorkspace({
                             className="relative aspect-[5/7] w-full overflow-hidden rounded"
                           >
                             <CardArtwork card={card} className="h-full w-full" />
+                            {restriction.status !== 'LEGAL' && (
+                              <span
+                                className={`absolute left-1 top-1 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+                                  restriction.status === 'BANNED'
+                                    ? 'bg-red-600 text-white'
+                                    : 'bg-amber-500 text-slate-950'
+                                }`}
+                              >
+                                {restriction.status === 'BANNED'
+                                  ? 'BANNED'
+                                  : restriction.status === 'RESTRICTED'
+                                  ? `MAX ${restriction.maxCopies}`
+                                  : 'PAIR BAN'}
+                              </span>
+                            )}
                             {inDeck > 0 && (
                               <span className="absolute right-1 top-1 rounded bg-blue-600 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white">
                                 ×{inDeck}
@@ -856,10 +912,21 @@ export function DeckWorkspace({
                             <button
                               type="button"
                               onClick={() => adjustDeckCard(card, 1)}
-                              disabled={inDeck >= max}
+                              disabled={addBlocked}
+                              title={
+                                pairConflicts.length > 0
+                                  ? `Banned Pair with ${pairConflicts[0].cardNo} (${pairConflicts[0].name})`
+                                  : restriction.status !== 'LEGAL'
+                                  ? restriction.detail
+                                  : undefined
+                              }
                               className="flex h-7 flex-[2] items-center justify-center rounded bg-blue-600/85 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-35"
                             >
-                              + Add
+                              {pairConflicts.length > 0
+                                ? 'Pair Ban'
+                                : max === 0
+                                ? 'Banned'
+                                : '+ Add'}
                             </button>
                           </div>
                         </div>
@@ -876,7 +943,18 @@ export function DeckWorkspace({
                   ) : (
                     strategyRecommendations.map((rec) => {
                       const inDeck = mainQtyByNo.get(rec.card.cardNo) ?? 0;
-                      const maxCopy = blueprint.constraints.maxCopiesPerCard;
+                      const ignoreBanList = Boolean(blueprint.constraints.ignoreBanList);
+                      const restriction = getCardRestrictionStatus(rec.card, banList);
+                      const maxCopy = getEffectiveMaxCopies(
+                        rec.card,
+                        blueprint.constraints.maxCopiesPerCard,
+                        banList,
+                        ignoreBanList
+                      );
+                      const pairConflicts =
+                        ignoreBanList || inDeck > 0
+                          ? []
+                          : findBannedPairConflicts(rec.card, new Set(mainQtyByNo.keys()), byCardNo, banList);
                       return (
                         <div
                           key={rec.card.printId}
@@ -891,9 +969,22 @@ export function DeckWorkspace({
                           </button>
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="truncate text-xs font-semibold text-white">
-                                {rec.card.name}
-                              </span>
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="truncate text-xs font-semibold text-white">
+                                  {rec.card.name}
+                                </span>
+                                {restriction.status !== 'LEGAL' && (
+                                  <span
+                                    className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold shrink-0 ${
+                                      restriction.status === 'BANNED'
+                                        ? 'bg-red-500/20 text-red-300'
+                                        : 'bg-amber-500/20 text-amber-300'
+                                    }`}
+                                  >
+                                    {restriction.label}
+                                  </span>
+                                )}
+                              </div>
                               <span className="font-mono text-[11px] text-amber-300 tabular-nums shrink-0">
                                 {rec.fitScore}% fit · Coherence {rec.coherenceScore}
                               </span>
@@ -923,7 +1014,7 @@ export function DeckWorkspace({
                           <button
                             type="button"
                             onClick={() => adjustDeckCard(rec.card, 1)}
-                            disabled={inDeck >= maxCopy}
+                            disabled={inDeck >= maxCopy || pairConflicts.length > 0}
                             className="shrink-0 rounded-md bg-blue-600/85 px-2.5 py-2 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-35 whitespace-nowrap"
                           >
                             {inDeck > 0 ? `+1 (${inDeck})` : '+1'}
@@ -952,6 +1043,16 @@ export function DeckWorkspace({
                   ))}
                 </div>
               )}
+              {blueprint.constraints.ignoreBanList &&
+                analysis.validation.warnings.some((w) => w.startsWith('[Casual Mode]')) && (
+                  <div className="space-y-1 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-200">
+                    {analysis.validation.warnings
+                      .filter((w) => w.startsWith('[Casual Mode]'))
+                      .map((w, i) => (
+                        <div key={i}>• {w}</div>
+                      ))}
+                  </div>
+                )}
 
               <div className="max-h-[64vh] space-y-4 overflow-y-auto pr-1">
                 {(['UNIT', 'PILOT', 'COMMAND', 'BASE'] as const).map((cardType) => {
@@ -977,6 +1078,12 @@ export function DeckWorkspace({
                       ) : (
                         entries.map(({ entry, card }) => {
                           const cMeta = CARD_COLOR_META[card.color] ?? CARD_COLOR_META.Colorless;
+                          const ignoreBanList = Boolean(blueprint.constraints.ignoreBanList);
+                          const restriction = getCardRestrictionStatus(card, banList);
+                          const effectiveMax = getEffectiveMaxCopies(card, 4, banList, ignoreBanList);
+                          const pairConflicts = ignoreBanList
+                            ? []
+                            : findBannedPairConflicts(card, new Set(mainQtyByNo.keys()), byCardNo, banList);
                           return (
                             <div
                               key={card.cardNo}
@@ -991,8 +1098,27 @@ export function DeckWorkspace({
                                   <CardArtwork card={card} className="h-full w-full" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <div className="truncate font-medium text-slate-100">
-                                    {card.name}
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="truncate font-medium text-slate-100">
+                                      {card.name}
+                                    </span>
+                                    {(restriction.status === 'BANNED' ||
+                                      restriction.status === 'RESTRICTED' ||
+                                      pairConflicts.length > 0) && (
+                                      <span
+                                        className={`rounded px-1 py-0.5 font-mono text-[9px] font-bold shrink-0 ${
+                                          restriction.status === 'BANNED' || pairConflicts.length > 0
+                                            ? 'bg-red-500/20 text-red-300'
+                                            : 'bg-amber-500/20 text-amber-300'
+                                        }`}
+                                      >
+                                        {restriction.status === 'BANNED'
+                                          ? 'BANNED'
+                                          : pairConflicts.length > 0
+                                          ? 'PAIR BAN'
+                                          : `MAX ${restriction.maxCopies}`}
+                                      </span>
+                                    )}
                                   </div>
                                   <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400 tabular-nums">
                                     <span
@@ -1022,7 +1148,7 @@ export function DeckWorkspace({
                                 <button
                                   type="button"
                                   onClick={() => adjustDeckCard(card, 1)}
-                                  disabled={entry.qty >= 4}
+                                  disabled={entry.qty >= effectiveMax}
                                   className="flex h-6 w-6 items-center justify-center rounded border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-30"
                                   aria-label={`Add 1 ${card.name}`}
                                 >

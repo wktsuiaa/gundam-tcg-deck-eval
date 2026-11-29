@@ -86,6 +86,36 @@ export interface DeckConstructionRules {
   turnPhases: { phase: string; summary: string }[];
 }
 
+export interface BanListCardRef {
+  cardNo: string;
+  name: string;
+}
+
+export interface RestrictedCardEntry extends BanListCardRef {
+  maxCopies: number;
+}
+
+export interface BannedPairEntry {
+  a: BanListCardRef;
+  b: BanListCardRef;
+}
+
+export interface BannedPairGroup {
+  id: string;
+  description: string;
+  matchVanillaLv2Cost1Ap2Hp2?: boolean;
+  cards: BanListCardRef[];
+}
+
+export interface BanListRules {
+  sourceUrl: string;
+  effectiveDate: string;
+  banned: BanListCardRef[];
+  restricted: RestrictedCardEntry[];
+  bannedPairs: BannedPairEntry[];
+  bannedPairGroups: BannedPairGroup[];
+}
+
 export interface RulesPayload {
   syncedAt: string;
   source: string;
@@ -95,6 +125,7 @@ export interface RulesPayload {
   sections: RuleSection[];
   generalFaqs: CardFaq[];
   cardFaqs: Record<string, CardFaq[]>;
+  banList?: BanListRules;
 }
 
 export interface CatalogPayload {
@@ -154,6 +185,7 @@ export interface DeckGenerationConstraints {
   maxLv: number | null;
   rarityCap: 'ALL' | 'NO_LR' | 'C_U_R_ONLY';
   strictTraitLinkLock: boolean;
+  ignoreBanList?: boolean;
 }
 
 export interface StrategyBlueprint {

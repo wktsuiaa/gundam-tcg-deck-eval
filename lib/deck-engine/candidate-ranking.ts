@@ -1,6 +1,7 @@
-import type { DeckEntry, DeckRecommendation, GundamCardPrint, HexagonAxes, StrategyBlueprint, TacticalStyleTag } from '@/types/gundam';
+import type { BanListRules, DeckEntry, DeckRecommendation, GundamCardPrint, HexagonAxes, StrategyBlueprint, TacticalStyleTag } from '@/types/gundam';
 import { doesPilotLinkUnit, extractPilotNamesForLink, isCommandPilot } from '@/lib/gundam-keywords';
 import { type EffectPrerequisite, type SynergyNodeKey } from '@/lib/effect-parser';
+import { OFFICIAL_BAN_LIST, findBannedPairConflicts, getEffectiveMaxCopies } from './banlist';
 import { CardSignalScores, collectLoweredSteps, scoreSingleCardSignals } from './card-signals';
 import { blendTargetHexagon, filterPoolByConstraints } from './constraints';
 import { EMPTY_SYNERGY, clamp } from './shared';
@@ -162,20 +163,28 @@ export function rankCandidatesForStrategy(
   allCards: GundamCardPrint[],
   blueprint: StrategyBlueprint,
   currentEntries: DeckEntry[],
-  limit = 24
+  limit = 24,
+  banList: BanListRules = OFFICIAL_BAN_LIST
 ): RankedInternal[] {
-  const pool = filterPoolByConstraints(allCards, blueprint);
+  const pool = filterPoolByConstraints(allCards, blueprint, banList);
   const uniqueByNo = new Map(pool.map((c) => [c.cardNo, c]));
+  const allByCardNo = new Map<string, GundamCardPrint>();
+  for (const c of allCards) {
+    const prev = allByCardNo.get(c.cardNo);
+    if (!prev || (prev.isParallel && !c.isParallel)) allByCardNo.set(c.cardNo, c);
+  }
 
   const maxCopies = blueprint.constraints?.maxCopiesPerCard ?? 4;
+  const ignoreBanList = Boolean(blueprint.constraints?.ignoreBanList);
   const currentCounts = new Map<string, number>();
   const currentCardObjs: { card: GundamCardPrint; qty: number }[] = [];
   const currentCards: GundamCardPrint[] = [];
   const deckTraitFreq = new Map<string, number>();
 
   for (const e of currentEntries) {
+    if (e.qty <= 0) continue;
     currentCounts.set(e.cardNo, (currentCounts.get(e.cardNo) ?? 0) + e.qty);
-    const c = uniqueByNo.get(e.cardNo);
+    const c = uniqueByNo.get(e.cardNo) ?? allByCardNo.get(e.cardNo);
     if (c) {
       currentCardObjs.push({ card: c, qty: e.qty });
       currentCards.push(c);
@@ -184,6 +193,7 @@ export function rankCandidatesForStrategy(
       }
     }
   }
+  const selectedCardNos = new Set(currentCounts.keys());
 
   const poolTraitFreq = new Map<string, number>();
   for (const c of pool) {
@@ -238,7 +248,11 @@ export function rankCandidatesForStrategy(
   const scored: RankedInternal[] = [];
 
   for (const card of pool) {
-    if ((currentCounts.get(card.cardNo) ?? 0) >= maxCopies) continue;
+    const effectiveMax = getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList);
+    if ((currentCounts.get(card.cardNo) ?? 0) >= effectiveMax) continue;
+    if (!ignoreBanList && findBannedPairConflicts(card, selectedCardNos, allByCardNo, banList).length > 0) {
+      continue;
+    }
 
     const sig = scoreSingleCardSignals(card);
     const axisContribs: { axis: keyof HexagonAxes; val: number }[] = [

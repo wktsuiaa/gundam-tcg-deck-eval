@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { X, BookOpen, ExternalLink, Search, ShieldCheck } from 'lucide-react';
+import { X, BookOpen, ExternalLink, Search, ShieldCheck, ShieldAlert } from 'lucide-react';
 import type { RulesPayload } from '@/types/gundam';
+import { OFFICIAL_BAN_LIST } from '@/lib/deck-engine';
 
 interface RulesModalProps {
   rules: RulesPayload;
@@ -11,7 +12,8 @@ interface RulesModalProps {
 
 export function RulesModal({ rules, onClose }: RulesModalProps) {
   const [faqQuery, setFaqQuery] = useState('');
-  const [tab, setTab] = useState<'overview' | 'faqs'>('overview');
+  const [tab, setTab] = useState<'overview' | 'banlist' | 'faqs'>('overview');
+  const banList = rules.banList ?? OFFICIAL_BAN_LIST;
 
   const filteredFaqs = useMemo(() => {
     const q = faqQuery.trim().toLowerCase();
@@ -71,6 +73,17 @@ export function RulesModal({ rules, onClose }: RulesModalProps) {
               }`}
             >
               Deck Rules &amp; Turn Phases
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('banlist')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                tab === 'banlist'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Banned &amp; Restricted
             </button>
             <button
               type="button"
@@ -203,6 +216,115 @@ export function RulesModal({ rules, onClose }: RulesModalProps) {
                 </div>
               )}
             </>
+          ) : tab === 'banlist' ? (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-[#131822] px-4 py-3 text-xs">
+                <div className="flex items-center gap-2 text-slate-200">
+                  <ShieldAlert className="h-4 w-4 text-amber-400 shrink-0" />
+                  <span>
+                    Official List Effective <strong className="text-white">{banList.effectiveDate}</strong>
+                  </span>
+                </div>
+                <a
+                  href={banList.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-blue-300 hover:text-blue-200"
+                >
+                  <span>Official Banlist Notice</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+
+              {/* Banned Cards */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-red-400">
+                  Banned Cards (0 copies permitted)
+                </h3>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {banList.banned.map((card) => (
+                    <div
+                      key={card.cardNo}
+                      className="flex items-center justify-between rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs"
+                    >
+                      <span className="font-medium text-white">{card.name}</span>
+                      <span className="font-mono text-red-300">{card.cardNo}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Restricted Cards */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                  Restricted Cards (Limited copies permitted)
+                </h3>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {banList.restricted.map((card) => (
+                    <div
+                      key={card.cardNo}
+                      className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs"
+                    >
+                      <div>
+                        <div className="font-medium text-white">{card.name}</div>
+                        <div className="text-[11px] text-amber-200/80">
+                          Max {card.maxCopies} copies per deck
+                        </div>
+                      </div>
+                      <span className="font-mono text-amber-300">{card.cardNo}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Explicit Banned Pairs */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                  Banned Pairs (Cannot be used in the same deck)
+                </h3>
+                <div className="space-y-2">
+                  {banList.bannedPairs.map((pair, idx) => (
+                    <div
+                      key={idx}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-[#131822] px-3.5 py-2.5 text-xs"
+                    >
+                      <span className="text-slate-100">
+                        <strong className="font-mono text-amber-300">{pair.a.cardNo}</strong> {pair.a.name}
+                      </span>
+                      <span className="text-[11px] font-semibold uppercase text-red-400">
+                        + cannot pair with +
+                      </span>
+                      <span className="text-slate-100">
+                        <strong className="font-mono text-amber-300">{pair.b.cardNo}</strong> {pair.b.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Banned Pair Groups */}
+              {banList.bannedPairGroups.map((grp) => (
+                <div key={grp.id} className="space-y-2.5">
+                  <div className="space-y-1">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                      Banned Pair Group (Lv.2 · Cost 1 · 2 AP · 2 HP · Vanilla Units)
+                    </h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">{grp.description}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                    {grp.cards.map((c) => (
+                      <div
+                        key={c.cardNo}
+                        className="flex items-center justify-between gap-2 rounded border border-white/[0.07] bg-[#131822] px-2.5 py-1.5 text-[11px]"
+                      >
+                        <span className="truncate text-slate-200">{c.name}</span>
+                        <span className="font-mono text-slate-400 shrink-0">{c.cardNo}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : (
             <div className="space-y-4">
               <div className="relative">

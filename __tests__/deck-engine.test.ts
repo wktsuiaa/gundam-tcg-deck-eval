@@ -25,6 +25,11 @@ import {
   resolveCardMap,
   scoreSingleCardSignals,
   validateDeck,
+  OFFICIAL_BAN_LIST,
+  getCardRestrictionStatus,
+  getEffectiveMaxCopies,
+  findBannedPairConflicts,
+  isVanillaLv2Cost1Ap2Hp2,
 } from '@/lib/deck-engine';
 
 function makeCard(overrides: Partial<GundamCardPrint>): GundamCardPrint {
@@ -522,29 +527,29 @@ describe('Seam 2: Parsed Effect Styles, False-Positive Fixes & Knowledge Map Syn
   });
 });
 
-describe('Seam 3: Effect Prerequisite Enforcement, Trait Cohesion & Multi-Pass Deck Builder', () => {
-  function loadRealCatalog(): GundamCardPrint[] {
-    const effectsDir = path.join(process.cwd(), 'data', 'effects');
-    const effectsByCardNo = new Map<string, CompiledCardEffect>();
-    for (const file of fs.readdirSync(effectsDir).filter((f) => f.endsWith('.json')).sort()) {
-      const shard = JSON.parse(fs.readFileSync(path.join(effectsDir, file), 'utf8')) as EffectShardFile;
-      for (const [cardNo, eff] of Object.entries(shard.effects ?? {})) {
-        effectsByCardNo.set(cardNo, eff);
-      }
+function loadRealCatalog(): GundamCardPrint[] {
+  const effectsDir = path.join(process.cwd(), 'data', 'effects');
+  const effectsByCardNo = new Map<string, CompiledCardEffect>();
+  for (const file of fs.readdirSync(effectsDir).filter((f) => f.endsWith('.json')).sort()) {
+    const shard = JSON.parse(fs.readFileSync(path.join(effectsDir, file), 'utf8')) as EffectShardFile;
+    for (const [cardNo, eff] of Object.entries(shard.effects ?? {})) {
+      effectsByCardNo.set(cardNo, eff);
     }
-
-    const dir = path.join(process.cwd(), 'data', 'collections');
-    const out: GundamCardPrint[] = [];
-    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
-      const raw = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-      for (const card of (raw.cards ?? []) as GundamCardPrint[]) {
-        const compiledEffect = effectsByCardNo.get(card.cardNo);
-        out.push(compiledEffect ? { ...card, compiledEffect } : card);
-      }
-    }
-    return out;
   }
 
+  const dir = path.join(process.cwd(), 'data', 'collections');
+  const out: GundamCardPrint[] = [];
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+    const raw = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    for (const card of (raw.cards ?? []) as GundamCardPrint[]) {
+      const compiledEffect = effectsByCardNo.get(card.cardNo);
+      out.push(compiledEffect ? { ...card, compiledEffect } : card);
+    }
+  }
+  return out;
+}
+
+describe('Seam 3: Effect Prerequisite Enforcement, Trait Cohesion & Multi-Pass Deck Builder', () => {
   const realCatalog = loadRealCatalog();
   const { byPrintId, byCardNo } = resolveCardMap(realCatalog);
 
@@ -719,5 +724,153 @@ describe('Strategy vocabulary & Attack / Ping axis', () => {
     expect(next.targetHexagon.attack).toBe(DEFAULT_BLUEPRINT.targetHexagon.attack);
     expect(next.targetHexagon.aggro).toBe(60);
     expect('tempo' in next.targetHexagon).toBe(false);
+  });
+});
+
+describe('Official Banned, Restricted, and Banned Pair Rules', () => {
+  const realCards = loadRealCatalog();
+  const { byPrintId: realByPrintId, byCardNo: realByCardNo } = resolveCardMap(realCards);
+  const resCard = realCards.find((c) => c.type === 'RESOURCE')!;
+
+  const make50Base = (overrides: { cardNo: string; qty: number }[]) => {
+    const entries = overrides.map((o) => {
+      const c = realByCardNo.get(o.cardNo)!;
+      return { cardNo: c.cardNo, printId: c.printId, qty: o.qty };
+    });
+    const used = entries.reduce((s, e) => s + e.qty, 0);
+    // Fill remaining slots with legal Blue/White units & commands
+    const fillers = ['ST01-001', 'ST01-002', 'ST01-003', 'ST01-004', 'ST01-006', 'ST01-007', 'ST01-008', 'ST01-009', 'ST01-011', 'ST01-012', 'ST01-013', 'ST01-014', 'ST01-015'];
+    let rem = 50 - used;
+    for (const no of fillers) {
+      if (rem <= 0) break;
+      if (entries.some((e) => e.cardNo === no)) continue;
+      const c = realByCardNo.get(no)!;
+      const q = Math.min(4, rem);
+      entries.push({ cardNo: c.cardNo, printId: c.printId, qty: q });
+      rem -= q;
+    }
+    const deck = createBlankCustomDeck(1);
+    deck.mainDeck = entries;
+    deck.resourceDeck = [{ cardNo: resCard.cardNo, printId: resCard.printId, qty: 10 }];
+    return deck;
+  };
+
+  it('rejects Banned GD01-020 Anksha and enforces Restricted <2> on ST02-016 Corsica Base', () => {
+    const anksha = realByCardNo.get('GD01-020')!;
+    const corsica = realByCardNo.get('ST02-016')!;
+    expect(getCardRestrictionStatus(anksha, OFFICIAL_BAN_LIST).status).toBe('BANNED');
+    expect(getEffectiveMaxCopies(anksha, 4, OFFICIAL_BAN_LIST, false)).toBe(0);
+    expect(getCardRestrictionStatus(corsica, OFFICIAL_BAN_LIST).status).toBe('RESTRICTED');
+    expect(getEffectiveMaxCopies(corsica, 4, OFFICIAL_BAN_LIST, false)).toBe(2);
+
+    const bannedDeck = make50Base([{ cardNo: 'GD01-020', qty: 1 }]);
+    const bannedRes = validateDeck(bannedDeck, realByPrintId, realByCardNo, OFFICIAL_BAN_LIST);
+    expect(bannedRes.isLegal).toBe(false);
+    expect(bannedRes.errors.some((e) => e.includes('GD01-020') && e.includes('Banned'))).toBe(true);
+
+    const overRestricted = make50Base([{ cardNo: 'ST02-016', qty: 3 }]);
+    const restrErr = validateDeck(overRestricted, realByPrintId, realByCardNo, OFFICIAL_BAN_LIST);
+    expect(restrErr.isLegal).toBe(false);
+    expect(restrErr.errors.some((e) => e.includes('ST02-016') && e.includes('Restricted'))).toBe(true);
+
+    const legalRestricted = make50Base([{ cardNo: 'ST02-016', qty: 2 }]);
+    const legalRes = validateDeck(legalRestricted, realByPrintId, realByCardNo, OFFICIAL_BAN_LIST);
+    expect(legalRes.isLegal).toBe(true);
+  });
+
+  it('rejects explicit Banned Pairs (ST01-010 + ST05-010 and GD01-008 + GD05-015) and Lv.2 2/2 vanilla combinations including GD06', () => {
+    const pilotPairDeck = make50Base([
+      { cardNo: 'ST01-010', qty: 2 },
+      { cardNo: 'ST05-010', qty: 2 },
+    ]);
+    const pilotRes = validateDeck(pilotPairDeck, realByPrintId, realByCardNo, OFFICIAL_BAN_LIST);
+    expect(pilotRes.isLegal).toBe(false);
+    expect(pilotRes.errors.some((e) => e.includes('ST01-010') && e.includes('ST05-010'))).toBe(true);
+
+    const unitPairDeck = make50Base([
+      { cardNo: 'GD01-008', qty: 2 },
+      { cardNo: 'GD05-015', qty: 2 },
+    ]);
+    const unitRes = validateDeck(unitPairDeck, realByPrintId, realByCardNo, OFFICIAL_BAN_LIST);
+    expect(unitRes.isLegal).toBe(false);
+    expect(unitRes.errors.some((e) => e.includes('GD01-008') && e.includes('GD05-015'))).toBe(true);
+
+    // Dynamic Lv.2 Cost 1 2AP/2HP vanilla predicate catches GD06 prints as well
+    const gd06Gaza = realByCardNo.get('GD06-028')!;
+    const gd06Windam = realByCardNo.get('GD06-047')!;
+    expect(isVanillaLv2Cost1Ap2Hp2(gd06Gaza)).toBe(true);
+    expect(isVanillaLv2Cost1Ap2Hp2(gd06Windam)).toBe(true);
+
+    const vanillaMixDeck = make50Base([
+      { cardNo: 'GD06-028', qty: 2 },
+      { cardNo: 'ST01-005', qty: 2 },
+    ]);
+    const vanillaRes = validateDeck(vanillaMixDeck, realByPrintId, realByCardNo, OFFICIAL_BAN_LIST);
+    expect(vanillaRes.isLegal).toBe(false);
+    expect(vanillaRes.errors.some((e) => e.includes('GD06-028') && e.includes('ST01-005'))).toBe(true);
+
+    // Single Lv.2 vanilla up to 4 copies is legal
+    const singleVanilla = make50Base([{ cardNo: 'ST01-005', qty: 4 }]);
+    expect(validateDeck(singleVanilla, realByPrintId, realByCardNo, OFFICIAL_BAN_LIST).isLegal).toBe(true);
+  });
+
+  it('allows Casual Mode (ignoreBanList) override with warnings instead of errors', () => {
+    const deck = make50Base([{ cardNo: 'GD01-020', qty: 2 }]);
+    deck.strategyBlueprint = {
+      ...DEFAULT_BLUEPRINT,
+      constraints: { ...DEFAULT_CONSTRAINTS, ignoreBanList: true },
+    };
+    const res = validateDeck(deck, realByPrintId, realByCardNo, OFFICIAL_BAN_LIST);
+    expect(res.isLegal).toBe(true);
+    expect(res.warnings.some((w) => w.startsWith('[Casual Mode]') && w.includes('GD01-020'))).toBe(true);
+  });
+
+  it('excludes Banned cards, caps Restricted cards, and blocks Banned Pair partners in Strategy Generator & recommendations', () => {
+    const bp: StrategyBlueprint = {
+      ...DEFAULT_BLUEPRINT,
+      colors: ['Blue', 'Purple'],
+      pacing: 'Early Rush',
+      styles: ['Rush / Aggro'],
+    };
+    const pool = filterPoolByConstraints(realCards, bp, OFFICIAL_BAN_LIST);
+    expect(pool.some((c) => c.cardNo === 'GD01-020')).toBe(false);
+
+    // Recommendations exclude ST05-010 when ST01-010 is already in the deck
+    const recs = getRecommendedCardsForStrategy(
+      realCards,
+      bp,
+      [{ cardNo: 'ST01-010', printId: 'ST01-010', qty: 1 }],
+      200,
+      OFFICIAL_BAN_LIST
+    );
+    expect(recs.some((r) => r.card.cardNo === 'ST05-010')).toBe(false);
+
+    // Generated deck must pass strict official validateDeck
+    const gen = generateStrategyDeck(realCards, bp, OFFICIAL_BAN_LIST);
+    expect(gen.mainDeck.length).toBeGreaterThan(0);
+    const genDeck = {
+      ...createBlankCustomDeck(1),
+      mainDeck: gen.mainDeck,
+      resourceDeck: gen.resourceDeck,
+      strategyBlueprint: bp,
+    };
+    const val = validateDeck(genDeck, realByPrintId, realByCardNo, OFFICIAL_BAN_LIST);
+    expect(val.isLegal).toBe(true);
+    expect(val.errors).toEqual([]);
+
+    // Also verify feasibility caps ST02-016 at 2 slots instead of 4
+    const corsicaOnlyBp: StrategyBlueprint = {
+      ...DEFAULT_BLUEPRINT,
+      colors: ['Blue'],
+      constraints: { ...DEFAULT_CONSTRAINTS, allowedPackageCodes: ['ST02'], maxCopiesPerCard: 4 },
+    };
+    const feasWithBan = evaluateConstraintFeasibility(realCards, corsicaOnlyBp, OFFICIAL_BAN_LIST);
+    const feasCasual = evaluateConstraintFeasibility(
+      realCards,
+      { ...corsicaOnlyBp, constraints: { ...corsicaOnlyBp.constraints, ignoreBanList: true } },
+      OFFICIAL_BAN_LIST
+    );
+    expect(feasWithBan.maxCards).toBe(feasCasual.maxCards - 2);
+    expect(findBannedPairConflicts(realByCardNo.get('ST05-010')!, new Set(['ST01-010']), realByCardNo, OFFICIAL_BAN_LIST)).toHaveLength(1);
   });
 });

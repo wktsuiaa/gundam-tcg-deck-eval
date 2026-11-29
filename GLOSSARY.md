@@ -28,6 +28,22 @@ _Avoid_: Soft preference, recommendation weight
 Whether the eligible card pool remaining after applying all Generation Constraints can legally form a 50-card Main Deck under the configured copy limit.
 _Avoid_: Deck legality
 
+**Deck Legality**:
+Whether an assembled deck satisfies all official tournament construction rules—deck sizes, color limit, copy limits, and the **Banned Card**, **Restricted Card**, and **Banned Pair** rules.
+_Avoid_: Pool Feasibility
+
+**Banned Card**:
+A card designated as prohibited for tournament play, allowing zero copies across a deck.
+_Avoid_: Excluded card, blocked card
+
+**Restricted Card**:
+A card capped below the standard four-copy limit by official tournament rules (for example, maximum two copies per deck).
+_Avoid_: Limited card, semi-limited card
+
+**Banned Pair**:
+Two cards—either an explicit pair or any two distinct cards from a designated group—that are legal individually but prohibited from appearing together in the same deck.
+_Avoid_: Conflict pair, mutual exclusion
+
 **Trait Focus**:
 An optional multi-select set of card traits (matched with OR logic) used to anchor coherence scoring and strict trait/link locking during recommendations and deck generation.
 _Avoid_: Series filter, Faction lock
