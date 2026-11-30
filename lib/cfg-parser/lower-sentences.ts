@@ -7,120 +7,27 @@ import type {
   LinkRequirement,
 } from '../effect-parser.ts';
 import { lowerConditionTokens } from './lower-conditions.ts';
-import { consumeLookTopFollowUps, findTrailingLookTop } from './lower-looktop.ts';
+import { consumeLookTopFollowUps, findTrailingLookTop, type LookTopStep } from './lower-looktop.ts';
+import {
+  buildInlineGrantClause,
+  lowerIfPreviousSucceeded,
+  tryLowerThenTurnConditional,
+  tryLowerWhenDamageReduce,
+} from './lower-sentence-helpers.ts';
 import {
   lowerDuration,
-  lowerTargetSelector,
   lowerTriggerEventFromTokens,
 } from './lower-selectors.ts';
 import { lowerBasicSentenceTokens, resolveSubjectTokens, type LoweringState } from './lower-steps-basic.ts';
-import { Comma, Colon, CostSep, KwInstead, KwWhen, Period, TimingTag } from './tokens.ts';
+import { Comma, Colon, CostSep, KwInstead, TimingTag } from './tokens.ts';
 import {
-  extractAllTraitsFromTokens,
-  extractKeywordsFromTokens,
   findWordSeq,
   flattenCstTokens,
   hasAnyWord,
   hasWordSeq,
-  parseIntTok,
-  parseLvConstraintFromTokens,
   parseTimingTagString,
 } from './token-utils.ts';
 
-function lowerIfPreviousSucceeded(
-  condToks: IToken[],
-  thenToks: IToken[],
-  state: LoweringState
-): Extract<EffectStep, { action: 'IF_PREVIOUS_SUCCEEDED' }> | null {
-  const low = condToks.map((t) => t.image.toLowerCase());
-  const negated =
-    hasWordSeq(condToks, ["you", "didn't"]) ||
-    hasWordSeq(condToks, ["you", "don't"]) ||
-    hasWordSeq(condToks, ['it', 'is', 'not']);
-
-  const isPrevTrigger =
-    hasWordSeq(condToks, ['if', 'you', 'do']) ||
-    hasWordSeq(condToks, ['if', 'you', 'draw']) ||
-    hasWordSeq(condToks, ['if', 'you', 'drew']) ||
-    hasWordSeq(condToks, ['if', 'you', 'discard']) ||
-    hasWordSeq(condToks, ['if', 'you', 'discarded']) ||
-    hasWordSeq(condToks, ['if', 'you', 'place']) ||
-    hasWordSeq(condToks, ['if', 'you', 'placed']) ||
-    hasWordSeq(condToks, ['if', 'you', 'increase']) ||
-    hasWordSeq(condToks, ['if', 'you', 'exile']) ||
-    hasWordSeq(condToks, ['if', 'you', 'destroy']) ||
-    hasWordSeq(condToks, ['if', 'you', 'destroyed']) ||
-    hasWordSeq(condToks, ['if', 'a', 'unit', 'is', 'destroyed']) ||
-    hasWordSeq(condToks, ['if', 'an', 'enemy', 'unit', 'is', 'destroyed']) ||
-    hasWordSeq(condToks, ['if', 'they', 'don\'t']);
-
-  if (!isPrevTrigger) return null;
-
-  const lv = parseLvConstraintFromTokens(condToks);
-  const traits = extractAllTraitsFromTokens(condToks);
-  const drawAccepted = low.includes('draw') || low.includes('drew');
-  const placedFromDeck = low.includes('place') || low.includes('placed');
-  const filter = {
-    ...(lv.lvMin !== undefined ? { lvMin: lv.lvMin } : {}),
-    ...(traits.length > 0 ? { traits } : {}),
-    ...(drawAccepted ? { drawAccepted: true } : {}),
-    ...(placedFromDeck ? { placedFromDeck: true } : {}),
-  };
-
-  // Check if thenToks starts with "Choose X ... <rest>" where rest may sit inside follow-up sentences handled later
-  const thenSteps = lowerBasicSentenceTokens(thenToks, state);
-  return {
-    action: 'IF_PREVIOUS_SUCCEEDED',
-    ...(negated ? { negated: true } : {}),
-    ...(Object.keys(filter).length > 0 ? { filter } : {}),
-    thenSteps,
-  };
-}
-
-function buildInlineGrantClause(
-  timings: EffectTiming[],
-  triggerToks: IToken[] | undefined,
-  bodySentences: IToken[][],
-  state: LoweringState,
-  buildLinkReqFn?: (timings: EffectTiming[]) => LinkRequirement | undefined
-): EffectClause {
-  const triggerParsed = triggerToks
-    ? lowerTriggerEventFromTokens(triggerToks, undefined, lowerConditionTokens)
-    : undefined;
-  const allTimings = new Set<EffectTiming>(timings);
-  if (triggerParsed) allTimings.add(triggerParsed.triggerEvent.kind);
-  const tList = [...allTimings];
-  const resolvedTimings: EffectTiming[] = tList.length > 0 ? tList : ['CONTINUOUS'];
-  const linkReq = buildLinkReqFn?.(resolvedTimings);
-
-  const steps: EffectStep[] = [];
-  for (const sToks of bodySentences) {
-    steps.push(...lowerSentenceTokenSlice(sToks, state, steps));
-  }
-  const raw = [
-    ...(triggerToks ? [triggerToks.map((t) => t.image).join(' ') + ','] : []),
-    ...bodySentences.map((s) => s.map((t) => t.image).join(' ')),
-  ].join(' ');
-
-  return {
-    raw,
-    timings: resolvedTimings,
-    oncePerTurn: false,
-    ...(triggerParsed ? { triggerEvent: triggerParsed.triggerEvent } : {}),
-    ...(triggerParsed?.extraCondition ? { condition: triggerParsed.extraCondition } : {}),
-    ...(linkReq ? { linkRequirement: linkReq } : {}),
-    steps,
-  };
-}
-
-function lowerSentenceTokenSlice(
-  sentToks: IToken[],
-  state: LoweringState,
-  _priorSteps: EffectStep[]
-): EffectStep[] {
-  if (sentToks.length === 0) return [];
-  return lowerBasicSentenceTokens(sentToks, state);
-}
 
 export function lowerSentenceNodes(
   sentenceNodes: CstNode[],
@@ -186,27 +93,9 @@ export function lowerSentenceNodes(
         const whenToks = flattenCstTokens(wNode.children.whenTriggerClause[0] as CstNode);
         const bodyToks = flattenCstTokens(wNode).slice(whenToks.length);
         // Check if this is "when <target> receives ... damage ..., reduce it by N" (DAMAGE_PROOF)
-        if (hasAnyWord(whenToks, ['receive', 'receives']) && hasAnyWord(whenToks, ['damage']) && hasWordSeq(bodyToks, ['reduce'])) {
-          const trg = lowerTriggerEventFromTokens(whenToks, undefined, lowerConditionTokens);
-          const dmgSteps = lowerBasicSentenceTokens(bodyToks, state);
-          for (const ds of dmgSteps) {
-            if (ds.action === 'DAMAGE_PROOF') {
-              ds.duration = duration;
-              ds.damageType = trg.triggerEvent.damageType ?? 'ANY';
-              ds.target = trg.triggerEvent.targetKind === 'SHIELD'
-                ? { owner: 'SELF', cardType: 'SHIELD', count: 1 }
-                : state.chosenTarget ?? { owner: 'SELF', self: true, cardType: 'UNIT' };
-              if (!ds.sourceFilter) {
-                const fromIdx = findWordSeq(whenToks, ['from']);
-                if (fromIdx >= 0) {
-                  ds.sourceFilter = lowerTargetSelector(whenToks.slice(fromIdx + 1));
-                } else if (hasAnyWord(whenToks, ['enemy', 'opponent'])) {
-                  ds.sourceFilter = { owner: 'ENEMY' };
-                }
-              }
-            }
-          }
-          steps.push(...dmgSteps);
+        const dmgProofSteps = tryLowerWhenDamageReduce(whenToks, bodyToks, state, duration);
+        if (dmgProofSteps) {
+          steps.push(...dmgProofSteps);
           i += 1;
           continue;
         }
@@ -325,6 +214,12 @@ export function lowerSentenceNodes(
       const wNode = ch.whenTriggerSentence[0] as CstNode;
       const whenToks = flattenCstTokens(wNode.children.whenTriggerClause[0] as CstNode);
       const bodyToks = flattenCstTokens(wNode).slice(whenToks.length);
+      const dmgProofSteps = tryLowerWhenDamageReduce(whenToks, bodyToks, state);
+      if (dmgProofSteps) {
+        steps.push(...dmgProofSteps);
+        i += 1;
+        continue;
+      }
       const duration = lowerDuration(whenToks) ?? 'THIS_TURN';
       const subState: LoweringState = { chosenTarget: state.chosenTarget, depth: state.depth + 1 };
       const clause = buildInlineGrantClause([], whenToks, [bodyToks], subState, buildLinkReqFn);
@@ -386,7 +281,47 @@ export function lowerSentenceNodes(
 
       // General conditional sentence -> IF_CONDITION
       const cond = lowerConditionTokens(condToks);
-      let thenSteps = lowerBasicSentenceTokens(cleanBody, state);
+      let thenSteps: EffectStep[] = [];
+      const prevLookTop = [...steps].reverse().find((s): s is LookTopStep => s.action === 'LOOK_TOP');
+      if (
+        isInstead &&
+        prevLookTop &&
+        hasWordSeq(cleanBody, ['add']) &&
+        hasWordSeq(cleanBody, ['to', 'your', 'hand'])
+      ) {
+        thenSteps = [
+          {
+            ...prevLookTop,
+            revealSearch: true,
+            target: { owner: 'SELF', cardType: 'CARD', count: 1, zone: 'DECK' },
+          },
+        ];
+      } else {
+        // Check "[during this turn/battle,] when ... receives ... damage ..., reduce it by N" (e.g. ST11-006)
+        let bodyScan = cleanBody;
+        const bodyLeadDur = lowerDuration(bodyScan);
+        if (
+          hasWordSeq(bodyScan.slice(0, 4), ['during', 'this', 'turn', ',']) ||
+          hasWordSeq(bodyScan.slice(0, 4), ['during', 'this', 'battle', ','])
+        ) {
+          bodyScan = bodyScan.slice(4);
+        }
+        const reduceIdx = findWordSeq(bodyScan, ['reduce']);
+        const splitCommaIdx =
+          bodyScan[0]?.image.toLowerCase() === 'when' && reduceIdx > 0
+            ? bodyScan.slice(0, reduceIdx).findLastIndex((t) => t.tokenType === Comma)
+            : -1;
+        const directDmgProof =
+          splitCommaIdx > 0
+            ? tryLowerWhenDamageReduce(
+                bodyScan.slice(0, splitCommaIdx + 1),
+                bodyScan.slice(splitCommaIdx + 1),
+                state,
+                bodyLeadDur
+              )
+            : null;
+        thenSteps = directDmgProof ?? lowerBasicSentenceTokens(cleanBody, state);
+      }
       // Wait: if cleanBody is only "choose 1 ... instead" (ST02-016 / GD01-122 / etc.) or "AP-6 instead" (GD06-121), thenSteps handles it; if cleanBody ONLY set chosenTarget, merge next sentence!
       if (thenSteps.length === 0 && state.chosenTarget) {
         const lastAction = [...steps].reverse().find((s) => s.action !== 'IF_CONDITION');
@@ -419,8 +354,14 @@ export function lowerSentenceNodes(
       continue;
     }
 
-    // 5. Imperative or Subject-Predicate sentence
+    // 5. Imperative or Subject-Predicate sentence (also handle "Then, during your turn, if <cond>, <body>" e.g. GD04-121)
     const sToks = flattenCstTokens(node);
+    const thenTurnSteps = tryLowerThenTurnConditional(sToks, state);
+    if (thenTurnSteps) {
+      steps.push(...thenTurnSteps);
+      i += 1;
+      continue;
+    }
     const sSteps = lowerBasicSentenceTokens(sToks, state);
     let nextIdx = i + 1;
     const lookStep = findTrailingLookTop(sSteps);
@@ -439,9 +380,3 @@ export function lowerSentenceNodes(
 function priorHasSteps(steps: EffectStep[]): boolean {
   return steps.length > 0;
 }
-
-// Keep unused imports clean
-void Period;
-void KwWhen;
-void extractKeywordsFromTokens;
-void parseIntTok;

@@ -44,12 +44,24 @@ export function matchesUnitSelector(
   return true;
 }
 
-export function matchesCardSelector(card: GundamCardPrint, sel: TargetSelector): boolean {
+export function matchesCardSelector(
+  card: GundamCardPrint,
+  sel: TargetSelector,
+  selfUnit?: SandboxUnitInstance
+): boolean {
   if (sel.cardType && sel.cardType !== 'CARD' && card.type !== sel.cardType) return false;
+  if (sel.excludeToken && card.cardNo === 'TOKEN') return false;
+  if (sel.color && card.color !== sel.color) return false;
+  if (sel.notColor && card.color === sel.notColor) return false;
   const lv = card.lv ?? 1;
   if (sel.lvMax !== undefined && lv > sel.lvMax) return false;
+  if (sel.lvMaxRef === 'SELF_LV' && selfUnit && lv > (selfUnit.card.lv ?? 1)) return false;
   if (sel.lvMin !== undefined && lv < sel.lvMin) return false;
-  if (sel.trait && !card.traits.some((t) => t.toLowerCase() === sel.trait!.toLowerCase())) return false;
+  if (sel.traits?.length) {
+    if (!sel.traits.some((tr) => card.traits.some((t) => t.toLowerCase() === tr.toLowerCase()))) return false;
+  } else if (sel.trait && !card.traits.some((t) => t.toLowerCase() === sel.trait!.toLowerCase())) {
+    return false;
+  }
   if (sel.nameContains && !card.name.toLowerCase().includes(sel.nameContains.toLowerCase())) return false;
   if (sel.excludeName && card.name.toLowerCase().includes(sel.excludeName.toLowerCase())) return false;
   return true;

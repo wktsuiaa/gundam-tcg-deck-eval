@@ -3,6 +3,14 @@ import type { CustomHookAst, EffectClauseAst } from '../cfg-parser.ts';
 import { type EffectStep, type TargetSelector } from '../effect-parser.ts';
 import { evaluateCondition } from './conditions';
 import { evaluateUnitEffectiveState } from './effective-state';
+import {
+  applyDamageProofOnUnits,
+  buildTokenCardPrint,
+  deploySt01015Token,
+  executeExileTrashStep,
+  resolveTargetSide,
+  selectorCacheKey,
+} from './resolution-helpers';
 import { RunnerBase } from './runner-base';
 import { ChainFailError, QueuedTrigger } from './runner-support';
 import { findUnitById, isUnitLinked, oppositeSide } from './state-helpers';
@@ -10,6 +18,8 @@ import { ChainSide, ChainUnitInstance } from './types';
 
 export abstract class ResolutionRunner extends RunnerBase {
   protected abstract dealDamageToUnit( targetSide: ChainSide, target: ChainUnitInstance, rawAmount: number, damageType: 'BATTLE' | 'EFFECT', sourceUnit?: ChainUnitInstance, sourceSide?: ChainSide ): void;
+
+  protected abstract applyBattleDamagePair( sideA: ChainSide, unitA: ChainUnitInstance, apA: number, sideB: ChainSide, unitB: ChainUnitInstance, apB: number ): void;
 
   protected abstract dealDamageToBase( targetSide: ChainSide, amount: number, damageType: 'BATTLE' | 'EFFECT', sourceUnit?: ChainUnitInstance, sourceSide?: ChainSide ): void;
 
@@ -39,41 +49,13 @@ export abstract class ResolutionRunner extends RunnerBase {
     }
   }
 
-  protected selectorCacheKey(sel: TargetSelector): string {
-    return JSON.stringify([
-      sel.owner,
-      sel.cardType,
-      sel.zone,
-      sel.lvMin,
-      sel.lvMax,
-      sel.lvMaxRef,
-      sel.apMin,
-      sel.apMax,
-      sel.apMaxRef,
-      sel.hpMin,
-      sel.hpMax,
-      sel.state,
-      sel.trait,
-      sel.traits,
-      sel.color,
-      sel.notColor,
-      sel.paired,
-      sel.linked,
-      sel.other,
-      sel.token,
-      sel.excludeToken,
-      sel.count,
-      sel.maxCount,
-    ]);
-  }
-
   protected pickUnitTargetIds(
     target: TargetSelector,
     candidates: { side: ChainSide; unit: ChainUnitInstance }[],
     chosenByKey?: Map<string, string[]>
   ): string[] {
     if (target.count === 'ALL') return candidates.map((c) => c.unit.instanceId);
-    const key = this.selectorCacheKey(target);
+    const key = selectorCacheKey(target);
     if (!target.self && chosenByKey) {
       const prev = chosenByKey.get(key)?.filter((id) => findUnitById(this.state, id));
       if (prev && prev.length > 0) return prev;
@@ -282,51 +264,8 @@ export abstract class ResolutionRunner extends RunnerBase {
       }
       case 'EXILE': {
         if (step.target.zone === 'TRASH') {
-          const ownerPlayer = step.target.owner === 'ENEMY' ? this.state.players[oppositeSide(side)] : player;
-          const matchingIndices: number[] = [];
-          for (let i = 0; i < ownerPlayer.trash.length; i += 1) {
-            const c = ownerPlayer.trash[i];
-            if (step.target.cardType && step.target.cardType !== 'CARD' && c.type !== step.target.cardType) continue;
-            if (step.target.lvMin !== undefined && (c.lv ?? 1) < step.target.lvMin) continue;
-            if (step.target.lvMax !== undefined && (c.lv ?? 1) > step.target.lvMax) continue;
-            if (step.target.color && c.color !== step.target.color) continue;
-            if (
-              step.target.traits?.length &&
-              !step.target.traits.some((tr) => c.traits.some((t) => t.toLowerCase() === tr.toLowerCase()))
-            ) {
-              continue;
-            } else if (
-              step.target.trait &&
-              !c.traits.some((t) => t.toLowerCase() === step.target.trait!.toLowerCase())
-            ) {
-              continue;
-            }
-            if (
-              step.target.nameContains &&
-              !c.name.toLowerCase().includes(step.target.nameContains.toLowerCase())
-            ) {
-              continue;
-            }
-            matchingIndices.push(i);
-          }
-          const reqCount =
-            step.target.count === 'ALL'
-              ? matchingIndices.length
-              : step.target.count === 'UP_TO'
-              ? Math.min(step.target.maxCount ?? 1, matchingIndices.length)
-              : typeof step.target.count === 'number'
-              ? step.target.count
-              : 1;
-          if (reqCount <= 0 || matchingIndices.length < reqCount) {
-            return false;
-          }
-          const toExile = matchingIndices.slice(0, reqCount).sort((a, b) => b - a);
-          ownerPlayer.exiled = ownerPlayer.exiled ?? [];
-          for (const idx of toExile) {
-            const [exiled] = ownerPlayer.trash.splice(idx, 1);
-            if (exiled) ownerPlayer.exiled.push(exiled);
-          }
-          return true;
+          const ownerPlayer = this.state.players[resolveTargetSide(side, step.target.owner)];
+          return executeExileTrashStep(ownerPlayer, step.target);
         }
         return true;
       }
@@ -380,6 +319,56 @@ export abstract class ResolutionRunner extends RunnerBase {
         for (const sub of step.thenSteps) ok = this.executeStep(side, sub, sourceCard, selfUnit, ok, chosenByKey);
         return ok;
       }
+      case 'ADD_RESOURCE': {
+        for (let i = 0; i < step.count; i += 1) {
+          if (step.ex) {
+            player.exResources += 1;
+          } else if (player.activeResources + player.restedResources < 10) {
+            if (step.rested) player.restedResources += 1;
+            else player.activeResources += 1;
+          }
+        }
+        return true;
+      }
+      case 'DEPLOY_TOKEN': {
+        const count = step.maxCount ?? step.count;
+        const targetOwner = resolveTargetSide(side, step.owner);
+        const destPlayer = this.state.players[targetOwner];
+        for (let i = 0; i < count && destPlayer.battleArea.length < 6; i += 1) {
+          const tokenCard = buildTokenCardPrint(sourceCard, step, i);
+          destPlayer.battleArea.push({
+            instanceId: `${targetOwner}-TOK-${this.nextEventId('tok')}`,
+            card: tokenCard,
+            rested: Boolean(step.rested),
+            damage: 0,
+            deployedTurn: this.state.turn,
+            temporaryModifiers: [],
+            triggeredOnceThisTurn: [],
+          });
+        }
+        return true;
+      }
+      case 'GRANT_KEYWORD': {
+        const candidates = step.target.self && selfUnit
+          ? [{ side, unit: selfUnit }]
+          : this.findLegalUnitTargets(step.target, side, selfUnit);
+        if (candidates.length === 0) return false;
+        const chosenIds = step.target.self && selfUnit
+          ? [selfUnit.instanceId]
+          : this.pickUnitTargetIds(step.target, candidates, chosenByKey);
+        for (const id of chosenIds) {
+          const found = findUnitById(this.state, id);
+          if (found) {
+            found.unit.temporaryModifiers.push({
+              id: this.nextEventId('kw'),
+              layer: 2,
+              keyword: step.keyword,
+              duration: step.duration ?? 'THIS_TURN',
+            });
+          }
+        }
+        return true;
+      }
       case 'DAMAGE_PROOF': {
         if (step.target?.cardType === 'SHIELD') {
           this.state.shieldDamageProhibitions = this.state.shieldDamageProhibitions ?? [];
@@ -391,6 +380,66 @@ export abstract class ResolutionRunner extends RunnerBase {
           });
           return true;
         }
+        if (step.amount !== undefined) {
+          const candidates = step.target?.self && selfUnit
+            ? [{ side, unit: selfUnit }]
+            : step.target
+            ? this.findLegalUnitTargets(step.target, side, selfUnit)
+            : selfUnit
+            ? [{ side, unit: selfUnit }]
+            : [];
+          if (candidates.length === 0) return false;
+          const chosenIds = step.target?.self && selfUnit
+            ? [selfUnit.instanceId]
+            : step.target
+            ? this.pickUnitTargetIds(step.target, candidates, chosenByKey)
+            : candidates.map((c) => c.unit.instanceId);
+          applyDamageProofOnUnits(this.state, chosenIds, step, () => this.nextEventId('dp'));
+        }
+        return true;
+      }
+      case 'GRANT_CLAUSE': {
+        const candidates = step.target.self && selfUnit
+          ? [{ side, unit: selfUnit }]
+          : this.findLegalUnitTargets(step.target, side, selfUnit);
+        if (candidates.length === 0) return false;
+        const chosenIds = step.target.self && selfUnit
+          ? [selfUnit.instanceId]
+          : this.pickUnitTargetIds(step.target, candidates, chosenByKey);
+        for (const id of chosenIds) {
+          const found = findUnitById(this.state, id);
+          if (found) {
+            found.unit.grantedClauses = found.unit.grantedClauses ?? [];
+            found.unit.grantedClauses.push({
+              id: this.nextEventId('gc'),
+              clause: step.clause,
+              duration: step.duration ?? 'THIS_TURN',
+            });
+          }
+        }
+        return true;
+      }
+      case 'FORCE_BATTLE_DAMAGE_STEP': {
+        const atkCandidates = step.attacker.self && selfUnit
+          ? [{ side, unit: selfUnit }]
+          : this.findLegalUnitTargets(step.attacker, side, selfUnit);
+        if (atkCandidates.length === 0) return false;
+        const atkIds = step.attacker.self && selfUnit
+          ? [selfUnit.instanceId]
+          : this.pickUnitTargetIds(step.attacker, atkCandidates, chosenByKey);
+        const defCandidates = step.defender.self && selfUnit
+          ? [{ side, unit: selfUnit }]
+          : this.findLegalUnitTargets(step.defender, side, selfUnit);
+        if (defCandidates.length === 0) return false;
+        const defIds = step.defender.self && selfUnit
+          ? [selfUnit.instanceId]
+          : this.pickUnitTargetIds(step.defender, defCandidates, chosenByKey);
+        const atkFound = findUnitById(this.state, atkIds[0]);
+        const defFound = findUnitById(this.state, defIds[0]);
+        if (!atkFound || !defFound) return false;
+        const atkEff = evaluateUnitEffectiveState(atkFound.unit, this.state, atkFound.side);
+        const defEff = evaluateUnitEffectiveState(defFound.unit, this.state, defFound.side);
+        this.applyBattleDamagePair(atkFound.side, atkFound.unit, atkEff.ap, defFound.side, defFound.unit, defEff.ap);
         return true;
       }
       case 'RECOVER_HP': {
@@ -442,33 +491,7 @@ export abstract class ResolutionRunner extends RunnerBase {
     if (hook.hookId === 'ST01-015#2') {
       const player = this.state.players[side];
       this.payActivationCost(side, unit, { resourceCost: 2 });
-      const n = player.battleArea.length;
-      const spec =
-        n === 0
-          ? { name: 'Gundam', ap: 3, hp: 3 }
-          : n === 1
-          ? { name: 'Guncannon', ap: 2, hp: 2 }
-          : { name: 'Guntank', ap: 1, hp: 1 };
-      const tokenCard: GundamCardPrint = {
-        ...unit.card,
-        cardNo: 'TOKEN',
-        printId: `TOKEN-${spec.name}`,
-        name: spec.name,
-        type: 'UNIT TOKEN',
-        traits: ['White Base Team'],
-        ap: spec.ap,
-        hp: spec.hp,
-        effect: '',
-      };
-      player.battleArea.push({
-        instanceId: `${side}-TOK-${this.nextEventId('tok')}`,
-        card: tokenCard,
-        rested: false,
-        damage: 0,
-        deployedTurn: this.state.turn,
-        temporaryModifiers: [],
-        triggeredOnceThisTurn: [],
-      });
+      deploySt01015Token(player, unit, side, this.state.turn, `${side}-TOK-${this.nextEventId('tok')}`);
       return;
     }
     throw new ChainFailError('UNIMPLEMENTED_CUSTOM_HOOK', `No execution handler for ${hook.hookId}.`);

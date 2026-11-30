@@ -1,5 +1,5 @@
 import type { CardColor } from '@/types/gundam';
-import { type AbilityAst } from '../cfg-parser.ts';
+import { type AbilityAst, type ProhibitionRule } from '../cfg-parser.ts';
 import { type EffectPrerequisite } from './prerequisites.ts';
 import { type CardSynergyProfile } from './synergy.ts';
 
@@ -103,6 +103,7 @@ export interface TargetSelector {
   excludeName?: string;
   zone?: 'BATTLE_AREA' | 'TRASH' | 'HAND' | 'DECK' | 'SHIELD' | 'RESOURCE';
   other?: boolean;
+  chosenBy?: 'SELF' | 'ENEMY';
 }
 
 export interface ScaleMetric {
@@ -220,8 +221,10 @@ export type EffectCondition =
 export interface ActivationCost {
   resourceCost?: number;
   restSelf?: boolean;
+  restTarget?: TargetSelector;
   returnSelfToDeckBottom?: boolean;
   destroySelf?: boolean;
+  destroyTarget?: TargetSelector;
   discardCount?: number;
   exileFromTrashCount?: number;
   exileFilter?: TargetSelector;
@@ -245,7 +248,7 @@ export type EffectStep =
   | { action: 'RETURN_TO_DECK'; position?: 'TOP' | 'BOTTOM' | 'SHUFFLE'; shuffle?: boolean; target: TargetSelector }
   | { action: 'DRAW'; count: number; scaleBy?: ScaleMetric; bothPlayers?: boolean; optional?: boolean; targetOwner?: 'SELF' | 'ENEMY' | 'ALL_PLAYERS' }
   | { action: 'DISCARD'; count: number; scaleBy?: ScaleMetric; targetOwner?: 'SELF' | 'ENEMY' | 'ALL_PLAYERS'; target?: TargetSelector; optional?: boolean }
-  | { action: 'LOOK_TOP'; count: number; revealSearch?: boolean; trashRest?: boolean; trait?: string; target?: TargetSelector; remainderPosition?: 'TOP' | 'BOTTOM' | 'TRASH' }
+  | { action: 'LOOK_TOP'; count: number; revealSearch?: boolean; optional?: boolean; trashRest?: boolean; randomRemainder?: boolean; trait?: string; target?: TargetSelector; remainderPosition?: 'TOP' | 'BOTTOM' | 'TOP_OR_BOTTOM' | 'TRASH' }
   | { action: 'REVEAL_TOP'; count: number }
   | { action: 'ADD_SHIELD_TO_HAND'; count: number }
   | { action: 'ADD_FROM_TRASH_TO_HAND'; target: TargetSelector }
@@ -254,7 +257,7 @@ export type EffectStep =
   | { action: 'DEPLOY_FROM_TOP_DECK'; target: TargetSelector }
   | { action: 'PAIR_SELF_FROM_TRASH'; target: TargetSelector }
   | { action: 'PAIR_FROM_HAND'; target: TargetSelector; pilotFilter?: TargetSelector }
-  | { action: 'DEPLOY_TOKEN'; count: number; ap?: number; hp?: number; name?: string; traits?: string[]; owner?: 'SELF' | 'ENEMY' | 'DESTROYED_OWNER'; baseToken?: boolean; exBase?: boolean }
+  | { action: 'DEPLOY_TOKEN'; count: number; maxCount?: number; rested?: boolean; ap?: number; hp?: number; name?: string; traits?: string[]; prohibitions?: ProhibitionRule[]; owner?: 'SELF' | 'ENEMY' | 'DESTROYED_OWNER'; baseToken?: boolean; exBase?: boolean }
   | { action: 'RECOVER_HP'; amount: number; target: TargetSelector }
   | { action: 'GRANT_KEYWORD'; keyword: KeywordAbility; scaleBy?: ScaleMetric; duration?: EffectDuration; target: TargetSelector }
   | { action: 'GRANT_TRAIT'; traits: string[]; duration?: EffectDuration; target: TargetSelector }

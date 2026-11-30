@@ -2,10 +2,33 @@ import type { EffectClauseAst } from '../cfg-parser.ts';
 import { evaluateUnitEffectiveState } from './effective-state';
 import { ResolutionRunner } from './resolution-runner';
 import { QueuedTrigger } from './runner-support';
-import { findUnitById, getCardAbilities, oppositeSide } from './state-helpers';
+import { findUnitById, getCardAbilities, matchesTargetSelectorSimple, oppositeSide } from './state-helpers';
 import { ChainSide, ChainUnitInstance } from './types';
 
 export abstract class CombatRunner extends ResolutionRunner {
+  protected applyUnitDamageReduction(
+    targetSide: ChainSide,
+    target: ChainUnitInstance,
+    rawAmount: number,
+    damageType: 'BATTLE' | 'EFFECT',
+    sourceUnit?: ChainUnitInstance
+  ): number {
+    if (rawAmount <= 0) return 0;
+    let totalReduction = 0;
+    for (const tm of target.temporaryModifiers) {
+      const dr = tm.damageReduction;
+      if (!dr) continue;
+      if (dr.damageType !== 'ANY' && dr.damageType !== damageType) continue;
+      if (dr.sourceFilter && sourceUnit) {
+        if (!matchesTargetSelectorSimple(sourceUnit, dr.sourceFilter, this.state, targetSide, target)) {
+          continue;
+        }
+      }
+      totalReduction += dr.amount;
+    }
+    return Math.max(0, rawAmount - totalReduction);
+  }
+
   protected dealDamageToUnit(
     targetSide: ChainSide,
     target: ChainUnitInstance,
@@ -32,22 +55,56 @@ export abstract class CombatRunner extends ResolutionRunner {
       }
     }
 
+    const finalAmount = this.applyUnitDamageReduction(targetSide, target, rawAmount, damageType, sourceUnit);
+    if (finalAmount <= 0) {
+      this.trace.push({ kind: 'DAMAGE', detail: `${target.card.cardNo} reduced ${rawAmount} ${damageType} damage to 0` });
+      return;
+    }
+
     // Pre-commit Replacement Effects (max 1x per source per event)
     const eventId = this.nextEventId('dmg');
-    const replaced = this.tryRunDamageReplacement(eventId, targetSide, target, rawAmount, damageType, sourceUnit, sourceSide);
+    const replaced = this.tryRunDamageReplacement(eventId, targetSide, target, finalAmount, damageType, sourceUnit, sourceSide);
     if (replaced) return;
 
-    target.damage += rawAmount;
-    this.trace.push({ kind: 'DAMAGE', detail: `${target.card.cardNo} took ${rawAmount} ${damageType} damage` });
+    target.damage += finalAmount;
+    this.trace.push({ kind: 'DAMAGE', detail: `${target.card.cardNo} took ${finalAmount} ${damageType} damage` });
 
     const sbaDestroyed = this.runStateBasedChecks(damageType === 'BATTLE');
     const frame: QueuedTrigger[] = [];
     for (const d of sbaDestroyed) {
       this.enqueueDestructionTriggers(d.side, d.unit, damageType, frame);
-      if (damageType === 'BATTLE' && sourceUnit && sourceSide && findUnitById(this.state, sourceUnit.instanceId)) {
-        this.collectUnitTimingTriggers(sourceSide, sourceUnit, 'WHEN_DESTROY_BY_BATTLE', frame, {
-          destroyedByBattle: true,
-        });
+      if (damageType === 'BATTLE' && sourceUnit && sourceSide) {
+        if (sourceUnit.pairedPilot && d.side !== sourceSide) {
+          this.state.players[sourceSide].pairedUnitDestroyedEnemyByBattle = true;
+        }
+        if (findUnitById(this.state, sourceUnit.instanceId)) {
+          this.collectUnitTimingTriggers(sourceSide, sourceUnit, 'WHEN_DESTROY_BY_BATTLE', frame, {
+            destroyedByBattle: true,
+            damageType: 'BATTLE',
+            actorUnit: sourceUnit,
+            actorSide: sourceSide,
+          });
+        }
+      } else if (damageType === 'EFFECT' && sourceSide && d.side !== sourceSide) {
+        if (sourceUnit && findUnitById(this.state, sourceUnit.instanceId)) {
+          this.collectUnitTimingTriggers(sourceSide, sourceUnit, 'WHEN_DESTROY_BY_BATTLE', frame, {
+            destroyedByBattle: false,
+            damageType: 'EFFECT',
+            actorUnit: sourceUnit,
+            actorSide: sourceSide,
+          });
+        }
+        if (this.state.currentAttackerId && this.state.currentAttackerId !== sourceUnit?.instanceId) {
+          const atk = findUnitById(this.state, this.state.currentAttackerId);
+          if (atk && atk.side === sourceSide) {
+            this.collectUnitTimingTriggers(atk.side, atk.unit, 'WHEN_DESTROY_BY_BATTLE', frame, {
+              destroyedByBattle: false,
+              damageType: 'EFFECT',
+              actorUnit: atk.unit,
+              actorSide: atk.side,
+            });
+          }
+        }
       }
     }
     // Note: <Breach> also triggers even if both Units died in battle (sourceUnit may be in sbaDestroyed!)
@@ -97,13 +154,16 @@ export abstract class CombatRunner extends ResolutionRunner {
       (i) => (i.apMax === undefined || effB.ap <= i.apMax) && (i.lvMax === undefined || effB.lv <= i.lvMax)
     );
 
-    if (!immuneB && apA > 0) {
-      const repB = this.tryRunDamageReplacement(this.nextEventId('bdmg'), sideB, unitB, apA, 'BATTLE', unitA, sideA);
-      if (!repB) unitB.damage += apA;
+    const dmgToB = this.applyUnitDamageReduction(sideB, unitB, apA, 'BATTLE', unitA);
+    const dmgToA = this.applyUnitDamageReduction(sideA, unitA, apB, 'BATTLE', unitB);
+
+    if (!immuneB && dmgToB > 0) {
+      const repB = this.tryRunDamageReplacement(this.nextEventId('bdmg'), sideB, unitB, dmgToB, 'BATTLE', unitA, sideA);
+      if (!repB) unitB.damage += dmgToB;
     }
-    if (!immuneA && apB > 0) {
-      const repA = this.tryRunDamageReplacement(this.nextEventId('bdmg'), sideA, unitA, apB, 'BATTLE', unitB, sideB);
-      if (!repA) unitA.damage += apB;
+    if (!immuneA && dmgToA > 0) {
+      const repA = this.tryRunDamageReplacement(this.nextEventId('bdmg'), sideA, unitA, dmgToA, 'BATTLE', unitB, sideB);
+      if (!repA) unitA.damage += dmgToA;
     }
 
     const destroyed = this.runStateBasedChecks(true);
@@ -111,6 +171,9 @@ export abstract class CombatRunner extends ResolutionRunner {
 
     // <Breach> on either survivor/attacker if opposing Unit was destroyed
     if (destroyed.some((d) => d.unit.instanceId === unitB.instanceId)) {
+      if (unitA.pairedPilot && sideA !== sideB) {
+        this.state.players[sideA].pairedUnitDestroyedEnemyByBattle = true;
+      }
       const breachVal = effA.keywordValues.get('Breach');
       if (effA.keywords.has('Breach') && breachVal && breachVal > 0) {
         frame.push({
@@ -128,7 +191,27 @@ export abstract class CombatRunner extends ResolutionRunner {
           lastKnownUnit: unitA,
         });
       }
-      this.collectUnitTimingTriggers(sideA, unitA, 'WHEN_DESTROY_BY_BATTLE', frame, { destroyedByBattle: true });
+      if (findUnitById(this.state, unitA.instanceId)) {
+        this.collectUnitTimingTriggers(sideA, unitA, 'WHEN_DESTROY_BY_BATTLE', frame, {
+          destroyedByBattle: true,
+          damageType: 'BATTLE',
+          actorUnit: unitA,
+          actorSide: sideA,
+        });
+      }
+    }
+    if (destroyed.some((d) => d.unit.instanceId === unitA.instanceId)) {
+      if (unitB.pairedPilot && sideA !== sideB) {
+        this.state.players[sideB].pairedUnitDestroyedEnemyByBattle = true;
+      }
+      if (findUnitById(this.state, unitB.instanceId)) {
+        this.collectUnitTimingTriggers(sideB, unitB, 'WHEN_DESTROY_BY_BATTLE', frame, {
+          destroyedByBattle: true,
+          damageType: 'BATTLE',
+          actorUnit: unitB,
+          actorSide: sideB,
+        });
+      }
     }
 
     for (const d of destroyed) {

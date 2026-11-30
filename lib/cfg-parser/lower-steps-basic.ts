@@ -1,11 +1,6 @@
 import { type IToken } from 'chevrotain';
-import type {
-  EffectStep,
-  KeywordAbility,
-  ScaleMetric,
-  TargetSelector,
-} from '../effect-parser.ts';
-import { lowerDuration, lowerScaleMetric, lowerTargetSelector } from './lower-selectors.ts';
+import type { EffectStep } from '../effect-parser.ts';
+import { lowerDuration, lowerTargetSelector } from './lower-selectors.ts';
 import {
   type LoweringState,
   SELF_UNIT_TARGET,
@@ -13,12 +8,14 @@ import {
   resolveSubjectTokens,
 } from './lower-steps-actions.ts';
 import {
-  BracketName,
+  lowerTailFallbackSteps,
+  splitDamageSourceFilter,
+  tryLowerStatOrGrantSteps,
+} from './lower-steps-stats.ts';
+import {
   Comma,
-  KeywordTag,
   LvPrefix,
   NumberTok,
-  StatModTok,
   VBegin,
   VChange,
   VChoose,
@@ -35,38 +32,14 @@ import {
   VSet,
 } from './tokens.ts';
 import {
-  extractAllTraitsFromTokens,
-  extractKeywordsFromTokens,
   findWordSeq,
   hasAnyWord,
   hasWordSeq,
   parseIntTok,
-  parseKeywordFromTag,
-  parseStatModToken,
   splitTokensBy,
 } from './token-utils.ts';
 
 export { type LoweringState, resolveSubjectTokens };
-
-function splitDamageSourceFilter(toks: IToken[]): {
-  damageType: 'BATTLE' | 'EFFECT' | 'ANY';
-  sourceFilter?: TargetSelector;
-} {
-  const damageType: 'BATTLE' | 'EFFECT' | 'ANY' = hasWordSeq(toks, ['battle', 'damage'])
-    ? 'BATTLE'
-    : hasWordSeq(toks, ['effect', 'damage'])
-    ? 'EFFECT'
-    : 'ANY';
-
-  const fromIdx = findWordSeq(toks, ['from']);
-  if (fromIdx >= 0) {
-    return { damageType, sourceFilter: lowerTargetSelector(toks.slice(fromIdx + 1)) };
-  }
-  if (hasAnyWord(toks, ['enemy', 'opponent', "opponent's"])) {
-    return { damageType, sourceFilter: { owner: 'ENEMY' } };
-  }
-  return { damageType };
-}
 
 export function lowerBasicSentenceTokens(
   rawToks: IToken[],
@@ -106,6 +79,14 @@ export function lowerBasicSentenceTokens(
   const firstLow = firstTok.image.toLowerCase();
 
   // 1. Choose <target> ... (possibly followed by ", and <verb> ..." or "and <verb> ..." within same sentence)
+  if (hasWordSeq(toks, ['you', 'and', 'that', 'player', 'each', 'choose'])) {
+    state.chosenTargets = [
+      { owner: 'SELF', cardType: 'UNIT', count: 1, chosenBy: 'SELF' },
+      { owner: 'ENEMY', cardType: 'UNIT', count: 1, chosenBy: 'ENEMY' },
+    ];
+    return [];
+  }
+
   if (hasWordSeq(toks.slice(0, 3), ['that', 'player', 'chooses'])) {
     const sel = lowerTargetSelector(toks.slice(3));
     if (sel.owner === 'ANY' && state.chosenTarget && (state.chosenTarget.owner === 'ENEMY' || state.chosenTarget.owner === 'SELF')) {
@@ -150,8 +131,45 @@ export function lowerBasicSentenceTokens(
       return lowerBasicSentenceTokens(followToks, state);
     }
 
+    const TARGET_NOUNS = ['unit', 'units', 'token', 'tokens', 'base', 'bases', 'pilot', 'pilots', 'card', 'cards'];
+    const dualAndIdx = restToks.findIndex(
+      (t, idx) =>
+        idx > 0 &&
+        t.image.toLowerCase() === 'and' &&
+        hasAnyWord(restToks.slice(0, idx), TARGET_NOUNS) &&
+        hasAnyWord(restToks.slice(idx + 1), TARGET_NOUNS)
+    );
+    if (dualAndIdx >= 0) {
+      const selA = lowerTargetSelector(restToks.slice(0, dualAndIdx));
+      const selB = lowerTargetSelector(restToks.slice(dualAndIdx + 1));
+      state.chosenTargets = [selA, selB];
+      state.chosenTarget = selB;
+      return [];
+    }
+
     state.chosenTarget = lowerTargetSelector(restToks);
     return [];
+  }
+
+  if (hasWordSeq(toks, ['begin', 'a', 'battle'])) {
+    if (hasWordSeq(toks, ['between', 'this', 'unit', 'and', 'it'])) {
+      return [
+        {
+          action: 'FORCE_BATTLE_DAMAGE_STEP',
+          attacker: SELF_UNIT_TARGET,
+          defender: state.chosenTarget ?? { owner: 'ENEMY', cardType: 'UNIT', count: 1 },
+        },
+      ];
+    }
+    if (hasWordSeq(toks, ['between', 'them']) && state.chosenTargets && state.chosenTargets.length === 2) {
+      return [
+        {
+          action: 'FORCE_BATTLE_DAMAGE_STEP',
+          attacker: state.chosenTargets[0],
+          defender: state.chosenTargets[1],
+        },
+      ];
+    }
   }
 
   // 2. "During this turn/battle, battle damage <X> would receive is dealt to <Y> instead."
@@ -192,12 +210,15 @@ export function lowerBasicSentenceTokens(
     ];
   }
 
-  // 4. "Increase/Reduce ... damage ... deals/receives by N"
-  if ((firstTok.tokenType === VIncrease || firstTok.tokenType === VReduce) && hasAnyWord(toks, ['damage'])) {
+  // 4. "Increase/Reduce ... damage ... deals/receives by N" or standalone "reduce it by N"
+  if (
+    (firstTok.tokenType === VIncrease || firstTok.tokenType === VReduce) &&
+    (hasAnyWord(toks, ['damage']) || (hasWordSeq(toks, ['reduce', 'it', 'by']) && !hasAnyWord(toks, ['ap', 'hp', 'cost'])))
+  ) {
     const byIdx = findWordSeq(toks, ['by']);
     const amt = (byIdx >= 0 ? parseIntTok(toks[byIdx + 1]) : undefined) ?? 1;
     const sign = firstTok.tokenType === VReduce ? -1 : 1;
-    if (hasAnyWord(toks, ['receives'])) {
+    if (hasAnyWord(toks, ['receives']) || (firstTok.tokenType === VReduce && !hasAnyWord(toks, ['deals']))) {
       const { damageType, sourceFilter } = splitDamageSourceFilter(toks);
       return [
         {
@@ -358,127 +379,17 @@ export function lowerBasicSentenceTokens(
     }
   }
 
-  // 7. Stat modifications ("It gets AP+2", "This Unit gets AP+1 and HP+1", "all your Units get AP+2")
-  if (toks.some((t) => t.tokenType === VGets || t.tokenType === StatModTok)) {
-    const getsIdx = toks.findIndex((t) => t.tokenType === VGets);
-    const subjToks = getsIdx > 0 ? toks.slice(0, getsIdx) : [firstTok];
-    const target = resolveSubjectTokens(subjToks, state);
-    const eqIdx = findWordSeq(toks, ['equal', 'to']);
-    const scaleBy: ScaleMetric | undefined = eqIdx >= 0 ? lowerScaleMetric(toks.slice(eqIdx)) : undefined;
-
-    const steps: EffectStep[] = [];
-    for (const t of toks) {
-      const mod = parseStatModToken(t);
-      if (!mod) continue;
-      steps.push(
-        mod.stat === 'AP'
-          ? { action: 'MODIFY_AP', delta: mod.delta, ...(scaleBy ? { scaleBy } : {}), ...(duration ? { duration } : {}), target }
-          : { action: 'MODIFY_HP', delta: mod.delta, ...(scaleBy ? { scaleBy } : {}), ...(duration ? { duration } : {}), target }
-      );
-    }
-
-    // Check trailing "and all <Keywords> on that Unit card" or "and <Keyword>"
-    const kws = extractKeywordsFromTokens(toks);
-    if (hasWordSeq(toks, ['gains']) || (steps.length > 0 && kws.length > 0)) {
-      for (const kw of kws) {
-        steps.push({ action: 'GRANT_KEYWORD', keyword: kw, ...(duration ? { duration } : {}), target });
-      }
-    }
-    if (steps.length > 0) return steps;
-
-    // Handle "AP-6" without explicit VGets ("If it has <High-Maneuver>, AP-6 instead.")
-    if (hasWordSeq(toks, ['gains']) && kws.length > 0) {
-      return kws.map((kw) => ({ action: 'GRANT_KEYWORD', keyword: kw, ...(duration ? { duration } : {}), target }));
-    }
-  }
-
-  if ((firstTok.tokenType === VIncrease || firstTok.tokenType === VReduce) && hasAnyWord(toks, ['ap', 'hp'])) {
-    const isReduce = firstTok.tokenType === VReduce;
-    const isHp = hasAnyWord(toks, ['hp']) && !hasAnyWord(toks, ['ap']);
-    const byIdx = findWordSeq(toks, ['by']);
-    const afterBy = byIdx >= 0 ? toks.slice(byIdx + 1) : toks;
-    const eqIdx = findWordSeq(afterBy, ['equal', 'to']);
-    const scaleBy = eqIdx >= 0 ? lowerScaleMetric(afterBy.slice(eqIdx)) : undefined;
-    const amt = parseIntTok(afterBy.find((t) => t.tokenType === NumberTok)) ?? 1;
-    const target = resolveSubjectTokens(toks.slice(1, byIdx >= 0 ? byIdx : undefined), state);
-    return [
-      isHp
-        ? { action: 'MODIFY_HP', delta: isReduce ? -amt : amt, ...(scaleBy ? { scaleBy } : {}), ...(duration ? { duration } : {}), target }
-        : { action: 'MODIFY_AP', delta: isReduce ? -amt : amt, ...(scaleBy ? { scaleBy } : {}), ...(duration ? { duration } : {}), target },
-    ];
-  }
-
-  // 8. Gains <Keyword> / <Trait>
-  if (toks.some((t) => t.tokenType === VGains)) {
-    const gainIdx = toks.findIndex((t) => t.tokenType === VGains);
-    const subjToks = gainIdx > 0 ? toks.slice(0, gainIdx) : [firstTok];
-    const target = resolveSubjectTokens(subjToks, state);
-    const predToks = toks.slice(gainIdx + 1);
-    const kws = extractKeywordsFromTokens(predToks);
-    const traits = extractAllTraitsFromTokens(predToks);
-    if (kws.length > 0) {
-      const eqIdx = findWordSeq(predToks, ['equal', 'to']);
-      const scaleBy = eqIdx >= 0 ? lowerScaleMetric(predToks.slice(eqIdx)) : undefined;
-      return kws.map((kw) => ({
-        action: 'GRANT_KEYWORD',
-        keyword: kw,
-        ...(scaleBy ? { scaleBy } : {}),
-        ...(duration ? { duration } : {}),
-        target,
-      }));
-    }
-    if (traits.length > 0) {
-      return [{ action: 'GRANT_TRAIT', traits, ...(duration ? { duration } : {}), target }];
-    }
-  }
+  // 7-8. Stat modifications & Grants (<Keyword> / <Trait>)
+  const statOrGrantSteps = tryLowerStatOrGrantSteps(toks, state, duration);
+  if (statOrGrantSteps) return statOrGrantSteps;
 
   // 9-10. Board & card-flow verb sentences
   const verbSteps = lowerVerbActionSentence(toks, state, optional);
   if (verbSteps) return verbSteps;
 
-  if (hasWordSeq(toks, ['play', 'it', 'as', 'if']) || hasWordSeq(toks, ['play', 'this', 'card', 'as', 'if'])) {
-    const num = parseIntTok(toks.find((t) => t.tokenType === NumberTok)) ?? 0;
-    return [{ action: 'COST_REDUCTION', amount: 0, exactCost: num, exactLv: num, zone: 'HAND' }];
-  }
-
-  if (hasWordSeq(toks, ['reduce', 'the', 'cost']) || hasWordSeq(toks, ['cost', 'is', 'reduced'])) {
-    const byIdx = findWordSeq(toks, ['by']);
-    const amt = (byIdx >= 0 ? parseIntTok(toks[byIdx + 1]) : undefined) ?? 1;
-    const zone = hasAnyWord(toks, ['trash']) ? ('TRASH' as const) : ('HAND' as const);
-    return [{ action: 'COST_REDUCTION', amount: amt, zone }];
-  }
-
   if (firstLow === 'instead') {
     return lowerBasicSentenceTokens(toks.slice(1), state);
   }
 
-  for (const t of toks) {
-    const mod = parseStatModToken(t);
-    if (mod) {
-      const target = state.chosenTarget ?? SELF_UNIT_TARGET;
-      return [
-        mod.stat === 'AP'
-          ? { action: 'MODIFY_AP', delta: mod.delta, ...(duration ? { duration } : {}), target }
-          : { action: 'MODIFY_HP', delta: mod.delta, ...(duration ? { duration } : {}), target },
-      ];
-    }
-  }
-
-  const fallbackKws: KeywordAbility[] = [];
-  for (const t of toks) {
-    if (t.tokenType === KeywordTag || t.tokenType === BracketName) {
-      const kw = parseKeywordFromTag(t.image);
-      if (kw) fallbackKws.push(kw);
-    }
-  }
-  if (fallbackKws.length > 0) {
-    return fallbackKws.map((kw) => ({
-      action: 'GRANT_KEYWORD',
-      keyword: kw,
-      ...(duration ? { duration } : {}),
-      target: state.chosenTarget ?? SELF_UNIT_TARGET,
-    }));
-  }
-
-  return [];
+  return lowerTailFallbackSteps(toks, state, duration);
 }

@@ -31,7 +31,7 @@ function hasNonComparativeWordSeq(toks: IToken[], seq: string[]): boolean {
   let idx = findWordSeq(toks, seq);
   while (idx >= 0) {
     const prev = toks[idx - 1]?.image.toLowerCase();
-    if (prev !== 'than') return true;
+    if (prev !== 'than' && prev !== 'battling') return true;
     idx = findWordSeq(toks, seq, idx + 1);
   }
   return false;

@@ -1,7 +1,8 @@
-import { type CstNode } from 'chevrotain';
+import { type CstNode, type IToken } from 'chevrotain';
 import type {
   ActivationCost,
   EffectCondition,
+  EffectStep,
   EffectTiming,
   LinkRequirement,
   TargetSelector,
@@ -22,13 +23,14 @@ import {
 } from './lower-selectors.ts';
 import { lowerSentenceNodes } from './lower-sentences.ts';
 import { type LoweringState } from './lower-steps-basic.ts';
-import { NumberTok, VDestroy, VDiscard, VExile, VRest, VReturn } from './tokens.ts';
+import { KeywordTag, NumberTok, VDestroy, VDiscard, VExile, VRest, VReturn } from './tokens.ts';
 import {
   findWordSeq,
   flattenCstTokens,
   hasAnyWord,
   hasWordSeq,
   parseIntTok,
+  parseKeywordFromTag,
   parseResCostValue,
 } from './token-utils.ts';
 
@@ -51,8 +53,12 @@ function lowerCostNode(costNode: CstNode | undefined): ActivationCost | undefine
     if (!head) continue;
     if (head.tokenType === VRest && (hasWordSeq(itoks, ['this', 'unit']) || hasWordSeq(itoks, ['this', 'base']))) {
       cost.restSelf = true;
+    } else if (head.tokenType === VRest) {
+      cost.restTarget = lowerTargetSelector(itoks.slice(1));
     } else if (head.tokenType === VDestroy && hasWordSeq(itoks, ['this', 'unit'])) {
       cost.destroySelf = true;
+    } else if (head.tokenType === VDestroy) {
+      cost.destroyTarget = lowerTargetSelector(itoks.slice(1));
     } else if (head.tokenType === VReturn && hasWordSeq(itoks, ['this', 'unit']) && hasAnyWord(itoks, ['deck', 'bottom'])) {
       cost.returnSelfToDeckBottom = true;
     } else if (head.tokenType === VDiscard) {
@@ -145,6 +151,28 @@ export function liftReplacementEffect(
   };
 }
 
+function propagateReceiveDamageMeta(
+  steps: EffectStep[],
+  damageType: 'BATTLE' | 'EFFECT' | 'ANY',
+  target: TargetSelector,
+  sourceFilter: TargetSelector | undefined
+): void {
+  for (const s of steps) {
+    if (s.action === 'DAMAGE_PROOF') {
+      s.damageType = damageType;
+      s.target = target;
+      if (sourceFilter && !s.sourceFilter) s.sourceFilter = sourceFilter;
+    } else if (s.action === 'IF_CONDITION') {
+      propagateReceiveDamageMeta(s.thenSteps, damageType, target, sourceFilter);
+      if (s.elseSteps) propagateReceiveDamageMeta(s.elseSteps, damageType, target, sourceFilter);
+    } else if (s.action === 'IF_PREVIOUS_SUCCEEDED') {
+      propagateReceiveDamageMeta(s.thenSteps, damageType, target, sourceFilter);
+    } else if (s.action === 'GRANT_CLAUSE') {
+      propagateReceiveDamageMeta(s.clause.steps, damageType, target, sourceFilter);
+    }
+  }
+}
+
 export function liftEffectClause(
   clauseIndex: number,
   raw: string,
@@ -153,7 +181,7 @@ export function liftEffectClause(
 ): EffectClauseAst {
   const ch = cst.children;
   const { timings, meta } = extractHeaderMeta((ch.timingPrefix ?? []) as CstNode[]);
-  const cost = lowerCostNode(ch.costPrefix?.[0] as CstNode | undefined);
+  let cost = lowerCostNode(ch.costPrefix?.[0] as CstNode | undefined);
   let condition: EffectCondition | undefined = ch.devPrologue
     ? { kind: 'DEVELOPMENT_EXILE', count: meta.devCost ?? 1 }
     : undefined;
@@ -164,9 +192,10 @@ export function liftEffectClause(
   );
 
   let triggerEvent: TriggerEvent | undefined;
+  let whenToks: IToken[] = [];
   const whenNode = ch.whenTriggerClause?.[0] as CstNode | undefined;
   if (whenNode) {
-    const whenToks = flattenCstTokens(whenNode);
+    whenToks = flattenCstTokens(whenNode);
     const guardToks = ch.guardCondition ? flattenCstTokens(ch.guardCondition[0] as CstNode) : undefined;
     const trig = lowerTriggerEventFromTokens(whenToks, guardToks, lowerConditionTokens);
     triggerEvent = trig.triggerEvent;
@@ -183,6 +212,37 @@ export function liftEffectClause(
   const state: LoweringState = { depth: 0 };
   const sentNodes = (ch.sentenceUnit ?? []) as CstNode[];
   const lowered = lowerSentenceNodes(sentNodes, state, buildLinkReqFn);
+
+  if (
+    tList.includes('ACTIVATE_MAIN') &&
+    sentNodes.some((sn) => {
+      const sToks = flattenCstTokens(sn);
+      return (
+        !hasAnyWord(sToks, ['gains', 'has', 'with']) &&
+        sToks.some((t) => t.tokenType === KeywordTag && parseKeywordFromTag(t.image)?.name === 'Support')
+      );
+    })
+  ) {
+    cost = { ...(cost ?? {}), restSelf: true };
+  }
+
+  if (triggerEvent?.kind === 'WHEN_RECEIVE_DAMAGE' && whenToks.length > 0) {
+    const target: TargetSelector =
+      triggerEvent.targetKind === 'SHIELD'
+        ? { owner: 'SELF', cardType: 'SHIELD', count: 1 }
+        : hasWordSeq(whenToks, ['unit', 'token']) ||
+          (hasAnyWord(whenToks, ['friendly', 'your']) && !hasWordSeq(whenToks, ['this', 'unit']))
+        ? { ...lowerTargetSelector(whenToks), owner: 'SELF' }
+        : { owner: 'SELF', self: true, cardType: 'UNIT' };
+    const fromIdx = findWordSeq(whenToks, ['from']);
+    const sourceFilter: TargetSelector | undefined =
+      fromIdx >= 0
+        ? lowerTargetSelector(whenToks.slice(fromIdx + 1))
+        : hasAnyWord(whenToks, ['enemy', 'opponent'])
+        ? { owner: 'ENEMY' }
+        : undefined;
+    propagateReceiveDamageMeta(lowered.steps, triggerEvent.damageType ?? 'ANY', target, sourceFilter);
+  }
 
   return {
     kind: 'EFFECT_CLAUSE',

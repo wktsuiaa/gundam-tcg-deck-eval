@@ -755,5 +755,251 @@ describe('Seam 3: Rules-Accurate Chain Verifier (Core Gates & 4-Layer Modifiers)
       expect(atkActive.finalState.players.B.battleArea).toHaveLength(0);
     }
   });
+
+  it('enforces ST13 Bit/Funnel token rules, Support/restTarget/destroyTarget costs, FORCE_BATTLE_DAMAGE_STEP, DAMAGE_PROOF amounts, and ST12/ST13 triggers', () => {
+    const bitCmd = makeCard({
+      ...corpus.get('ST13-013')!,
+    });
+    const pilot = makeCard({ cardNo: 'P-TST', type: 'PILOT', lv: 2, cost: 1, ap: 2, hp: 1 });
+
+    // 1. ST13-013 deploys Bit/Funnel token that blocks PAIR_PILOT and ATTACK_SHIELD/ATTACK_UNIT
+    const bitState = makeBaseState({ turn: 4 });
+    bitState.players.A.activeResources = 4;
+    bitState.players.A.hand = [bitCmd, pilot];
+    const deployBits = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: bitState },
+      playLine: [{ type: 'PLAY_COMMAND', side: 'A', handIndex: 0 }],
+      witness: {},
+    });
+    expect(deployBits.legal).toBe(true);
+    if (deployBits.legal) {
+      expect(deployBits.finalState.players.A.battleArea).toHaveLength(2);
+      const tokenId = deployBits.finalState.players.A.battleArea[0].instanceId;
+
+      const pairFail = verifyPlayLine({
+        mode: { kind: 'CONCRETE_SNAPSHOT', state: deployBits.finalState },
+        playLine: [{ type: 'PAIR_PILOT', side: 'A', handIndex: 0, targetUnitId: tokenId }],
+        witness: {},
+      });
+      expect(pairFail.legal).toBe(false);
+      if (!pairFail.legal) expect(pairFail.reason).toBe('PROHIBITED_BY_CANT');
+
+      const atkFail = verifyPlayLine({
+        mode: { kind: 'CONCRETE_SNAPSHOT', state: deployBits.finalState },
+        playLine: [{ type: 'ATTACK_SHIELD', side: 'A', attackerId: tokenId }],
+        witness: {},
+      });
+      expect(atkFail.legal).toBe(false);
+      if (!atkFail.legal) expect(atkFail.reason).toBe('PROHIBITED_BY_CANT');
+    }
+
+    // 2. ST13-001#1 FORCE_BATTLE_DAMAGE_STEP fights token vs enemy unit (damage step only)
+    const qubeley = makeCard({ ...corpus.get('ST13-001')! });
+    const fbState = makeBaseState({ turn: 5 });
+    fbState.players.A.activeResources = 3;
+    fbState.players.A.battleArea = [
+      makeUnit('A-QUB', qubeley, { deployedTurn: 1 }),
+      makeUnit(
+        'A-BIT',
+        makeCard({
+          cardNo: 'TOKEN',
+          type: 'UNIT TOKEN',
+          ap: 2,
+          hp: 2,
+          effect: "This Unit can't be paired with a Pilot or attack.",
+        }),
+        { deployedTurn: 5 },
+      ),
+    ];
+    fbState.players.B.battleArea = [
+      makeUnit('B-TARG', makeCard({ cardNo: 'BT', ap: 2, hp: 2 }), { rested: false, deployedTurn: 1 }),
+    ];
+    const fbRes = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: fbState },
+      playLine: [{ type: 'ACTIVATE_ABILITY', side: 'A', sourceId: 'A-QUB', clauseIndex: 1 }],
+      witness: { targets: [['A-BIT'], ['B-TARG']] },
+    });
+    expect(fbRes.legal).toBe(true);
+    if (fbRes.legal) {
+      expect(fbRes.finalState.players.A.battleArea.some((u) => u.instanceId === 'A-BIT')).toBe(false);
+      expect(fbRes.finalState.players.B.battleArea).toHaveLength(0);
+    }
+
+    // 3. ST13-010 destroyTarget cost destroys friendly token and grants <Breach 3>; rejects if no token
+    const redGundam = makeCard({ ...corpus.get('ST13-010')! });
+    const noTokState = makeBaseState({ turn: 4 });
+    noTokState.players.A.battleArea = [makeUnit('A-RG', redGundam, { deployedTurn: 1 })];
+    const noTokFail = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: noTokState },
+      playLine: [{ type: 'ACTIVATE_ABILITY', side: 'A', sourceId: 'A-RG', clauseIndex: 0 }],
+      witness: {},
+    });
+    expect(noTokFail.legal).toBe(false);
+
+    const hasTokState = makeBaseState({ turn: 4 });
+    hasTokState.players.A.battleArea = [
+      makeUnit('A-RG', redGundam, { deployedTurn: 1 }),
+      makeUnit('A-TOK', makeCard({ cardNo: 'TOKEN', type: 'UNIT TOKEN', ap: 2, hp: 2 }), { deployedTurn: 4 }),
+    ];
+    const hasTokOk = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: hasTokState },
+      playLine: [{ type: 'ACTIVATE_ABILITY', side: 'A', sourceId: 'A-RG', clauseIndex: 0 }],
+      witness: { targets: [['A-TOK']] },
+    });
+    expect(hasTokOk.legal).toBe(true);
+    if (hasTokOk.legal) {
+      expect(hasTokOk.finalState.players.A.battleArea).toHaveLength(1);
+      const eff = evaluateUnitEffectiveState(hasTokOk.finalState.players.A.battleArea[0], hasTokOk.finalState, 'A');
+      expect(eff.keywords.has('Breach')).toBe(true);
+      expect(eff.keywordValues.get('Breach')).toBe(3);
+    }
+
+    // 4. ST13-007 <Support 1> rests self and gives +1 AP to ally
+    const jagdDoga = makeCard({ ...corpus.get('ST13-007')! });
+    const supState = makeBaseState({ turn: 4 });
+    supState.players.A.battleArea = [
+      makeUnit('A-SUP', jagdDoga, { deployedTurn: 1 }),
+      makeUnit('A-ALLY', makeCard({ cardNo: 'ALLY', ap: 2, hp: 3 }), { deployedTurn: 1 }),
+    ];
+    const supRes = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: supState },
+      playLine: [{ type: 'ACTIVATE_ABILITY', side: 'A', sourceId: 'A-SUP', clauseIndex: 0 }],
+      witness: { targets: [['A-ALLY']] },
+    });
+    expect(supRes.legal).toBe(true);
+    if (supRes.legal) {
+      expect(supRes.finalState.players.A.battleArea[0].rested).toBe(true);
+      expect(evaluateUnitEffectiveState(supRes.finalState.players.A.battleArea[1], supRes.finalState, 'A').ap).toBe(3);
+    }
+
+    // 5. ST11-012 DAMAGE_PROOF amount:2 reduces battle damage from 5 to 3
+    const loni = makeCard({ ...corpus.get('ST11-012')! });
+    const marUnit = makeCard({ cardNo: 'MAR', traits: ['Marine'], ap: 3, hp: 4 });
+    const dpState = makeBaseState({ turn: 4 });
+    dpState.players.A.activeResources = 4;
+    dpState.players.A.hand = [loni];
+    dpState.players.A.battleArea = [makeUnit('A-MAR', marUnit, { deployedTurn: 1 })];
+    dpState.players.B.battleArea = [makeUnit('B-5', makeCard({ cardNo: 'B5', ap: 5, hp: 5 }), { rested: true, deployedTurn: 1 })];
+    const dpRes = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: dpState },
+      playLine: [
+        { type: 'PAIR_PILOT', side: 'A', handIndex: 0, targetUnitId: 'A-MAR' },
+        { type: 'ATTACK_UNIT', side: 'A', attackerId: 'A-MAR', targetId: 'B-5' },
+      ],
+      witness: { targets: [['A-MAR']] },
+    });
+    expect(dpRes.legal).toBe(true);
+    if (dpRes.legal) {
+      expect(dpRes.finalState.players.A.battleArea[0]?.damage).toBe(3);
+    }
+
+    // 6. ST12-001 pairFilter.lvMin=5 only fires when paired Pilot is Lv.5+ and unit destroys enemy with damage
+    const epyon = makeCard({ ...corpus.get('ST12-001')! });
+    const lv4Pilot = makeCard({ cardNo: 'P4', type: 'PILOT', lv: 4, ap: 1, hp: 1 });
+    const lv5Pilot = makeCard({ cardNo: 'P5', type: 'PILOT', lv: 5, ap: 1, hp: 1 });
+    const epyonLowState = makeBaseState({ turn: 6 });
+    epyonLowState.players.A.battleArea = [makeUnit('A-EPY', epyon, { pairedPilot: lv4Pilot, deployedTurn: 1 })];
+    epyonLowState.players.B.battleArea = [
+      makeUnit('B-1', makeCard({ cardNo: 'B1', ap: 2, hp: 2 }), { rested: true, deployedTurn: 1 }),
+      makeUnit('B-2', makeCard({ cardNo: 'B2', ap: 2, hp: 3 }), { rested: false, deployedTurn: 1 }),
+    ];
+    const epyonLow = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: epyonLowState },
+      playLine: [{ type: 'ATTACK_UNIT', side: 'A', attackerId: 'A-EPY', targetId: 'B-1' }],
+      witness: {},
+    });
+    expect(epyonLow.legal).toBe(true);
+    if (epyonLow.legal) {
+      expect(epyonLow.finalState.players.B.battleArea[0]?.damage).toBe(0);
+    }
+
+    const epyonHighState = makeBaseState({ turn: 6 });
+    epyonHighState.players.A.battleArea = [makeUnit('A-EPY', epyon, { pairedPilot: lv5Pilot, deployedTurn: 1 })];
+    epyonHighState.players.B.battleArea = [
+      makeUnit('B-1', makeCard({ cardNo: 'B1', ap: 2, hp: 2 }), { rested: true, deployedTurn: 1 }),
+      makeUnit('B-2', makeCard({ cardNo: 'B2', ap: 2, hp: 3 }), { rested: false, deployedTurn: 1 }),
+    ];
+    const epyonHigh = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: epyonHighState },
+      playLine: [{ type: 'ATTACK_UNIT', side: 'A', attackerId: 'A-EPY', targetId: 'B-1' }],
+      witness: {},
+    });
+    expect(epyonHigh.legal).toBe(true);
+    if (epyonHigh.legal) {
+      expect(epyonHigh.finalState.players.B.battleArea[0]?.damage).toBe(2);
+    }
+
+    // 7. ST13-006 + ST13-012: attacking player deals 2 effect damage -> kills enemy Unit while attacking -> ST13-012 draws 1
+    const aerial = makeCard({ ...corpus.get('ST13-006')! });
+    const suletta = makeCard({ ...corpus.get('ST13-012')! });
+    const sulState = makeBaseState({ turn: 4 });
+    sulState.players.A.deck = [makeCard({ cardNo: 'DRW-SUL', name: 'Drawn' })];
+    sulState.players.A.battleArea = [makeUnit('A-AER', aerial, { pairedPilot: suletta, deployedTurn: 1 })];
+    sulState.players.B.battleArea = [makeUnit('B-WEAK', makeCard({ cardNo: 'BW', ap: 1, hp: 2 }), { deployedTurn: 1 })];
+    const sulRes = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: sulState },
+      playLine: [{ type: 'ATTACK_SHIELD', side: 'A', attackerId: 'A-AER' }],
+      witness: { targets: [['B-WEAK']] },
+    });
+    expect(sulRes.legal).toBe(true);
+    if (sulRes.legal) {
+      expect(sulRes.finalState.players.B.battleArea).toHaveLength(0);
+      expect(sulRes.finalState.players.A.hand.map((c) => c.cardNo)).toContain('DRW-SUL');
+    }
+
+    // 8. ST12-014 GRANT_CLAUSE grants WHEN_DESTROY_BY_BATTLE destroy <=2 AP during battle
+    const mquveCmd = makeCard({ ...corpus.get('ST12-014')! });
+    const gcState = makeBaseState({ turn: 4 });
+    gcState.players.A.activeResources = 4;
+    gcState.players.A.hand = [mquveCmd];
+    gcState.players.A.battleArea = [makeUnit('A-ATK', makeCard({ cardNo: 'ATK', ap: 4, hp: 4 }), { deployedTurn: 1 })];
+    gcState.players.B.battleArea = [
+      makeUnit('B-DEF', makeCard({ cardNo: 'BDEF', ap: 2, hp: 2 }), { rested: true, deployedTurn: 1 }),
+      makeUnit('B-SMALL', makeCard({ cardNo: 'BSML', ap: 2, hp: 4 }), { deployedTurn: 1 }),
+    ];
+    const gcRes = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: gcState },
+      playLine: [{ type: 'ATTACK_UNIT', side: 'A', attackerId: 'A-ATK', targetId: 'B-DEF' }],
+      witness: {
+        actionSteps: [{ kind: 'PLAY_ACTION', side: 'A', handIndex: 0 }],
+        targets: [['A-ATK'], ['B-SMALL']],
+      },
+    });
+    expect(gcRes.legal).toBe(true);
+    if (gcRes.legal) {
+      expect(gcRes.finalState.players.B.battleArea).toHaveLength(0);
+    }
+
+    // 9. ST12-016 TURN_HISTORY: PAIRED_UNIT_DESTROYED_ENEMY_BY_BATTLE only true after paired unit kills enemy by battle
+    const libra = makeCard({ ...corpus.get('ST12-016')! });
+    const libState = makeBaseState({ turn: 5 });
+    libState.players.A.base = { instanceId: 'BASE', card: libra, damage: 0 };
+    libState.players.A.battleArea = [
+      makeUnit('A-PAIR', makeCard({ cardNo: 'AP', ap: 4, hp: 4 }), { pairedPilot: lv4Pilot, deployedTurn: 1 }),
+    ];
+    libState.players.B.battleArea = [
+      makeUnit('B-VIC', makeCard({ cardNo: 'BV', lv: 2, ap: 2, hp: 2 }), { rested: true, deployedTurn: 1 }),
+      makeUnit('B-PING', makeCard({ cardNo: 'BP', lv: 3, ap: 2, hp: 3 }), { deployedTurn: 1 }),
+    ];
+    const libBeforeBattle = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: libState },
+      playLine: [{ type: 'ACTIVATE_ABILITY', side: 'A', sourceId: 'BASE', clauseIndex: 2 }],
+      witness: { targets: [['B-PING']] },
+    });
+    expect(libBeforeBattle.legal).toBe(false);
+
+    const libAfterBattle = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: libState },
+      playLine: [
+        { type: 'ATTACK_UNIT', side: 'A', attackerId: 'A-PAIR', targetId: 'B-VIC' },
+        { type: 'ACTIVATE_ABILITY', side: 'A', sourceId: 'BASE', clauseIndex: 2 },
+      ],
+      witness: { targets: [['B-PING']] },
+    });
+    expect(libAfterBattle.legal).toBe(true);
+    if (libAfterBattle.legal) {
+      expect(libAfterBattle.finalState.players.B.battleArea[0]?.damage).toBe(1);
+    }
+  });
 });
 

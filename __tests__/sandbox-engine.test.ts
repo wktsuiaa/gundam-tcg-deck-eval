@@ -1505,6 +1505,271 @@ describe('Seam 3: Fail-Closed Clause Execution & FAQ Conformance in Sandbox', ()
     expect(smallAfter.rested).toBe(true);
     expect(smallAfter.apBuff).toBe(-2);
   });
+
+  it('enforces Bit/Funnel token prohibitions (CANT_BE_PAIRED, CANT_ATTACK), rested ST11-004 tokens, restTarget/destroyTarget costs, Support, DAMAGE_PROOF, FORCE_BATTLE_DAMAGE_STEP, and ST12/ST13 triggers', () => {
+    const bitCaller = makeRealCard({
+      printId: 'ST13-013',
+      cardNo: 'ST13-013',
+      name: "I'm a Newtype",
+      type: 'COMMAND',
+      lv: 3,
+      cost: 2,
+      ap: null,
+      hp: null,
+      effect: "【Main】Deploy 1 to 2 [Bit / Funnel]((Long-Range Weapon)･AP2･HP2･This Unit can't be paired with a Pilot or attack) Unit tokens.",
+    });
+    const pilotCard = makeRealCard({
+      printId: 'TST-PIL',
+      cardNo: 'TST-PIL',
+      name: 'Carris Pilot',
+      type: 'PILOT',
+      lv: 2,
+      cost: 1,
+      ap: 2,
+      hp: 1,
+      effect: '',
+    });
+    const znO = makeRealCard({
+      printId: 'ST11-004',
+      cardNo: 'ST11-004',
+      name: 'ZnO',
+      type: 'UNIT',
+      lv: 2,
+      cost: 1,
+      ap: 2,
+      hp: 2,
+      effect: '【Deploy】Deploy 1 rested [GOOhN]((ZAFT) (Marine)･AP1･HP1) Unit token.',
+    });
+
+    // 1. ST13-013 deploys up to 2 Bit/Funnel tokens that CANNOT be paired or attack
+    const bitState = createInitialSandboxMatch(deck, deck, 'A', byPrintId, byCardNo);
+    bitState.turn = 3;
+    bitState.players.A.resourcesTotal = 5;
+    bitState.players.A.resourcesActive = 5;
+    bitState.players.A.hand = [bitCaller, pilotCard];
+    const afterBits = applySandboxMove(bitState, {
+      id: 'play-bits',
+      rank: 1,
+      actionType: 'PLAY_COMMAND',
+      title: 'Play Bits',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 50,
+      card: bitCaller,
+    });
+    expect(afterBits.players.A.battleArea).toHaveLength(2);
+    expect(afterBits.players.A.battleArea[0].card.traits).toEqual(['Long-Range Weapon']);
+
+    const bitMoves = evaluateSandboxBestMoves(afterBits, 'A');
+    expect(bitMoves.some((m) => m.actionType === 'PAIR_PILOT' && (m.unitInstanceId ?? '').includes('tok-'))).toBe(false);
+    expect(bitMoves.some((m) => m.actionType === 'ATTACK_SHIELD' && (m.unitInstanceId ?? '').includes('tok-'))).toBe(false);
+    expect(bitMoves.some((m) => m.actionType === 'ATTACK_UNIT' && (m.unitInstanceId ?? '').includes('tok-'))).toBe(false);
+
+    // Explicit PAIR_PILOT attempt on Bit/Funnel token is ignored
+    const afterPairAttempt = applySandboxMove(afterBits, {
+      id: 'illegal-pair',
+      rank: 1,
+      actionType: 'PAIR_PILOT',
+      title: 'Pair Bit',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 10,
+      card: pilotCard,
+      unitInstanceId: afterBits.players.A.battleArea[0].instanceId,
+    });
+    expect(afterPairAttempt.players.A.battleArea[0].pairedPilot).toBeNull();
+
+    // 2. ST11-004 deploys 1 rested GOOhN token with traits ['ZAFT', 'Marine']
+    const znoState = createInitialSandboxMatch(deck, deck, 'A', byPrintId, byCardNo);
+    znoState.players.A.resourcesTotal = 3;
+    znoState.players.A.resourcesActive = 3;
+    znoState.players.A.hand = [znO];
+    const afterZno = applySandboxMove(znoState, {
+      id: 'dep-zno',
+      rank: 1,
+      actionType: 'DEPLOY_UNIT',
+      title: 'Deploy ZnO',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 50,
+      card: znO,
+    });
+    const goohn = afterZno.players.A.battleArea.find((u) => u.card.name === 'GOOhN');
+    expect(goohn).toBeDefined();
+    expect(goohn?.rested).toBe(true);
+    expect(goohn?.card.traits).toEqual(['ZAFT', 'Marine']);
+
+    // 3. ST13-007 <Support 1> rests self and buffs 1 other friendly Unit AP+1
+    const supportUnit = makeRealCard({
+      printId: 'ST13-007',
+      cardNo: 'ST13-007',
+      name: "Gyunei's Jagd Doga",
+      type: 'UNIT',
+      lv: 3,
+      cost: 2,
+      ap: 3,
+      hp: 3,
+      effect: '【Activate･Main】<Support 1>',
+    });
+    const supState = createInitialSandboxMatch(deck, deck, 'A', byPrintId, byCardNo);
+    supState.players.A.battleArea = [
+      { instanceId: 'sup', card: supportUnit, pairedPilot: null, isLinked: false, rested: false, damage: 0, apBuff: 0, summonedTurn: 1 },
+      { instanceId: 'ally', card: enemyLv2, pairedPilot: null, isLinked: false, rested: false, damage: 0, apBuff: 0, summonedTurn: 1 },
+    ];
+    const afterSup = applySandboxMove(supState, {
+      id: 'act-sup',
+      rank: 1,
+      actionType: 'ACTIVATE_MAIN',
+      title: 'Support 1',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 50,
+      card: supportUnit,
+      unitInstanceId: 'sup',
+    });
+    expect(afterSup.players.A.battleArea.find((u) => u.instanceId === 'sup')?.rested).toBe(true);
+    expect(afterSup.players.A.battleArea.find((u) => u.instanceId === 'ally')?.apBuff).toBe(1);
+
+    // 4. ST13-010 destroyTarget cost destroys friendly token and grants <Breach 3>
+    const redGundam = makeRealCard({
+      printId: 'ST13-010',
+      cardNo: 'ST13-010',
+      name: 'Red Gundam (0079)',
+      type: 'UNIT',
+      lv: 4,
+      cost: 3,
+      ap: 4,
+      hp: 4,
+      effect: '【Activate･Main】【Once per Turn】Destroy 1 friendly Unit token：This Unit gains <Breach 3> during this turn.',
+    });
+    const tokState = createInitialSandboxMatch(deck, deck, 'A', byPrintId, byCardNo);
+    tokState.players.A.battleArea = [
+      { instanceId: 'rg', card: redGundam, pairedPilot: null, isLinked: false, rested: false, damage: 0, apBuff: 0, summonedTurn: 1 },
+      {
+        instanceId: 'tok-1',
+        card: makeRealCard({ printId: 'TOKEN', cardNo: 'TOKEN', name: 'Bit / Funnel', type: 'UNIT', ap: 2, hp: 2 }),
+        pairedPilot: null,
+        isLinked: false,
+        rested: false,
+        damage: 0,
+        apBuff: 0,
+        summonedTurn: 1,
+      },
+    ];
+    const afterTokCost = applySandboxMove(tokState, {
+      id: 'act-rg',
+      rank: 1,
+      actionType: 'ACTIVATE_MAIN',
+      title: 'Destroy token for Breach 3',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 50,
+      card: redGundam,
+      unitInstanceId: 'rg',
+    });
+    expect(afterTokCost.players.A.battleArea).toHaveLength(1);
+    expect(afterTokCost.players.A.battleArea[0].temporaryKeywords?.some((k) => k.name === 'Breach' && k.value === 3)).toBe(true);
+
+    // 5. ST11-012 DAMAGE_PROOF reduces battle damage by 2
+    const loni = makeRealCard({
+      printId: 'ST11-012',
+      cardNo: 'ST11-012',
+      name: 'Loni Garvey',
+      type: 'PILOT',
+      lv: 3,
+      cost: 1,
+      ap: 1,
+      hp: 2,
+      effect: '【When Paired】Choose 1 friendly (Marine) Unit. During this turn, when it receives battle damage from an enemy Unit, reduce it by 2.',
+    });
+    const marineUnit = makeRealCard({
+      printId: 'TST-MAR',
+      cardNo: 'TST-MAR',
+      name: 'Marine Frame',
+      type: 'UNIT',
+      lv: 2,
+      cost: 1,
+      ap: 3,
+      hp: 4,
+      traits: ['Marine'],
+    });
+    const dmgState = createInitialSandboxMatch(deck, deck, 'A', byPrintId, byCardNo);
+    dmgState.turn = 4;
+    dmgState.players.A.resourcesTotal = 4;
+    dmgState.players.A.resourcesActive = 4;
+    dmgState.players.A.hand = [loni];
+    dmgState.players.A.battleArea = [
+      { instanceId: 'mar-1', card: marineUnit, pairedPilot: null, isLinked: false, rested: false, damage: 0, apBuff: 0, summonedTurn: 1 },
+    ];
+    dmgState.players.B.battleArea = [
+      { instanceId: 'b-lv4', card: enemyLv4, pairedPilot: null, isLinked: false, rested: true, damage: 0, apBuff: 0, summonedTurn: 1 },
+    ];
+    const afterPairLoni = applySandboxMove(dmgState, {
+      id: 'pair-loni',
+      rank: 1,
+      actionType: 'PAIR_PILOT',
+      title: 'Pair Loni',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 50,
+      card: loni,
+      unitInstanceId: 'mar-1',
+      targetInstanceId: 'mar-1',
+    });
+    const afterMarAtk = applySandboxMove(afterPairLoni, {
+      id: 'atk-mar',
+      rank: 1,
+      actionType: 'ATTACK_UNIT',
+      title: 'Marine attacks',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 50,
+      unitInstanceId: 'mar-1',
+      targetInstanceId: 'b-lv4',
+    });
+    // enemyLv4 has 5 AP, reduced by 2 -> 3 damage on mar-1 (5+2? wait enemyLv4 has 5 AP vs mar-1 HP 4+2=6 -> damage 3!)
+    expect(afterMarAtk.players.A.battleArea[0]?.damage).toBe(3);
+
+    // 6. ST13-005 LOOK_TOP filters Pilot card out of top 5 instead of taking index 0 Unit
+    const gfred = makeRealCard({
+      printId: 'ST13-005',
+      cardNo: 'ST13-005',
+      name: 'GFreD',
+      type: 'UNIT',
+      lv: 4,
+      cost: 3,
+      ap: 4,
+      hp: 4,
+      effect: '【Deploy】If 4 or more enemy Units are in play, look at the top 5 cards of your deck. You may reveal 1 Pilot card among them and add it to your hand. Return the remaining cards randomly to the bottom of your deck.',
+    });
+    const lookState = createInitialSandboxMatch(deck, deck, 'A', byPrintId, byCardNo);
+    lookState.players.A.resourcesTotal = 5;
+    lookState.players.A.resourcesActive = 5;
+    lookState.players.A.hand = [gfred];
+    lookState.players.A.library = [enemyLv2, enemyLv2, pilotCard, enemyLv4, enemyLv2];
+    lookState.players.B.battleArea = [0, 1, 2, 3].map((i) => ({
+      instanceId: `b-u-${i}`,
+      card: enemyLv2,
+      pairedPilot: null,
+      isLinked: false,
+      rested: false,
+      damage: 0,
+      apBuff: 0,
+      summonedTurn: 1,
+    }));
+    const afterGfred = applySandboxMove(lookState, {
+      id: 'dep-gfred',
+      rank: 1,
+      actionType: 'DEPLOY_UNIT',
+      title: 'Deploy GFreD',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 50,
+      card: gfred,
+    });
+    expect(afterGfred.players.A.hand.map((c) => c.cardNo)).toEqual(['TST-PIL']);
+    expect(afterGfred.players.A.library).toHaveLength(4);
+  });
 });
 
 

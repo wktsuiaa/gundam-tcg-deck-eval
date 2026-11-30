@@ -215,6 +215,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -222,6 +223,7 @@
                 "count": "UP_TO",
                 "zone": "DECK"
               },
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]

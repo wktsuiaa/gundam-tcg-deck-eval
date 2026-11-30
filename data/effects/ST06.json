@@ -145,7 +145,12 @@
       "name": "Gaia's Rick Dom (GQ)",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 1
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -155,17 +160,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 1
-              },
+              "action": "MODIFY_AP",
+              "delta": 1,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -173,7 +180,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": []
     },
@@ -470,7 +479,7 @@
             {
               "action": "LOOK_TOP",
               "count": 1,
-              "remainderPosition": "TOP"
+              "remainderPosition": "TOP_OR_BOTTOM"
             }
           ]
         }
@@ -586,6 +595,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -594,6 +604,7 @@
                 "zone": "DECK"
               },
               "trait": "Clan",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]

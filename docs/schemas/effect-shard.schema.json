@@ -140,8 +140,10 @@
       "properties": {
         "resourceCost": { "type": "integer" },
         "restSelf": { "type": "boolean" },
+        "restTarget": { "$ref": "#/$defs/TargetSelector" },
         "returnSelfToDeckBottom": { "type": "boolean" },
         "destroySelf": { "type": "boolean" },
+        "destroyTarget": { "$ref": "#/$defs/TargetSelector" },
         "discardCount": { "type": "integer" },
         "exileFromTrashCount": { "type": "integer" },
         "exileFilter": { "$ref": "#/$defs/TargetSelector" },
@@ -199,7 +201,8 @@
           "type": "string",
           "enum": ["BATTLE_AREA", "TRASH", "HAND", "DECK", "SHIELD", "RESOURCE"]
         },
-        "other": { "type": "boolean" }
+        "other": { "type": "boolean" },
+        "chosenBy": { "type": "string", "enum": ["SELF", "ENEMY"] }
       }
     },
     "ScaleMetric": {
@@ -673,10 +676,12 @@
             "action": { "const": "LOOK_TOP" },
             "count": { "type": "integer" },
             "revealSearch": { "type": "boolean" },
+            "optional": { "type": "boolean" },
             "trashRest": { "type": "boolean" },
+            "randomRemainder": { "type": "boolean" },
             "trait": { "type": "string" },
             "target": { "$ref": "#/$defs/TargetSelector" },
-            "remainderPosition": { "type": "string", "enum": ["TOP", "BOTTOM", "TRASH"] }
+            "remainderPosition": { "type": "string", "enum": ["TOP", "BOTTOM", "TOP_OR_BOTTOM", "TRASH"] }
           }
         },
         {
@@ -763,10 +768,13 @@
           "properties": {
             "action": { "const": "DEPLOY_TOKEN" },
             "count": { "type": "integer" },
+            "maxCount": { "type": "integer" },
+            "rested": { "type": "boolean" },
             "ap": { "type": "integer" },
             "hp": { "type": "integer" },
             "name": { "type": "string" },
             "traits": { "type": "array", "items": { "type": "string" } },
+            "prohibitions": { "type": "array", "items": { "$ref": "#/$defs/ProhibitionRule" } },
             "owner": { "type": "string", "enum": ["SELF", "ENEMY", "DESTROYED_OWNER"] },
             "baseToken": { "type": "boolean" },
             "exBase": { "type": "boolean" }

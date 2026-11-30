@@ -10,10 +10,12 @@ import { type AbilityAst, CUSTOM_HOOK_REGISTRY, type CfgParseResult } from './as
 import { GundamLexer, clauseParser } from './grammar.ts';
 import { liftContinuousModifier, liftEffectClause, liftReplacementEffect } from './lift.ts';
 import { normalizeCardEffectText } from './normalize.ts';
+import { KeywordTag } from './tokens.ts';
 import {
   extractBracketAndParenFromCardLink,
   extractBrackets,
   flattenCstTokens,
+  hasAnyWord,
   hasWordSeq,
   parseKeywordFromTag,
 } from './token-utils.ts';
@@ -190,6 +192,17 @@ export function parseCardAbilities(
       errors.push(message);
       abilities.push({ kind: 'DIAGNOSTIC', clauseIndex: currentIdx, code: 'NO_LOWERING', message, raw: item.line });
       continue;
+    }
+
+    const effToks = flattenCstTokens(effectNode);
+    if (!hasAnyWord(effToks, ['gains', 'has', 'with'])) {
+      for (const tok of effToks) {
+        if (tok.tokenType !== KeywordTag) continue;
+        const parsedKw = parseKeywordFromTag(tok.image);
+        if (parsedKw?.name === 'Support' && !keywords.some((k) => k.name === parsedKw.name && k.value === parsedKw.value)) {
+          keywords.push(parsedKw);
+        }
+      }
     }
 
     abilities.push(

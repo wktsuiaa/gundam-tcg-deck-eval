@@ -1340,6 +1340,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -1350,6 +1351,7 @@
                 "zone": "DECK"
               },
               "trait": "G Generation",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -1490,6 +1492,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -1500,6 +1503,7 @@
                 "zone": "DECK"
               },
               "trait": "G Generation",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -3016,7 +3020,8 @@
             {
               "action": "LOOK_TOP",
               "count": 3,
-              "remainderPosition": "BOTTOM"
+              "remainderPosition": "BOTTOM",
+              "randomRemainder": true
             }
           ]
         }
@@ -3352,9 +3357,7 @@
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "state": "ACTIVE",
-                "lvMax": 4,
-                "keyword": "Blocker"
+                "lvMax": 4
               }
             }
           ]
@@ -4037,10 +4040,7 @@
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1,
-                "state": "ACTIVE",
-                "trait": "G Generation",
-                "color": "Blue"
+                "count": 1
               }
             }
           ]

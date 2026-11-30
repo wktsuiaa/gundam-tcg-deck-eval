@@ -903,12 +903,25 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
-              "ap": 3,
-              "hp": 2,
+              "rested": true,
+              "ap": 2,
+              "hp": 3,
               "name": "Turn X (Arms)",
               "traits": [
-                "Ghingnham Fleet) (Long-Range Weapon",
-                "Ghingnham Fleet) (Long-Range Weapon"
+                "Ghingnham Fleet",
+                "Long-Range Weapon"
+              ]
+            },
+            {
+              "action": "DEPLOY_TOKEN",
+              "count": 1,
+              "rested": true,
+              "ap": 3,
+              "hp": 2,
+              "name": "Turn X (Legs)",
+              "traits": [
+                "Ghingnham Fleet",
+                "Long-Range Weapon"
               ]
             }
           ]
@@ -1008,7 +1021,8 @@
           "steps": [
             {
               "action": "DEPLOY_TOKEN",
-              "count": 1
+              "count": 1,
+              "rested": true
             }
           ]
         }
@@ -1043,7 +1057,22 @@
             ],
             "raw": "(Moonrace) Trait"
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "FORCE_BATTLE_DAMAGE_STEP",
+              "attacker": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              },
+              "defender": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "count": 1,
+                "apMax": 3
+              }
+            }
+          ]
         }
       ],
       "synergy": {
@@ -1441,6 +1470,7 @@
               "action": "LOOK_TOP",
               "count": 2,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -1453,6 +1483,7 @@
                 "zone": "DECK"
               },
               "trait": "Ghingnham Fleet",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -1563,6 +1594,8 @@
               "action": "LOOK_TOP",
               "count": 4,
               "trait": "Gjallarhorn",
+              "optional": true,
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             },
             {
@@ -1943,6 +1976,7 @@
               "action": "LOOK_TOP",
               "count": 4,
               "trait": "Biological CPU",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             },
             {
@@ -2269,6 +2303,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -2668,6 +2703,15 @@
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1
+              }
+            },
+            {
+              "action": "DEAL_DAMAGE",
+              "amount": 1,
+              "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1
@@ -2947,7 +2991,12 @@
       "name": "Dra-C",
       "type": "UNIT",
       "color": "Purple",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 1
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -2957,17 +3006,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 1
-              },
+              "action": "MODIFY_AP",
+              "delta": 1,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -2975,7 +3026,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": []
     },
@@ -4694,7 +4747,25 @@
             "ATTACK"
           ],
           "oncePerTurn": false,
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 2,
+              "damageType": "BATTLE",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              },
+              "duration": "THIS_BATTLE",
+              "sourceFilter": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "count": 1,
+                "lvMaxRef": "SELF_LV"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
@@ -4737,7 +4808,7 @@
             {
               "action": "GRANT_CLAUSE",
               "clause": {
-                "raw": "When this Unit deals battle damage to an enemy Unit that is Lv. 4 or lower ,, destroy that enemy Unit .",
+                "raw": "When this Unit deals battle damage to an enemy Unit that is Lv. 4 or lower , destroy that enemy Unit .",
                 "timings": [
                   "WHEN_DEAL_DAMAGE"
                 ],
@@ -5451,12 +5522,11 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
-              "ap": 3,
-              "hp": 5,
+              "ap": 5,
+              "hp": 3,
               "name": "Gundam Calibarn",
               "traits": [
-                "Academy",
-                "Quiet Zero"
+                "Academy"
               ]
             }
           ]
@@ -5660,12 +5730,13 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
-              "ap": 3,
-              "hp": 2,
+              "rested": true,
+              "ap": 2,
+              "hp": 3,
               "name": "Turn X (Arms)",
               "traits": [
-                "Ghingnham Fleet) (Long-Range Weapon",
-                "Ghingnham Fleet) (Long-Range Weapon"
+                "Ghingnham Fleet",
+                "Long-Range Weapon"
               ]
             }
           ]
@@ -5935,7 +6006,23 @@
             "ACTION"
           ],
           "oncePerTurn": false,
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 3,
+              "damageType": "BATTLE",
+              "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1,
+                "trait": "Alphacide"
+              },
+              "duration": "THIS_BATTLE",
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          ]
         },
         {
           "kind": "EFFECT_CLAUSE",
@@ -5962,7 +6049,16 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "Alphacide",
+          "cardType": "UNIT",
+          "minCopies": 4,
+          "reason": "Requires (Alphacide) UNIT target",
+          "primaryClause": false
+        }
+      ]
     },
     "GD06-115": {
       "cardNo": "GD06-115",
@@ -6899,14 +6995,39 @@
           "cost": {
             "restSelf": true
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 1,
+              "damageType": "BATTLE",
+              "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1,
+                "trait": "Zeon"
+              },
+              "duration": "THIS_TURN",
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "Zeon",
+          "cardType": "UNIT",
+          "minCopies": 4,
+          "reason": "Requires (Zeon) UNIT target",
+          "primaryClause": false
+        }
+      ]
     },
     "GD06-129": {
       "cardNo": "GD06-129",

@@ -2,9 +2,17 @@ import type { GundamCardPrint, SandboxMatchState, SandboxMoveSuggestion, Sandbox
 import { doesPilotLinkUnit } from '@/lib/gundam-keywords';
 import type { AbilityAst } from '@/lib/cfg-parser';
 import { checkCondition } from './conditions';
-import { canPayActivationCost, payActivationCost, resolveAbility, resolveClausesForTiming, resolveStartOfTurn } from './effects';
+import {
+  applySandboxDamageReduction,
+  canPayActivationCost,
+  expireSandboxDurationModifiers,
+  payActivationCost,
+  resolveAbility,
+  resolveClausesForTiming,
+  resolveStartOfTurn,
+} from './effects';
 import { cloneState, destroyUnit } from './match-state';
-import { matchesCardSelector } from './targeting';
+import { findBattleAreaTargets, matchesCardSelector } from './targeting';
 import { EMPTY_PARSED_EFFECTS, effectiveAp, effectiveRemainingHp, unitHasKeyword, unitHasProhibition, unitKeywordValue } from './unit-stats';
 
 export function effectivePlayCost(card: GundamCardPrint, state?: SandboxMatchState, side?: SandboxSide): number {
@@ -53,8 +61,11 @@ export function canUnitAttack(
   return true;
 }
 
-function findActivateMainAbility(card: GundamCardPrint): AbilityAst | undefined {
+function findActivateMainAbility(card: GundamCardPrint, clauseIndex?: number): AbilityAst | undefined {
   const parsed = card.compiledEffect ?? EMPTY_PARSED_EFFECTS;
+  if (clauseIndex !== undefined) {
+    return parsed.abilities.find((ab) => ab.clauseIndex === clauseIndex) ?? parsed.abilities[clauseIndex];
+  }
   return parsed.abilities.find(
     (ab) => (ab.kind === 'EFFECT_CLAUSE' || ab.kind === 'CUSTOM_HOOK') && ab.timings.includes('ACTIVATE_MAIN')
   );
@@ -66,7 +77,7 @@ export function canActivateUnitMain(state: SandboxMatchState, side: SandboxSide,
   if (!ab || (ab.kind !== 'EFFECT_CLAUSE' && ab.kind !== 'CUSTOM_HOOK')) return false;
   const oncePerTurn = ab.kind === 'EFFECT_CLAUSE' ? ab.oncePerTurn : ab.hookId === 'ST01-015#2';
   if (oncePerTurn && unit.activatedMainTurn === state.turn) return false;
-  if (!canPayActivationCost(player, ab.cost, unit)) return false;
+  if (!canPayActivationCost(player, ab.cost, unit, state, side)) return false;
   if (ab.kind === 'EFFECT_CLAUSE' && !checkCondition(ab.condition, state, side, unit)) return false;
 
   const freesSlot = Boolean(ab.cost?.returnSelfToDeckBottom || ab.cost?.destroySelf);
@@ -75,11 +86,19 @@ export function canActivateUnitMain(state: SandboxMatchState, side: SandboxSide,
       if (player.battleArea.length - (freesSlot ? 1 : 0) >= 6) return false;
       const resAfterCost = player.resourcesActive - (ab.cost?.resourceCost ?? 0);
       const hasValid = player.trash.some(
-        (c) => matchesCardSelector(c, step.target) && (step.free || resAfterCost >= (c.cost ?? 0))
+        (c) => matchesCardSelector(c, step.target, unit) && (step.free || resAfterCost >= (c.cost ?? 0))
       );
       if (!hasValid) return false;
     } else if (step.action === 'ADD_FROM_TRASH_TO_HAND') {
-      if (!player.trash.some((c) => matchesCardSelector(c, step.target))) return false;
+      if (!player.trash.some((c) => matchesCardSelector(c, step.target, unit))) return false;
+    } else if (
+      (step.action === 'DESTROY' || step.action === 'BOUNCE' || step.action === 'REST' || step.action === 'DEAL_DAMAGE' || step.action === 'MODIFY_AP') &&
+      step.target.cardType === 'UNIT' &&
+      step.target.count !== 'ALL' &&
+      step.target.count !== 'UP_TO' &&
+      !step.target.self
+    ) {
+      if (findBattleAreaTargets(state, side, step.target, unit).length === 0) return false;
     }
   }
   return true;
@@ -92,7 +111,7 @@ export function canActivateBaseMain(state: SandboxMatchState, side: SandboxSide)
   if (!ab || (ab.kind !== 'EFFECT_CLAUSE' && ab.kind !== 'CUSTOM_HOOK')) return false;
   const oncePerTurn = ab.kind === 'EFFECT_CLAUSE' ? ab.oncePerTurn : ab.hookId === 'ST01-015#2';
   if (oncePerTurn && player.activatedBaseMainTurn === state.turn) return false;
-  if (!canPayActivationCost(player, ab.cost)) return false;
+  if (!canPayActivationCost(player, ab.cost, undefined, state, side)) return false;
   if (ab.kind === 'EFFECT_CLAUSE' && !checkCondition(ab.condition, state, side)) return false;
   return true;
 }
@@ -135,7 +154,13 @@ export function applySandboxMove(
   } else if (move.actionType === 'PAIR_PILOT' && move.card && move.unitInstanceId) {
     const handIdx = player.hand.findIndex((c) => c.printId === move.card!.printId);
     const unit = player.battleArea.find((u) => u.instanceId === move.unitInstanceId);
-    if (handIdx !== -1 && unit && !unit.pairedPilot && canPayCard(player, move.card, next, side)) {
+    if (
+      handIdx !== -1 &&
+      unit &&
+      !unit.pairedPilot &&
+      !unitHasProhibition(unit, 'CANT_BE_PAIRED', next, side) &&
+      canPayCard(player, move.card, next, side)
+    ) {
       const [pilot] = player.hand.splice(handIdx, 1);
       player.resourcesActive -= effectivePlayCost(pilot, next, side);
       unit.pairedPilot = pilot;
@@ -185,7 +210,7 @@ export function applySandboxMove(
         const ab = findActivateMainAbility(player.base);
         if (ab && (ab.kind === 'EFFECT_CLAUSE' || ab.kind === 'CUSTOM_HOOK')) {
           player.activatedBaseMainTurn = next.turn;
-          payActivationCost(next, side, ab.cost);
+          payActivationCost(next, side, ab.cost, undefined, move.targetInstanceId);
           const effNotes = resolveAbility(next, side, ab, player.base, undefined, move.targetInstanceId);
           summary = `Activated Base ${player.base.name}${effNotes.length > 0 ? ` — ${effNotes.join(', ')}` : ''}.`;
         }
@@ -196,7 +221,7 @@ export function applySandboxMove(
         const ab = findActivateMainAbility(unit.card);
         if (ab && (ab.kind === 'EFFECT_CLAUSE' || ab.kind === 'CUSTOM_HOOK')) {
           unit.activatedMainTurn = next.turn;
-          payActivationCost(next, side, ab.cost, unit);
+          payActivationCost(next, side, ab.cost, unit, move.targetInstanceId);
           const effNotes = resolveAbility(next, side, ab, unit.card, unit, move.targetInstanceId);
           summary = `Activated ${unit.card.name}${effNotes.length > 0 ? ` — ${effNotes.join(', ')}` : ''}.`;
         }
@@ -210,6 +235,8 @@ export function applySandboxMove(
       !unitHasProhibition(attacker, 'CANT_CHOOSE_ENEMY_PLAYER', next, side)
     ) {
       attacker.rested = true;
+      next.attackingUnitId = attacker.instanceId;
+      next.attackingTargetKind = 'ENEMY_PLAYER';
       const combatNotes: string[] = [];
       combatNotes.push(...resolveClausesForTiming(next, side, attacker.card, 'ATTACK', attacker, move.targetInstanceId));
       if (attacker.pairedPilot) {
@@ -229,6 +256,7 @@ export function applySandboxMove(
 
       if (blocker) {
         blocker.rested = true;
+        next.attackingTargetKind = blocker.damage > 0 ? 'DAMAGED_ENEMY_UNIT' : 'ENEMY_UNIT';
         combatNotes.push(...resolveClausesForTiming(next, oppSide, blocker.card, 'WHEN_ATTACKED', blocker));
         if (blocker.pairedPilot) {
           combatNotes.push(...resolveClausesForTiming(next, oppSide, blocker.pairedPilot, 'WHEN_ATTACKED', blocker));
@@ -238,10 +266,11 @@ export function applySandboxMove(
         const blkAp = effectiveAp(blocker, next, oppSide);
         const firstStrike = unitHasKeyword(attacker, 'First Strike', next, side);
 
-        blocker.damage += atkAp;
+        blocker.damage += applySandboxDamageReduction(blocker, atkAp, 'BATTLE');
         const blkDied = effectiveRemainingHp(blocker, next, oppSide) <= 0;
         if (blkDied) {
           destroyUnit(next, oppSide, blocker.instanceId, true);
+          if (attacker.pairedPilot) player.pairedUnitDestroyedEnemyByBattleThisTurn = true;
           combatNotes.push(
             ...resolveClausesForTiming(next, side, attacker.card, 'WHEN_DESTROY_BY_BATTLE', attacker, move.targetInstanceId, true, 'UNIT')
           );
@@ -255,9 +284,10 @@ export function applySandboxMove(
           }
         }
         if (!(firstStrike && blkDied)) {
-          attacker.damage += blkAp;
+          attacker.damage += applySandboxDamageReduction(attacker, blkAp, 'BATTLE');
           if (effectiveRemainingHp(attacker, next, side) <= 0) {
             destroyUnit(next, side, attacker.instanceId, true);
+            if (blocker.pairedPilot) opponent.pairedUnitDestroyedEnemyByBattleThisTurn = true;
             combatNotes.push(
               ...resolveClausesForTiming(next, oppSide, blocker.card, 'WHEN_DESTROY_BY_BATTLE', blocker, undefined, true, 'UNIT')
             );
@@ -309,12 +339,17 @@ export function applySandboxMove(
         next.winner = side;
         summary = `${attacker.card.name} landed a direct lethal hit with 0 Shields remaining — Side ${side} wins!`;
       }
+      next.attackingUnitId = undefined;
+      next.attackingTargetKind = undefined;
+      expireSandboxDurationModifiers(next, 'THIS_BATTLE');
     }
   } else if (move.actionType === 'ATTACK_UNIT' && move.unitInstanceId && move.targetInstanceId) {
     const attacker = player.battleArea.find((u) => u.instanceId === move.unitInstanceId);
     const defender = opponent.battleArea.find((u) => u.instanceId === move.targetInstanceId);
     if (attacker && defender && canUnitAttack(attacker, next.turn, next, side) && defender.rested) {
       attacker.rested = true;
+      next.attackingUnitId = attacker.instanceId;
+      next.attackingTargetKind = defender.damage > 0 ? 'DAMAGED_ENEMY_UNIT' : 'ENEMY_UNIT';
       const combatNotes: string[] = [];
       combatNotes.push(...resolveClausesForTiming(next, side, attacker.card, 'ATTACK', attacker, defender.instanceId));
       if (attacker.pairedPilot) {
@@ -329,10 +364,11 @@ export function applySandboxMove(
       const defAp = effectiveAp(defender, next, oppSide);
       const firstStrike = unitHasKeyword(attacker, 'First Strike', next, side);
 
-      defender.damage += atkAp;
+      defender.damage += applySandboxDamageReduction(defender, atkAp, 'BATTLE');
       const defDied = effectiveRemainingHp(defender, next, oppSide) <= 0;
       if (defDied) {
         destroyUnit(next, oppSide, defender.instanceId, true);
+        if (attacker.pairedPilot) player.pairedUnitDestroyedEnemyByBattleThisTurn = true;
         combatNotes.push(
           ...resolveClausesForTiming(next, side, attacker.card, 'WHEN_DESTROY_BY_BATTLE', attacker, move.targetInstanceId, true, 'UNIT')
         );
@@ -346,14 +382,18 @@ export function applySandboxMove(
         }
       }
       if (!(firstStrike && defDied)) {
-        attacker.damage += defAp;
+        attacker.damage += applySandboxDamageReduction(attacker, defAp, 'BATTLE');
         if (effectiveRemainingHp(attacker, next, side) <= 0) {
           destroyUnit(next, side, attacker.instanceId, true);
+          if (defender.pairedPilot) opponent.pairedUnitDestroyedEnemyByBattleThisTurn = true;
           combatNotes.push(
             ...resolveClausesForTiming(next, oppSide, defender.card, 'WHEN_DESTROY_BY_BATTLE', defender, undefined, true, 'UNIT')
           );
         }
       }
+      next.attackingUnitId = undefined;
+      next.attackingTargetKind = undefined;
+      expireSandboxDurationModifiers(next, 'THIS_BATTLE');
       summary = `${attacker.card.name} battled ${defender.card.name} (${
         defDied ? 'defender destroyed' : 'damaged'
       })${combatNotes.length > 0 ? ` — ${combatNotes.join(', ')}` : ''}.`;
@@ -367,6 +407,7 @@ export function applySandboxMove(
         repaired.push(`${u.card.name} +${repairAmt} HP`);
       }
     }
+    expireSandboxDurationModifiers(next, 'THIS_TURN');
     summary = `Ended Turn ${next.turn}${repaired.length > 0 ? ` (<Repair>: ${repaired.join(', ')})` : ''}.`;
     next.lastOpponentAction = `Side ${side} ${summary}`;
     next.activeSide = oppSide;

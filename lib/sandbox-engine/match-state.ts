@@ -80,6 +80,9 @@ export function cloneState(state: SandboxMatchState): SandboxMatchState {
   const cloneUnit = (u: SandboxUnitInstance): SandboxUnitInstance => ({
     ...u,
     ...(u.triggeredClauseTurns ? { triggeredClauseTurns: { ...u.triggeredClauseTurns } } : {}),
+    ...(u.temporaryKeywords ? { temporaryKeywords: u.temporaryKeywords.map((k) => ({ ...k })) } : {}),
+    ...(u.damageReductions ? { damageReductions: u.damageReductions.map((d) => ({ ...d })) } : {}),
+    ...(u.grantedClauses ? { grantedClauses: u.grantedClauses.map((g) => ({ ...g })) } : {}),
   });
   return {
     ...state,
@@ -90,6 +93,9 @@ export function cloneState(state: SandboxMatchState): SandboxMatchState {
         hand: [...state.players.A.hand],
         battleArea: state.players.A.battleArea.map(cloneUnit),
         trash: [...state.players.A.trash],
+        ...(state.players.A.shieldDamageReductions
+          ? { shieldDamageReductions: state.players.A.shieldDamageReductions.map((d) => ({ ...d })) }
+          : {}),
       },
       B: {
         ...state.players.B,
@@ -97,6 +103,9 @@ export function cloneState(state: SandboxMatchState): SandboxMatchState {
         hand: [...state.players.B.hand],
         battleArea: state.players.B.battleArea.map(cloneUnit),
         trash: [...state.players.B.trash],
+        ...(state.players.B.shieldDamageReductions
+          ? { shieldDamageReductions: state.players.B.shieldDamageReductions.map((d) => ({ ...d })) }
+          : {}),
       },
     },
     log: [...state.log],

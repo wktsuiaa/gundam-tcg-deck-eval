@@ -84,6 +84,7 @@ export function evaluateSandboxBestMoves(
     if (card.type === 'PILOT' || isCommandPilot(card)) {
       for (const unit of player.battleArea) {
         if (unit.pairedPilot) continue;
+        if (unitHasProhibition(unit, 'CANT_BE_PAIRED', state, side)) continue;
         const links = doesPilotLinkUnit(card, unit.card);
         let score = links ? 86 : 52;
         if (links && unit.summonedTurn === state.turn) {

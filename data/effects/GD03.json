@@ -38,7 +38,7 @@
             {
               "action": "GRANT_CLAUSE",
               "clause": {
-                "raw": "When this effect destroys an enemy Unit ,, draw 1 .",
+                "raw": "When this effect destroys an enemy Unit , draw 1 .",
                 "timings": [
                   "WHEN_ATTACKED"
                 ],
@@ -850,6 +850,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 2,
+              "rested": true,
               "ap": 0,
               "hp": 1,
               "name": "Ad Balloon",
@@ -1129,6 +1130,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 2,
               "hp": 1,
               "name": "Hy-Gogg",
@@ -1238,6 +1240,10 @@
             "ATTACK"
           ],
           "oncePerTurn": false,
+          "condition": {
+            "kind": "SELF_STATE",
+            "attackingTarget": "ENEMY_UNIT"
+          },
           "steps": [
             {
               "action": "MODIFY_AP",
@@ -1744,7 +1750,12 @@
       "name": "GuAIZ (Commander Type)",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 1
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -1754,17 +1765,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 1
-              },
+              "action": "MODIFY_AP",
+              "delta": 1,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -2074,6 +2087,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 0,
               "hp": 1,
               "name": "Daughtress",
@@ -2184,6 +2198,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 4,
               "hp": 3,
               "name": "GFreD",
@@ -2391,7 +2406,12 @@
       "name": "Gundam Virtue",
       "type": "UNIT",
       "color": "Purple",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 2
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -2401,17 +2421,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 2
-              },
+              "action": "MODIFY_AP",
+              "delta": 2,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -2460,7 +2482,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": [
         {
@@ -2668,6 +2692,15 @@
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1
+              }
+            },
+            {
+              "action": "DEAL_DAMAGE",
+              "amount": 1,
+              "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1
@@ -2839,6 +2872,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 1,
               "hp": 1,
               "name": "CGS Mobile Worker",
@@ -3360,8 +3394,7 @@
               "delta": -3,
               "duration": "THIS_BATTLE",
               "target": {
-                "owner": "SELF",
-                "self": true,
+                "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1
               }
@@ -3373,7 +3406,9 @@
         "requires": [
           "TRASH_COUNT_FUEL"
         ],
-        "enables": []
+        "enables": [
+          "AP_REDUCTION"
+        ]
       },
       "prerequisites": [
         {
@@ -5495,11 +5530,22 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
-              "ap": 2,
-              "hp": 3,
+              "rested": true,
+              "ap": 3,
+              "hp": 2,
               "name": "GQuuuuuuX (Omega Psycommu)",
               "traits": [
-                "Clan",
+                "Clan"
+              ]
+            },
+            {
+              "action": "DEPLOY_TOKEN",
+              "count": 1,
+              "rested": true,
+              "ap": 2,
+              "hp": 3,
+              "name": "Red Gundam",
+              "traits": [
                 "Clan"
               ]
             }
@@ -6082,10 +6128,19 @@
               "action": "DEAL_DAMAGE",
               "amount": 2,
               "target": {
-                "owner": "ENEMY",
+                "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
                 "trait": "Vagan"
+              }
+            },
+            {
+              "action": "DEAL_DAMAGE",
+              "amount": 2,
+              "target": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "count": 1
               }
             }
           ]
@@ -6097,7 +6152,16 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "Vagan",
+          "cardType": "UNIT",
+          "minCopies": 4,
+          "reason": "Requires (Vagan) UNIT target",
+          "primaryClause": false
+        }
+      ]
     },
     "GD03-117": {
       "cardNo": "GD03-117",
@@ -6428,7 +6492,7 @@
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
-                "cardType": "BASE",
+                "cardType": "UNIT",
                 "count": 1,
                 "hpMax": 3
               }

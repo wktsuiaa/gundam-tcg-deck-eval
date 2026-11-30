@@ -77,7 +77,12 @@
       "name": "Angelo's Geara Zulu",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 2
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -87,17 +92,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 2
-              },
+              "action": "MODIFY_AP",
+              "delta": 2,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -105,7 +112,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": []
     },
@@ -129,7 +138,12 @@
       "name": "Gaza D (Sleeves)",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 2
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -139,17 +153,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 2
-              },
+              "action": "MODIFY_AP",
+              "delta": 2,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -157,7 +173,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": []
     },
@@ -196,6 +214,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -208,6 +227,7 @@
                 "zone": "DECK"
               },
               "trait": "Zeon",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -299,6 +319,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 1,
               "hp": 1,
               "name": "Zaku Ⅱ",
@@ -718,6 +739,7 @@
                 {
                   "action": "DEPLOY_TOKEN",
                   "count": 1,
+                  "rested": true,
                   "ap": 3,
                   "hp": 1,
                   "name": "Char's Zaku Ⅱ",

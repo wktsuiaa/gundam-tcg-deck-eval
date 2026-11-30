@@ -1083,6 +1083,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 3,
               "hp": 1,
               "name": "Char's Zaku Ⅱ",
@@ -1491,7 +1492,7 @@
             {
               "action": "LOOK_TOP",
               "count": 1,
-              "remainderPosition": "TOP"
+              "remainderPosition": "TOP_OR_BOTTOM"
             }
           ]
         }
@@ -1689,6 +1690,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "trait": "ZAFT",
+              "optional": true,
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             },
             {
@@ -1733,7 +1736,16 @@
       "name": "Buster Gundam",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 3
+        },
+        {
+          "name": "Support",
+          "value": null
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -1743,17 +1755,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 3
-              },
+              "action": "MODIFY_AP",
+              "delta": 3,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -1789,7 +1803,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": [
         {
@@ -1853,7 +1869,12 @@
       "name": "Zaku I Sniper Type",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 1
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -1863,17 +1884,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 1
-              },
+              "action": "MODIFY_AP",
+              "delta": 1,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -1910,7 +1933,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": [
         {
@@ -2163,7 +2188,12 @@
       "name": "BuCUE",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 2
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -2173,17 +2203,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 2
-              },
+              "action": "MODIFY_AP",
+              "delta": 2,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -2191,7 +2223,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": []
     },
@@ -2305,6 +2339,10 @@
             "ATTACK"
           ],
           "oncePerTurn": false,
+          "condition": {
+            "kind": "SELF_STATE",
+            "attackingTarget": "ENEMY_PLAYER"
+          },
           "steps": [
             {
               "action": "MODIFY_AP",
@@ -2347,7 +2385,12 @@
       "name": "ZuOOT",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 1
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -2357,17 +2400,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 1
-              },
+              "action": "MODIFY_AP",
+              "delta": 1,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -2375,7 +2420,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": []
     },
@@ -3725,7 +3772,7 @@
           "oncePerTurn": true,
           "triggerEvent": {
             "kind": "WHEN_DESTROY_BY_BATTLE",
-            "actor": "ENEMY",
+            "actor": "ANY",
             "targetKind": "UNIT",
             "targetFilter": {
               "owner": "ENEMY",
@@ -4199,8 +4246,7 @@
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "state": "ACTIVE",
-                "trait": "Earth Federation"
+                "state": "ACTIVE"
               }
             }
           ]
@@ -4486,6 +4532,7 @@
               "action": "LOOK_TOP",
               "count": 5,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -4498,6 +4545,7 @@
                 "zone": "DECK"
               },
               "trait": "Operation Meteor",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]

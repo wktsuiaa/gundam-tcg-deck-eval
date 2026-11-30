@@ -738,6 +738,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -746,6 +747,7 @@
                 "zone": "DECK"
               },
               "trait": "CB",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]

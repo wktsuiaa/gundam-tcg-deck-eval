@@ -28,6 +28,10 @@
             "traits": [],
             "raw": "[Amuro Ray]"
           },
+          "condition": {
+            "kind": "SELF_STATE",
+            "attackingTarget": "ENEMY_UNIT"
+          },
           "steps": [
             {
               "action": "BOUNCE",
@@ -101,7 +105,7 @@
             {
               "action": "GRANT_CLAUSE",
               "clause": {
-                "raw": "when one of your (Earth Federation) Units destroys an enemy Unit with battle damage ,, choose 1 enemy Unit with 5 or less HP .",
+                "raw": "when one of your (Earth Federation) Units destroys an enemy Unit with battle damage , choose 1 enemy Unit with 5 or less HP .",
                 "timings": [
                   "WHEN_DESTROY_BY_BATTLE"
                 ],
@@ -284,7 +288,15 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": true,
-          "cost": {},
+          "cost": {
+            "restTarget": {
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "count": 1,
+              "other": true,
+              "trait": "League Militaire"
+            }
+          },
           "steps": [
             {
               "action": "REST",
@@ -332,6 +344,9 @@
               "name": "Parts",
               "traits": [
                 "League Militaire"
+              ],
+              "prohibitions": [
+                "CANT_CHOOSE_ENEMY_PLAYER"
               ]
             }
           ]
@@ -512,6 +527,9 @@
               "name": "Parts",
               "traits": [
                 "League Militaire"
+              ],
+              "prohibitions": [
+                "CANT_CHOOSE_ENEMY_PLAYER"
               ]
             }
           ]
@@ -631,9 +649,7 @@
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "state": "ACTIVE",
-                "lvMax": 3,
-                "trait": "League Militaire"
+                "lvMax": 3
               }
             }
           ]
@@ -712,6 +728,9 @@
               "name": "Wire-Guided Arm",
               "traits": [
                 "Zeon"
+              ],
+              "prohibitions": [
+                "CANT_BE_PAIRED"
               ]
             }
           ]
@@ -728,6 +747,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 3,
               "hp": 1,
               "name": "Zeong (Head)",
@@ -827,6 +847,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -836,6 +857,7 @@
                 "zone": "DECK"
               },
               "trait": "CB",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -1115,6 +1137,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -1123,6 +1146,7 @@
                 "zone": "DECK"
               },
               "trait": "Academy",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -1314,27 +1338,17 @@
           },
           "steps": [
             {
-              "action": "GRANT_CLAUSE",
-              "clause": {
-                "raw": "when this Unit receives damage from an enemy ,, reduce it by 1 .",
-                "timings": [
-                  "WHEN_RECEIVE_DAMAGE"
-                ],
-                "oncePerTurn": false,
-                "triggerEvent": {
-                  "kind": "WHEN_RECEIVE_DAMAGE",
-                  "actor": "SELF",
-                  "targetKind": "UNIT",
-                  "damageType": "ANY",
-                  "raw": "when this Unit receives damage from an enemy ,"
-                },
-                "steps": []
-              },
-              "duration": "THIS_TURN",
+              "action": "DAMAGE_PROOF",
+              "amount": 1,
+              "damageType": "ANY",
               "target": {
                 "owner": "SELF",
                 "self": true,
                 "cardType": "UNIT"
+              },
+              "sourceFilter": {
+                "owner": "ENEMY",
+                "count": 1
               }
             }
           ]
@@ -1612,7 +1626,7 @@
             {
               "action": "GRANT_CLAUSE",
               "clause": {
-                "raw": "When it destroys an enemy Unit with battle damage during this turn ,, if you have 3 or less cards in your hand , draw 1 .",
+                "raw": "When it destroys an enemy Unit with battle damage during this turn , if you have 3 or less cards in your hand , draw 1 .",
                 "timings": [
                   "WHEN_DESTROY_BY_BATTLE"
                 ],
@@ -2118,6 +2132,10 @@
             "ATTACK"
           ],
           "oncePerTurn": false,
+          "condition": {
+            "kind": "SELF_STATE",
+            "attackingTarget": "DAMAGED_ENEMY_UNIT"
+          },
           "steps": [
             {
               "action": "GRANT_KEYWORD",
@@ -2316,6 +2334,10 @@
             "ATTACK"
           ],
           "oncePerTurn": false,
+          "condition": {
+            "kind": "SELF_STATE",
+            "attackingTarget": "ENEMY_PLAYER"
+          },
           "steps": [
             {
               "action": "EXILE",
@@ -2520,7 +2542,22 @@
             ],
             "raw": "(Minerva Squad) Trait"
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 1,
+              "damageType": "ANY",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              },
+              "sourceFilter": {
+                "owner": "ENEMY",
+                "count": 1
+              }
+            }
+          ]
         }
       ],
       "synergy": {
@@ -3071,7 +3108,8 @@
           ],
           "oncePerTurn": true,
           "cost": {
-            "resourceCost": 1
+            "resourceCost": 1,
+            "restSelf": true
           },
           "steps": [
             {
@@ -3214,7 +3252,22 @@
             "damageType": "EFFECT",
             "raw": "When this Unit receives effect damage from an enemy ,"
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 3,
+              "damageType": "EFFECT",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              },
+              "sourceFilter": {
+                "owner": "ENEMY",
+                "count": 1
+              }
+            }
+          ]
         }
       ],
       "synergy": {
@@ -3404,11 +3457,7 @@
                 "owner": "SELF",
                 "cardType": "CARD",
                 "count": 1,
-                "trait": "Superpower Bloc",
-                "traits": [
-                  "Superpower Bloc",
-                  "UN"
-                ],
+                "trait": "UN",
                 "zone": "TRASH"
               }
             },
@@ -3444,13 +3493,9 @@
       "prerequisites": [
         {
           "kind": "TRAIT",
-          "trait": "Superpower Bloc",
-          "anyTraits": [
-            "Superpower Bloc",
-            "UN"
-          ],
+          "trait": "UN",
           "minCopies": 4,
-          "reason": "Requires (Superpower Bloc) target",
+          "reason": "Requires (UN) target",
           "primaryClause": false
         }
       ]
@@ -3760,6 +3805,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 4,
               "hp": 1,
               "name": "Alvaaron",
@@ -3832,6 +3878,9 @@
               "name": "Parts",
               "traits": [
                 "League Militaire"
+              ],
+              "prohibitions": [
+                "CANT_CHOOSE_ENEMY_PLAYER"
               ]
             }
           ]
@@ -4364,7 +4413,12 @@
       "name": "Nena Trinity",
       "type": "PILOT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 2
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -4388,17 +4442,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 2
-              },
+              "action": "MODIFY_AP",
+              "delta": 2,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -4406,7 +4462,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": []
     },
@@ -5101,7 +5159,22 @@
             ],
             "raw": "[Riddhe Marcenas]"
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 2,
+              "damageType": "EFFECT",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              },
+              "sourceFilter": {
+                "owner": "ENEMY",
+                "count": 1
+              }
+            }
+          ]
         }
       ],
       "synergy": {
@@ -5480,12 +5553,14 @@
               "action": "LOOK_TOP",
               "count": 5,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "PILOT",
                 "count": 1,
                 "zone": "DECK"
               },
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -5992,6 +6067,15 @@
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1
+              }
+            },
+            {
+              "action": "DEAL_DAMAGE",
+              "amount": 1,
+              "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1
@@ -6057,7 +6141,7 @@
             {
               "action": "GRANT_CLAUSE",
               "clause": {
-                "raw": "When it deals battle damage to an enemy Unit that is Lv. 5 or lower during this turn ,, destroy that enemy Unit .",
+                "raw": "When it deals battle damage to an enemy Unit that is Lv. 5 or lower during this turn , destroy that enemy Unit .",
                 "timings": [
                   "WHEN_DEAL_DAMAGE"
                 ],
@@ -6461,6 +6545,41 @@
             {
               "action": "ADD_SHIELD_TO_HAND",
               "count": 1
+            },
+            {
+              "action": "IF_CONDITION",
+              "condition": {
+                "kind": "ALL_OF",
+                "conditions": [
+                  {
+                    "kind": "IS_YOUR_TURN"
+                  },
+                  {
+                    "kind": "BOARD_CARD_COUNT",
+                    "owner": "SELF",
+                    "cardType": "UNIT",
+                    "min": 1,
+                    "traits": [
+                      "League Militaire"
+                    ]
+                  }
+                ]
+              },
+              "thenSteps": [
+                {
+                  "action": "DEPLOY_TOKEN",
+                  "count": 1,
+                  "ap": 1,
+                  "hp": 1,
+                  "name": "Parts",
+                  "traits": [
+                    "League Militaire"
+                  ],
+                  "prohibitions": [
+                    "CANT_CHOOSE_ENEMY_PLAYER"
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -6469,7 +6588,16 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "League Militaire",
+          "cardType": "UNIT",
+          "minCopies": 4,
+          "reason": "Requires (League Militaire)",
+          "primaryClause": false
+        }
+      ]
     },
     "GD04-122": {
       "cardNo": "GD04-122",
@@ -6516,7 +6644,14 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": true,
-          "cost": {},
+          "cost": {
+            "restTarget": {
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "count": 1,
+              "trait": "Earth Federation"
+            }
+          },
           "steps": [
             {
               "action": "REST",
@@ -6754,7 +6889,13 @@
           ],
           "oncePerTurn": true,
           "cost": {
-            "resourceCost": 1
+            "resourceCost": 1,
+            "restTarget": {
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "count": 1,
+              "trait": "CB"
+            }
           },
           "steps": [
             {

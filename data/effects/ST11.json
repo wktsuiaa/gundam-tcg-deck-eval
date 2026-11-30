@@ -222,11 +222,13 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 1,
               "hp": 1,
               "name": "GOOhN",
               "traits": [
-                "ZAFT) (Marine"
+                "ZAFT",
+                "Marine"
               ]
             }
           ]
@@ -291,7 +293,22 @@
               }
             ]
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 5,
+              "damageType": "EFFECT",
+              "target": {
+                "owner": "SELF",
+                "cardType": "SHIELD",
+                "count": 1
+              },
+              "duration": "THIS_TURN",
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          ]
         },
         {
           "kind": "EFFECT_CLAUSE",
@@ -525,14 +542,41 @@
             "WHEN_PAIRED"
           ],
           "oncePerTurn": false,
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 2,
+              "damageType": "BATTLE",
+              "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1,
+                "trait": "Marine"
+              },
+              "duration": "THIS_TURN",
+              "sourceFilter": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "count": 1
+              }
+            }
+          ]
         }
       ],
       "synergy": {
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "Marine",
+          "cardType": "UNIT",
+          "minCopies": 4,
+          "reason": "Requires (Marine) UNIT target",
+          "primaryClause": true
+        }
+      ]
     },
     "ST11-013": {
       "cardNo": "ST11-013",

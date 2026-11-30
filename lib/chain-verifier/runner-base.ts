@@ -58,12 +58,19 @@ export abstract class RunnerBase {
     this.state.exResourceSpentOnCurrentPlay = spend.ex > 0;
   }
 
-  protected payActivationCost(side: ChainSide, unit: ChainUnitInstance, cost?: ActivationCost): void {
+  protected abstract drainResolutionFrame(frame: QueuedTrigger[]): void;
+
+  protected payActivationCost(side: ChainSide, unit: ChainUnitInstance | undefined, cost?: ActivationCost): void {
     if (!cost) return;
     const player = this.state.players[side];
     if (cost.restSelf) {
-      if (unit.rested) throw new ChainFailError('UNIT_RESTED', `${unit.card.cardNo} is already rested.`);
-      unit.rested = true;
+      if (unit) {
+        if (unit.rested) throw new ChainFailError('UNIT_RESTED', `${unit.card.cardNo} is already rested.`);
+        unit.rested = true;
+      } else if (player.base) {
+        if (player.base.rested) throw new ChainFailError('UNIT_RESTED', `${player.base.card.cardNo} is already rested.`);
+        player.base.rested = true;
+      }
     }
     if (cost.resourceCost && cost.resourceCost > 0) {
       const totalActive = player.activeResources + player.exResources;
@@ -76,7 +83,53 @@ export abstract class RunnerBase {
       player.restedResources += spend.regular;
       player.exResources -= spend.ex;
     }
-    if (cost.returnSelfToDeckBottom) {
+    if (cost.restTarget) {
+      const candidates = this.findLegalUnitTargets(cost.restTarget, side, unit);
+      if (candidates.length === 0) {
+        throw new ChainFailError('NO_LEGAL_TARGET', 'No legal target to rest for activation cost.');
+      }
+      const chosenIds = this.witness.nextTargets() ?? [candidates[0].unit.instanceId];
+      for (const id of chosenIds) {
+        const entry = candidates.find((c) => c.unit.instanceId === id);
+        if (!entry) throw new ChainFailError('INVALID_TARGET', `Invalid restTarget ${id}.`);
+        if (!this.tryRunRestReplacement(entry.side, entry.unit)) {
+          entry.unit.rested = true;
+        }
+      }
+    }
+    if (cost.destroyTarget) {
+      const candidates = this.findLegalUnitTargets(cost.destroyTarget, side, unit);
+      if (candidates.length === 0) {
+        throw new ChainFailError('NO_LEGAL_TARGET', 'No legal target to destroy for activation cost.');
+      }
+      const chosenIds = this.witness.nextTargets() ?? [candidates[0].unit.instanceId];
+      const frame: QueuedTrigger[] = [];
+      for (const id of chosenIds) {
+        const entry = candidates.find((c) => c.unit.instanceId === id);
+        if (!entry) throw new ChainFailError('INVALID_TARGET', `Invalid destroyTarget ${id}.`);
+        const p = this.state.players[entry.side];
+        const idx = p.battleArea.findIndex((u) => u.instanceId === id);
+        if (idx >= 0) {
+          const [dead] = p.battleArea.splice(idx, 1);
+          p.trash.push(dead.card);
+          if (dead.pairedPilot) p.trash.push(dead.pairedPilot);
+          this.enqueueDestructionTriggers(entry.side, dead, 'EFFECT', frame);
+        }
+      }
+      this.drainResolutionFrame(frame);
+    }
+    if (cost.destroySelf && unit) {
+      const idx = player.battleArea.findIndex((u) => u.instanceId === unit.instanceId);
+      if (idx >= 0) {
+        const [dead] = player.battleArea.splice(idx, 1);
+        player.trash.push(dead.card);
+        if (dead.pairedPilot) player.trash.push(dead.pairedPilot);
+        const frame: QueuedTrigger[] = [];
+        this.enqueueDestructionTriggers(side, dead, 'EFFECT', frame);
+        this.drainResolutionFrame(frame);
+      }
+    }
+    if (cost.returnSelfToDeckBottom && unit) {
       const idx = player.battleArea.findIndex((u) => u.instanceId === unit.instanceId);
       if (idx >= 0) {
         player.battleArea.splice(idx, 1);
@@ -213,13 +266,19 @@ export abstract class RunnerBase {
       damageType?: 'BATTLE' | 'EFFECT';
     }
   ): void {
-    const cards = unit.pairedPilot ? [unit.card, unit.pairedPilot] : [unit.card];
-    for (const c of cards) {
-      for (const ab of getCardAbilities(c).abilities) {
+    const cardSources: { card: GundamCardPrint; isGranted?: boolean }[] = [
+      { card: unit.card },
+      ...(unit.pairedPilot ? [{ card: unit.pairedPilot }] : []),
+    ];
+    for (const src of cardSources) {
+      for (const ab of getCardAbilities(src.card).abilities) {
         if (ab.kind !== 'EFFECT_CLAUSE') continue;
         if (!ab.timings.includes(timing)) continue;
-        if (ab.timings.includes('DURING_PAIR')) {
+        if (ab.pairFilter || ab.timings.includes('DURING_PAIR')) {
           if (!unit.pairedPilot) continue;
+          if (ab.pairFilter?.lvMin !== undefined && (unit.pairedPilot.lv ?? 1) < ab.pairFilter.lvMin) continue;
+          if (ab.pairFilter?.lvMax !== undefined && (unit.pairedPilot.lv ?? 1) > ab.pairFilter.lvMax) continue;
+          if (ab.pairFilter?.color && unit.pairedPilot.color !== ab.pairFilter.color) continue;
           if (ab.pairFilter?.trait) {
             const reqT = ab.pairFilter.trait.toLowerCase();
             if (!unit.pairedPilot.traits.some((t) => t.toLowerCase() === reqT)) continue;
@@ -236,18 +295,39 @@ export abstract class RunnerBase {
           }
         }
         if (ab.triggerEvent?.damageType === 'BATTLE' && ctx?.damageType === 'EFFECT') continue;
+        if (ab.triggerEvent?.damageType === 'EFFECT' && ctx?.damageType === 'BATTLE') continue;
+        if (ab.triggerEvent?.whileAttacking && this.state.currentAttackerId !== unit.instanceId) continue;
         if (ab.oncePerTurn && unit.triggeredOnceThisTurn.includes(ab.raw)) continue;
         if (!evaluateCondition(ab.condition, this.state, side, unit, ctx)) continue;
         if (ab.oncePerTurn) unit.triggeredOnceThisTurn.push(ab.raw);
         frame.push({
           side,
           clause: ab,
-          sourceCard: c,
+          sourceCard: src.card,
           sourceUnitId: unit.instanceId,
           lastKnownUnit: structuredClone(unit),
           ctx,
         });
       }
+    }
+    for (let i = 0; i < (unit.grantedClauses?.length ?? 0); i += 1) {
+      const g = unit.grantedClauses![i];
+      const ab = { kind: 'EFFECT_CLAUSE' as const, clauseIndex: 900 + i, ...g.clause };
+      if (!ab.timings.includes(timing)) continue;
+      if (ab.triggerEvent?.damageType === 'BATTLE' && ctx?.damageType === 'EFFECT') continue;
+      if (ab.triggerEvent?.damageType === 'EFFECT' && ctx?.damageType === 'BATTLE') continue;
+      if (ab.triggerEvent?.whileAttacking && this.state.currentAttackerId !== unit.instanceId) continue;
+      if (ab.oncePerTurn && unit.triggeredOnceThisTurn.includes(ab.raw)) continue;
+      if (!evaluateCondition(ab.condition, this.state, side, unit, ctx)) continue;
+      if (ab.oncePerTurn) unit.triggeredOnceThisTurn.push(ab.raw);
+      frame.push({
+        side,
+        clause: ab,
+        sourceCard: unit.card,
+        sourceUnitId: unit.instanceId,
+        lastKnownUnit: structuredClone(unit),
+        ctx,
+      });
     }
   }
 
@@ -280,8 +360,15 @@ export abstract class RunnerBase {
   protected assertMandatoryTargetsExist(
     steps: EffectStep[],
     side: ChainSide,
-    selfUnit?: ChainUnitInstance
+    selfUnit?: ChainUnitInstance,
+    cost?: ActivationCost
   ): void {
+    if (cost?.restTarget && this.findLegalUnitTargets(cost.restTarget, side, selfUnit).length === 0) {
+      throw new ChainFailError('NO_LEGAL_TARGET', 'No legal target for restTarget activation cost.');
+    }
+    if (cost?.destroyTarget && this.findLegalUnitTargets(cost.destroyTarget, side, selfUnit).length === 0) {
+      throw new ChainFailError('NO_LEGAL_TARGET', 'No legal target for destroyTarget activation cost.');
+    }
     for (const s of steps) {
       if (s.action === 'DESTROY' || s.action === 'BOUNCE' || s.action === 'REST' || s.action === 'DEAL_DAMAGE') {
         if (s.target.cardType === 'UNIT' && s.target.count !== 'ALL' && s.target.count !== 'UP_TO' && !s.target.self) {
@@ -289,6 +376,13 @@ export abstract class RunnerBase {
           if (candidates.length === 0) {
             throw new ChainFailError('NO_LEGAL_TARGET', `No legal target for ${s.action}.`);
           }
+        }
+      } else if (s.action === 'FORCE_BATTLE_DAMAGE_STEP') {
+        if (!s.attacker.self && this.findLegalUnitTargets(s.attacker, side, selfUnit).length === 0) {
+          throw new ChainFailError('NO_LEGAL_TARGET', 'No legal attacker for FORCE_BATTLE_DAMAGE_STEP.');
+        }
+        if (!s.defender.self && this.findLegalUnitTargets(s.defender, side, selfUnit).length === 0) {
+          throw new ChainFailError('NO_LEGAL_TARGET', 'No legal defender for FORCE_BATTLE_DAMAGE_STEP.');
         }
       }
     }
@@ -340,6 +434,9 @@ export abstract class RunnerBase {
     for (const side of ['A', 'B'] as const) {
       for (const u of this.state.players[side].battleArea) {
         u.temporaryModifiers = u.temporaryModifiers.filter((m) => m.duration !== duration);
+        if (u.grantedClauses) {
+          u.grantedClauses = u.grantedClauses.filter((g) => g.duration !== duration);
+        }
       }
     }
     if (this.state.shieldDamageProhibitions) {

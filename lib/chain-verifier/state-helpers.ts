@@ -37,7 +37,10 @@ export function matchesTargetSelectorSimple(
   if (!ownerSide) return false;
   if (selector.owner === 'SELF' && ownerSide !== sourceSide) return false;
   if (selector.owner === 'ENEMY' && ownerSide === sourceSide) return false;
+  if (selector.self && sourceUnit && targetUnit.instanceId !== sourceUnit.instanceId) return false;
   if (selector.other && sourceUnit && targetUnit.instanceId === sourceUnit.instanceId) return false;
+  if ((selector.token || selector.cardType === 'UNIT_TOKEN') && targetUnit.card.cardNo !== 'TOKEN') return false;
+  if (selector.excludeToken && targetUnit.card.cardNo === 'TOKEN') return false;
   if (selector.state === 'RESTED' && !targetUnit.rested) return false;
   if (selector.state === 'ACTIVE' && targetUnit.rested) return false;
   if (selector.state === 'DAMAGED' && targetUnit.damage <= 0) return false;

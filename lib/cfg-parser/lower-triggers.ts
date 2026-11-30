@@ -140,7 +140,7 @@ export function lowerTriggerEventFromTokens(
       : 'ANY';
     const destIdx = activeToks.findIndex((t) => ['destroy', 'destroys', 'destroyed'].includes(t.image.toLowerCase()));
     if (hasWordSeq(activeToks.slice(0, destIdx), ['an', 'enemy'])) {
-      actor = 'ENEMY';
+      actor = 'ANY';
       targetKind = 'UNIT';
       targetFilter = lowerSelFn(activeToks);
     } else if (hasAnyWord(activeToks.slice(0, destIdx), ['your', 'friendly'])) {
@@ -205,7 +205,10 @@ export function lowerTriggerEventFromTokens(
   } else if (hasWordSeq(activeToks, ['is', 'blocked']) || hasAnyWord(activeToks, ['activates'])) {
     kind = 'WHEN_BLOCKED';
     actor = 'SELF';
-  } else if (hasWordSeq(activeToks, ['ex', 'resource']) && hasAnyWord(activeToks, ['exile', 'exiled', 'exiles'])) {
+  } else if (
+    (hasWordSeq(activeToks, ['ex', 'resource']) || hasWordSeq(activeToks, ['ex', 'resources'])) &&
+    hasAnyWord(activeToks, ['exile', 'exiled', 'exiles'])
+  ) {
     kind = 'WHEN_EXILE_EX_RESOURCE';
     actor = 'FRIENDLY';
   } else if (hasWordSeq(activeToks, ['place', 'an', 'ex', 'resource'])) {

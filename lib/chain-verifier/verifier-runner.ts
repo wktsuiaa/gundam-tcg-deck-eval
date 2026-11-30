@@ -195,6 +195,31 @@ export class VerifierRunner extends CombatRunner {
   }
 
   protected doActivateAbility(side: ChainSide, sourceId: string, clauseIndex: number): void {
+    if (sourceId === 'BASE') {
+      const base = this.state.players[side].base;
+      if (!base) {
+        throw new ChainFailError('INVALID_TARGET', `No Base controlled by ${side}.`);
+      }
+      const baseAbilities = getCardAbilities(base.card).abilities;
+      const targetAb = baseAbilities.find((a) => a.clauseIndex === clauseIndex) ?? baseAbilities[clauseIndex];
+      if (!targetAb || targetAb.kind !== 'EFFECT_CLAUSE') {
+        throw new ChainFailError('INVALID_ACTION', `Clause #${clauseIndex} not found on Base ${base.card.cardNo}.`);
+      }
+      base.triggeredOnceThisTurn = base.triggeredOnceThisTurn ?? [];
+      if (targetAb.oncePerTurn && base.triggeredOnceThisTurn.includes(targetAb.raw)) {
+        throw new ChainFailError('ONCE_PER_TURN_EXHAUSTED', `${targetAb.raw} already used this turn.`);
+      }
+      if (!evaluateCondition(targetAb.condition, this.state, side)) {
+        throw new ChainFailError('CONDITION_NOT_MET', `Condition failed for ${targetAb.raw}.`);
+      }
+      this.assertMandatoryTargetsExist(targetAb.steps, side, undefined, targetAb.cost);
+      this.payActivationCost(side, undefined, targetAb.cost);
+      if (targetAb.oncePerTurn) base.triggeredOnceThisTurn.push(targetAb.raw);
+      this.trace.push({ kind: 'ACTION', detail: `${side} activated Base ${base.card.cardNo}#${clauseIndex}` });
+      this.resolveClause(side, targetAb, base.card);
+      return;
+    }
+
     const found = findUnitById(this.state, sourceId);
     if (!found || found.side !== side) {
       throw new ChainFailError('INVALID_TARGET', `Source Unit ${sourceId} not controlled by ${side}.`);
@@ -223,7 +248,7 @@ export class VerifierRunner extends CombatRunner {
       throw new ChainFailError('CONDITION_NOT_MET', `Condition failed for ${targetAb.raw}.`);
     }
 
-    this.assertMandatoryTargetsExist(targetAb.steps, side, unit);
+    this.assertMandatoryTargetsExist(targetAb.steps, side, unit, targetAb.cost);
     this.payActivationCost(side, unit, targetAb.cost);
     if (targetAb.oncePerTurn) unit.triggeredOnceThisTurn.push(targetAb.raw);
 
@@ -245,11 +270,11 @@ export class VerifierRunner extends CombatRunner {
     const effAttacker = evaluateUnitEffectiveState(attacker, this.state, side);
 
     if (attacker.rested) throw new ChainFailError('UNIT_RESTED', `${attacker.card.cardNo} is rested.`);
-    if (attacker.deployedTurn === this.state.turn && !effAttacker.isLinked) {
-      throw new ChainFailError('SUMMON_SICKNESS', `${attacker.card.cardNo} cannot attack on deploy turn without Link.`);
-    }
     if (effAttacker.prohibitions.has('CANT_ATTACK')) {
       throw new ChainFailError('PROHIBITED_BY_CANT', `${attacker.card.cardNo} cannot attack (Layer 4).`);
+    }
+    if (attacker.deployedTurn === this.state.turn && !effAttacker.isLinked) {
+      throw new ChainFailError('SUMMON_SICKNESS', `${attacker.card.cardNo} cannot attack on deploy turn without Link.`);
     }
     if (targetKind === 'SHIELD' && effAttacker.prohibitions.has('CANT_CHOOSE_ENEMY_PLAYER')) {
       throw new ChainFailError(
@@ -290,109 +315,132 @@ export class VerifierRunner extends CombatRunner {
     }
 
     attacker.rested = true;
+    this.state.currentAttackerId = attacker.instanceId;
+    this.state.pendingActionStep = {
+      attackerId: attacker.instanceId,
+      defenderSide: defSide,
+      targetKind: currentTargetKind,
+      ...(currentTargetId ? { targetId: currentTargetId } : {}),
+    };
     this.trace.push({
       kind: 'ACTION',
       detail: `${side} attacked ${currentTargetKind}${currentTargetId ? `(${currentTargetId})` : ''} with ${attacker.card.cardNo}`,
     });
 
-    // Attack & When-Attacked trigger frame
-    const attackFrame: QueuedTrigger[] = [];
-    this.collectUnitTimingTriggers(side, attacker, 'ATTACK', attackFrame);
-    if (currentTargetKind === 'UNIT' && currentTargetId) {
-      const defNow = findUnitById(this.state, currentTargetId);
-      if (defNow) this.collectUnitTimingTriggers(defSide, defNow.unit, 'WHEN_ATTACKED', attackFrame);
-    }
-    this.drainResolutionFrame(attackFrame);
-
-    // Action Step (Blocker & 【Action】 alternating single activations; no stack)
-    let blockerUsed = false;
-    while (true) {
-      const move = this.witness.nextActionStepMove();
-      if (!move || move.kind === 'PASS') break;
-      if (move.kind === 'BLOCKER') {
-        if (blockerUsed || move.side !== defSide || !move.unitId) {
-          throw new ChainFailError('INVALID_ACTION', 'Invalid Blocker activation.');
-        }
-        if (effAttacker.keywords.has('High-Maneuver')) {
-          throw new ChainFailError('PROHIBITED_BY_CANT', '<High-Maneuver> prevents blocking.');
-        }
-        const blkFound = findUnitById(this.state, move.unitId);
-        if (!blkFound || blkFound.side !== defSide) {
-          throw new ChainFailError('INVALID_TARGET', `Blocker ${move.unitId} not found.`);
-        }
-        const blkEff = evaluateUnitEffectiveState(blkFound.unit, this.state, defSide);
-        if (!blkEff.canBlock) {
-          throw new ChainFailError('PROHIBITED_BY_CANT', `${blkFound.unit.card.cardNo} cannot activate <Blocker>.`);
-        }
-        blkFound.unit.rested = true;
-        blockerUsed = true;
-        currentTargetKind = 'UNIT';
-        currentTargetId = blkFound.unit.instanceId;
-        this.trace.push({ kind: 'ACTION', detail: `${defSide} intercepted with <Blocker> ${blkFound.unit.card.cardNo}` });
-        const blkFrame: QueuedTrigger[] = [];
-        this.collectUnitTimingTriggers(defSide, blkFound.unit, 'WHEN_ATTACKED', blkFrame);
-        this.drainResolutionFrame(blkFrame);
-      } else if (move.kind === 'PLAY_ACTION' && move.handIndex !== undefined) {
-        const cmdPlayer = this.state.players[move.side];
-        const cmd = cmdPlayer.hand[move.handIndex];
-        if (!cmd) throw new ChainFailError('INVALID_ACTION', 'Missing Action Command.');
-        const actionClause = getCardAbilities(cmd).abilities.find(
-          (a): a is EffectClauseAst => a.kind === 'EFFECT_CLAUSE' && a.timings.includes('ACTION')
-        );
-        if (!actionClause) throw new ChainFailError('INVALID_ACTION', `${cmd.cardNo} has no 【Action】.`);
-        this.payLvAndCost(move.side, cmd);
-        cmdPlayer.hand.splice(move.handIndex, 1);
-        this.resolveClause(move.side, actionClause, cmd);
-        cmdPlayer.trash.push(cmd);
+    try {
+      // Attack & When-Attacked trigger frame
+      const attackFrame: QueuedTrigger[] = [];
+      this.collectUnitTimingTriggers(side, attacker, 'ATTACK', attackFrame);
+      if (currentTargetKind === 'UNIT' && currentTargetId) {
+        const defNow = findUnitById(this.state, currentTargetId);
+        if (defNow) this.collectUnitTimingTriggers(defSide, defNow.unit, 'WHEN_ATTACKED', attackFrame);
       }
-    }
+      this.drainResolutionFrame(attackFrame);
 
-    // Damage Step
-    const atkNow = findUnitById(this.state, attacker.instanceId);
-    if (!atkNow) return;
-    const atkEffNow = evaluateUnitEffectiveState(atkNow.unit, this.state, side);
+      // Action Step (Blocker & 【Action】 alternating single activations; no stack)
+      let blockerUsed = false;
+      while (true) {
+        const move = this.witness.nextActionStepMove();
+        if (!move || move.kind === 'PASS') break;
+        if (move.kind === 'BLOCKER') {
+          if (blockerUsed || move.side !== defSide || !move.unitId) {
+            throw new ChainFailError('INVALID_ACTION', 'Invalid Blocker activation.');
+          }
+          if (effAttacker.keywords.has('High-Maneuver')) {
+            throw new ChainFailError('PROHIBITED_BY_CANT', '<High-Maneuver> prevents blocking.');
+          }
+          const blkFound = findUnitById(this.state, move.unitId);
+          if (!blkFound || blkFound.side !== defSide) {
+            throw new ChainFailError('INVALID_TARGET', `Blocker ${move.unitId} not found.`);
+          }
+          const blkEff = evaluateUnitEffectiveState(blkFound.unit, this.state, defSide);
+          if (!blkEff.canBlock) {
+            throw new ChainFailError('PROHIBITED_BY_CANT', `${blkFound.unit.card.cardNo} cannot activate <Blocker>.`);
+          }
+          blkFound.unit.rested = true;
+          blockerUsed = true;
+          currentTargetKind = 'UNIT';
+          currentTargetId = blkFound.unit.instanceId;
+          this.state.pendingActionStep = {
+            attackerId: attacker.instanceId,
+            defenderSide: defSide,
+            targetKind: currentTargetKind,
+            targetId: currentTargetId,
+          };
+          this.trace.push({ kind: 'ACTION', detail: `${defSide} intercepted with <Blocker> ${blkFound.unit.card.cardNo}` });
+          const blkFrame: QueuedTrigger[] = [];
+          this.collectUnitTimingTriggers(defSide, blkFound.unit, 'WHEN_ATTACKED', blkFrame);
+          this.drainResolutionFrame(blkFrame);
+        } else if (move.kind === 'PLAY_ACTION' && move.handIndex !== undefined) {
+          const cmdPlayer = this.state.players[move.side];
+          const cmd = cmdPlayer.hand[move.handIndex];
+          if (!cmd) throw new ChainFailError('INVALID_ACTION', 'Missing Action Command.');
+          const actionClause = getCardAbilities(cmd).abilities.find(
+            (a): a is EffectClauseAst => a.kind === 'EFFECT_CLAUSE' && a.timings.includes('ACTION')
+          );
+          if (!actionClause) throw new ChainFailError('INVALID_ACTION', `${cmd.cardNo} has no 【Action】.`);
+          this.payLvAndCost(move.side, cmd);
+          cmdPlayer.hand.splice(move.handIndex, 1);
+          this.resolveClause(move.side, actionClause, cmd);
+          cmdPlayer.trash.push(cmd);
+        }
+      }
 
-    if (currentTargetKind === 'UNIT' && currentTargetId) {
-      const defNow = findUnitById(this.state, currentTargetId);
-      if (!defNow) return;
-      const defEffNow = evaluateUnitEffectiveState(defNow.unit, this.state, defSide);
+      // Damage Step
+      const atkNow = findUnitById(this.state, attacker.instanceId);
+      if (!atkNow) return;
+      const atkEffNow = evaluateUnitEffectiveState(atkNow.unit, this.state, side);
 
-      if (atkEffNow.keywords.has('First Strike')) {
-        // First Strike deals attacker damage first; if defender is destroyed, skip reciprocal damage
-        this.dealDamageToUnit(defSide, defNow.unit, atkEffNow.ap, 'BATTLE', atkNow.unit, side);
-        const defStillAlive = findUnitById(this.state, currentTargetId);
-        if (defStillAlive) {
-          this.dealDamageToUnit(side, atkNow.unit, defEffNow.ap, 'BATTLE', defStillAlive.unit, defSide);
+      if (currentTargetKind === 'UNIT' && currentTargetId) {
+        const defNow = findUnitById(this.state, currentTargetId);
+        if (!defNow) return;
+        const defEffNow = evaluateUnitEffectiveState(defNow.unit, this.state, defSide);
+
+        if (atkEffNow.keywords.has('First Strike')) {
+          // First Strike deals attacker damage first; if defender is destroyed, skip reciprocal damage
+          this.dealDamageToUnit(defSide, defNow.unit, atkEffNow.ap, 'BATTLE', atkNow.unit, side);
+          const defStillAlive = findUnitById(this.state, currentTargetId);
+          if (defStillAlive) {
+            this.dealDamageToUnit(side, atkNow.unit, defEffNow.ap, 'BATTLE', defStillAlive.unit, defSide);
+          }
+        } else {
+          // Simultaneous battle damage
+          this.applyBattleDamagePair(side, atkNow.unit, atkEffNow.ap, defSide, defNow.unit, defEffNow.ap);
         }
       } else {
-        // Simultaneous battle damage
-        this.applyBattleDamagePair(side, atkNow.unit, atkEffNow.ap, defSide, defNow.unit, defEffNow.ap);
+        // Attacking Opponent Shields / Base
+        if (atkEffNow.ap <= 0) return; // 0 AP cannot destroy a Shield per Bandai FAQ
+        const oppPlayer = this.state.players[defSide];
+        if (oppPlayer.base) {
+          this.dealDamageToBase(defSide, atkEffNow.ap, 'BATTLE', atkNow.unit, side);
+        } else if (oppPlayer.shields.length > 0) {
+          const shieldCount = atkEffNow.keywords.has('Suppression')
+            ? Math.min(2, oppPlayer.shields.length)
+            : 1;
+          this.destroyShieldsSimultaneously(defSide, shieldCount, atkNow.unit, side, true);
+        }
       }
-    } else {
-      // Attacking Opponent Shields / Base
-      if (atkEffNow.ap <= 0) return; // 0 AP cannot destroy a Shield per Bandai FAQ
-      const oppPlayer = this.state.players[defSide];
-      if (oppPlayer.base) {
-        this.dealDamageToBase(defSide, atkEffNow.ap, 'BATTLE', atkNow.unit, side);
-      } else if (oppPlayer.shields.length > 0) {
-        const shieldCount = atkEffNow.keywords.has('Suppression')
-          ? Math.min(2, oppPlayer.shields.length)
-          : 1;
-        this.destroyShieldsSimultaneously(defSide, shieldCount, atkNow.unit, side, true);
-      }
+    } finally {
+      this.state.pendingActionStep = null;
+      this.state.currentAttackerId = undefined;
+      this.expireDurationModifiers('THIS_BATTLE');
     }
-
-    this.expireDurationModifiers('THIS_BATTLE');
   }
 
   protected endTurn(): void {
     this.expireDurationModifiers('THIS_TURN');
+    this.state.players.A.pairedUnitDestroyedEnemyByBattle = false;
+    this.state.players.B.pairedUnitDestroyedEnemyByBattle = false;
     const nextSide = oppositeSide(this.state.activeSide);
     this.state.activeSide = nextSide;
     this.state.turn += 1;
     const nextPlayer = this.state.players[nextSide];
     nextPlayer.activeResources += nextPlayer.restedResources;
     nextPlayer.restedResources = 0;
+    if (nextPlayer.base) {
+      nextPlayer.base.rested = false;
+      nextPlayer.base.triggeredOnceThisTurn = [];
+    }
     for (const u of nextPlayer.battleArea) {
       u.rested = false;
       u.triggeredOnceThisTurn = [];

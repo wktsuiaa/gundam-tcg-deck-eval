@@ -31,11 +31,16 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "maxCount": 2,
               "ap": 2,
               "hp": 2,
               "name": "Bit / Funnel",
               "traits": [
                 "Long-Range Weapon"
+              ],
+              "prohibitions": [
+                "CANT_BE_PAIRED",
+                "CANT_ATTACK"
               ]
             }
           ]
@@ -51,7 +56,22 @@
           "cost": {
             "resourceCost": 1
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "FORCE_BATTLE_DAMAGE_STEP",
+              "attacker": {
+                "owner": "SELF",
+                "cardType": "UNIT_TOKEN",
+                "token": true,
+                "count": 1
+              },
+              "defender": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "count": 1
+              }
+            }
+          ]
         }
       ],
       "synergy": {
@@ -85,6 +105,10 @@
               "name": "Bit / Funnel",
               "traits": [
                 "Long-Range Weapon"
+              ],
+              "prohibitions": [
+                "CANT_BE_PAIRED",
+                "CANT_ATTACK"
               ]
             }
           ]
@@ -130,7 +154,7 @@
             {
               "action": "LOOK_TOP",
               "count": 1,
-              "remainderPosition": "TOP"
+              "remainderPosition": "TOP_OR_BOTTOM"
             }
           ]
         }
@@ -167,12 +191,14 @@
               "action": "LOOK_TOP",
               "count": 5,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "PILOT",
                 "count": 1,
                 "zone": "DECK"
               },
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -201,6 +227,10 @@
             "ATTACK"
           ],
           "oncePerTurn": false,
+          "condition": {
+            "kind": "SELF_STATE",
+            "attackingTarget": "ENEMY_PLAYER"
+          },
           "steps": [
             {
               "action": "DEAL_DAMAGE",
@@ -221,7 +251,13 @@
             "ACTIVATE_ACTION"
           ],
           "oncePerTurn": true,
-          "cost": {},
+          "cost": {
+            "restTarget": {
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "count": 1
+            }
+          },
           "steps": [
             {
               "action": "DEAL_DAMAGE",
@@ -250,7 +286,12 @@
       "name": "Gyunei's Jagd Doga",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 1
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -260,17 +301,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 1
-              },
+              "action": "MODIFY_AP",
+              "delta": 1,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -278,7 +321,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": []
     },
@@ -347,7 +392,14 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": true,
-          "cost": {},
+          "cost": {
+            "destroyTarget": {
+              "owner": "SELF",
+              "cardType": "UNIT_TOKEN",
+              "token": true,
+              "count": 1
+            }
+          },
           "steps": [
             {
               "action": "GRANT_KEYWORD",
@@ -406,6 +458,7 @@
               "action": "LOOK_TOP",
               "count": 5,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "PILOT",
@@ -413,6 +466,7 @@
                 "lvMaxRef": "SELF_LV",
                 "zone": "DECK"
               },
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -456,7 +510,7 @@
           "oncePerTurn": true,
           "triggerEvent": {
             "kind": "WHEN_DESTROY_BY_BATTLE",
-            "actor": "ENEMY",
+            "actor": "ANY",
             "targetKind": "UNIT",
             "targetFilter": {
               "owner": "ENEMY",
@@ -501,11 +555,16 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "maxCount": 2,
               "ap": 2,
               "hp": 2,
               "name": "Bit / Funnel",
               "traits": [
                 "Long-Range Weapon"
+              ],
+              "prohibitions": [
+                "CANT_BE_PAIRED",
+                "CANT_ATTACK"
               ]
             }
           ]
@@ -559,6 +618,8 @@
                 {
                   "action": "LOOK_TOP",
                   "count": 4,
+                  "optional": true,
+                  "randomRemainder": true,
                   "remainderPosition": "BOTTOM"
                 },
                 {
@@ -691,6 +752,10 @@
               "name": "Bit / Funnel",
               "traits": [
                 "Long-Range Weapon"
+              ],
+              "prohibitions": [
+                "CANT_BE_PAIRED",
+                "CANT_ATTACK"
               ]
             }
           ]

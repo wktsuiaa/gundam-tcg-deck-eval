@@ -85,11 +85,21 @@ export function unitKeywordValue(
   state?: SandboxMatchState,
   side?: SandboxSide
 ): number | null {
+  let best: number | null = null;
+  const record = (val: number | null | undefined) => {
+    const resolved = val ?? 1;
+    if (best === null || resolved > best) best = resolved;
+  };
+
+  for (const temp of u.temporaryKeywords ?? []) {
+    if (temp.name === name) record(temp.value);
+  }
+
   const cards = u.pairedPilot ? [u.card, u.pairedPilot] : [u.card];
   for (const c of cards) {
     const parsed = c.compiledEffect ?? EMPTY_PARSED_EFFECTS;
     const innate = parsed.keywords.find((k) => k.name === name);
-    if (innate) return innate.value ?? 1;
+    if (innate) record(innate.value);
 
     if (state && side) {
       for (const ab of parsed.abilities) {
@@ -98,12 +108,12 @@ export function unitKeywordValue(
         if (ab.requiresLink && !u.isLinked) continue;
         if (!checkCondition(ab.condition, state, side, u)) continue;
         if (ab.modifier.type === 'GRANT_KEYWORD' && ab.modifier.keyword.name === name) {
-          return ab.modifier.keyword.value ?? 1;
+          record(ab.modifier.keyword.value);
         }
       }
     }
   }
-  return null;
+  return best;
 }
 
 export function unitHasKeyword(

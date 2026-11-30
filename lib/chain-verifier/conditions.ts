@@ -176,7 +176,18 @@ export function evaluateCondition(
       return !evaluateCondition(cond.condition, state, side, selfUnit, ctx);
     case 'SELF_STATE': {
       if (!selfUnit) return false;
-      if (cond.paired && !selfUnit.pairedPilot) return false;
+      if (cond.attackingTarget) {
+        const atk = state.pendingActionStep;
+        if (!atk || atk.attackerId !== selfUnit.instanceId) return false;
+        if (cond.attackingTarget === 'ENEMY_PLAYER' && atk.targetKind !== 'SHIELD') return false;
+        if (cond.attackingTarget === 'ENEMY_UNIT' && atk.targetKind !== 'UNIT') return false;
+        if (cond.attackingTarget === 'DAMAGED_ENEMY_UNIT') {
+          if (atk.targetKind !== 'UNIT' || !atk.targetId) return false;
+          const tgt = state.players[atk.defenderSide].battleArea.find((u) => u.instanceId === atk.targetId);
+          if (!tgt || tgt.damage <= 0) return false;
+        }
+      }
+      if (cond.paired !== undefined && Boolean(selfUnit.pairedPilot) !== cond.paired) return false;
       if (cond.damaged && selfUnit.damage <= 0) return false;
       if (cond.keyword) {
         const hasBaseKw = getCardAbilities(selfUnit.card).keywords.some((k) => k.name === cond.keyword);
@@ -196,6 +207,19 @@ export function evaluateCondition(
         return false;
       }
       return true;
+    }
+    case 'TURN_HISTORY': {
+      if (cond.event === 'PAIRED_UNIT_DESTROYED_ENEMY_BY_BATTLE') {
+        return Boolean(selfP.pairedUnitDestroyedEnemyByBattle);
+      }
+      if (cond.event === 'ACTIVATED_COMMAND') {
+        const used = selfP.activatedCommandTraitsThisTurn ?? [];
+        if (cond.traits?.length) {
+          return cond.traits.some((tr) => used.some((u) => u.toLowerCase() === tr.toLowerCase()));
+        }
+        return used.length > 0;
+      }
+      return false;
     }
     default:
       return true;

@@ -340,6 +340,15 @@
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1
+              }
+            },
+            {
+              "action": "DEAL_DAMAGE",
+              "amount": 1,
+              "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1

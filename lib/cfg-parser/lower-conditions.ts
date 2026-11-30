@@ -221,7 +221,7 @@ export function lowerSingleCondition(rawToks: IToken[]): EffectCondition | undef
       },
     };
   }
-  if (hasWordSeq(toks, ['is', 'attacking'])) {
+  if (hasWordSeq(toks, ['is', 'attacking']) || hasWordSeq(toks, ['are', 'attacking'])) {
     const tgt = hasWordSeq(toks, ['damaged', 'enemy', 'unit'])
       ? 'DAMAGED_ENEMY_UNIT'
       : hasWordSeq(toks, ['enemy', 'player'])

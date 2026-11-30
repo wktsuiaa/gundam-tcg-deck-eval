@@ -441,11 +441,10 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
-              "ap": 2,
-              "hp": 4,
+              "ap": 4,
+              "hp": 2,
               "name": "Sword Strike Gundam",
               "traits": [
-                "Earth Alliance",
                 "Earth Alliance"
               ]
             }

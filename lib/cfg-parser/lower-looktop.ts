@@ -55,6 +55,7 @@ export function consumeLookTopFollowUps(
       if (sel.owner === 'ANY') sel.owner = 'SELF';
       sel.zone = 'DECK';
       lookStep.revealSearch = true;
+      if (hasWordSeq(nToks, ['you', 'may'])) lookStep.optional = true;
       lookStep.target = sel;
       if (sel.trait) lookStep.trait = sel.trait;
       consumedRaw.push(nToks.map((t) => t.image).join(' '));
@@ -70,6 +71,7 @@ export function consumeLookTopFollowUps(
       if (sel.owner === 'ANY') sel.owner = 'SELF';
       sel.zone = 'DECK';
       if (sel.trait && !lookStep.trait) lookStep.trait = sel.trait;
+      if (hasWordSeq(nToks, ['you', 'may'])) lookStep.optional = true;
       extraSteps.push({ action: 'DEPLOY_FROM_TOP_DECK', target: sel });
       consumedRaw.push(nToks.map((t) => t.image).join(' '));
       idx += 1;
@@ -101,8 +103,14 @@ export function consumeLookTopFollowUps(
         hasWordSeq(nToks, ['return', 'it', 'to']))
     ) {
       const topIdx = findWordSeq(nToks, ['top']);
+      const bottomIdx = findWordSeq(nToks, ['bottom']);
       const trashIdx = findWordSeq(nToks, ['trash']);
-      if (topIdx >= 0 && (trashIdx < 0 || topIdx < trashIdx)) {
+      if (hasAnyWord(nToks, ['randomly'])) {
+        lookStep.randomRemainder = true;
+      }
+      if (topIdx >= 0 && bottomIdx >= 0) {
+        lookStep.remainderPosition = 'TOP_OR_BOTTOM';
+      } else if (topIdx >= 0 && (trashIdx < 0 || topIdx < trashIdx)) {
         lookStep.remainderPosition = 'TOP';
       } else if (trashIdx >= 0) {
         lookStep.trashRest = true;

@@ -506,8 +506,7 @@
               "action": "DEAL_DAMAGE",
               "amount": 2,
               "target": {
-                "owner": "SELF",
-                "self": true,
+                "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
                 "state": "DAMAGED"
@@ -517,8 +516,12 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "DAMAGED_ENEMY_TARGET"
+        ],
+        "enables": [
+          "DAMAGED_ENEMY_TARGET"
+        ]
       },
       "prerequisites": []
     },
@@ -591,8 +594,17 @@
               },
               "thenSteps": [
                 {
-                  "action": "DRAW",
-                  "count": 1
+                  "action": "LOOK_TOP",
+                  "count": 2,
+                  "remainderPosition": "TRASH",
+                  "trashRest": true,
+                  "revealSearch": true,
+                  "target": {
+                    "owner": "SELF",
+                    "cardType": "CARD",
+                    "count": 1,
+                    "zone": "DECK"
+                  }
                 }
               ],
               "replacesPrevious": true
@@ -660,7 +672,23 @@
             "MAIN"
           ],
           "oncePerTurn": false,
-          "steps": []
+          "steps": [
+            {
+              "action": "FORCE_BATTLE_DAMAGE_STEP",
+              "attacker": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1,
+                "chosenBy": "SELF"
+              },
+              "defender": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "count": 1,
+                "chosenBy": "ENEMY"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
@@ -691,7 +719,7 @@
             {
               "action": "GRANT_CLAUSE",
               "clause": {
-                "raw": "When this Unit destroys an enemy Unit with battle damage ,, choose 1 enemy Unit with 2 or less AP . Destroy it .",
+                "raw": "When this Unit destroys an enemy Unit with battle damage , choose 1 enemy Unit with 2 or less AP . Destroy it .",
                 "timings": [
                   "WHEN_DESTROY_BY_BATTLE"
                 ],
@@ -786,6 +814,15 @@
           ],
           "oncePerTurn": false,
           "steps": [
+            {
+              "action": "DEAL_DAMAGE",
+              "amount": 2,
+              "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1
+              }
+            },
             {
               "action": "DEAL_DAMAGE",
               "amount": 2,

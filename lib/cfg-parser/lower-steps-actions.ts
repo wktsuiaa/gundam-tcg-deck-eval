@@ -1,5 +1,6 @@
 import { type IToken } from 'chevrotain';
 import type { EffectStep, TargetSelector } from '../effect-parser.ts';
+import type { ProhibitionRule } from './ast.ts';
 import { lowerScaleMetric, lowerTargetSelector } from './lower-selectors.ts';
 import {
   NumberTok,
@@ -26,6 +27,7 @@ import {
 import {
   extractAllTraitsFromTokens,
   extractBrackets,
+  extractTraitsFromParenString,
   findWordSeq,
   hasAnyWord,
   hasWordSeq,
@@ -36,6 +38,7 @@ import {
 
 export interface LoweringState {
   chosenTarget?: TargetSelector;
+  chosenTargets?: TargetSelector[];
   depth: number;
 }
 
@@ -64,8 +67,14 @@ export function resolveSubjectTokens(toks: IToken[], state: LoweringState): Targ
   return lowerTargetSelector(toks);
 }
 
-function parseTokenParenSpecs(toks: IToken[]): { ap?: number; hp?: number; traits: string[] } {
+function parseTokenParenSpecs(toks: IToken[]): {
+  ap?: number;
+  hp?: number;
+  traits: string[];
+  prohibitions: ProhibitionRule[];
+} {
   const traits: string[] = [];
+  const prohibitions: ProhibitionRule[] = [];
   let ap: number | undefined;
   let hp: number | undefined;
   for (const t of toks) {
@@ -74,21 +83,76 @@ function parseTokenParenSpecs(toks: IToken[]): { ap?: number; hp?: number; trait
     const parts = inner.split('<DOT>');
     for (const part of parts) {
       const p = part.trim();
+      const low = p.toLowerCase();
       if (p.startsWith('(') && p.endsWith(')')) {
-        const tr = p.slice(1, -1).trim();
-        if (tr) traits.push(tr);
+        for (const tr of extractTraitsFromParenString(p)) {
+          if (tr && !traits.includes(tr)) traits.push(tr);
+        }
       } else if (p.toUpperCase().startsWith('AP')) {
         const v = Number.parseInt(p.slice(2), 10);
         if (!Number.isNaN(v)) ap = v;
       } else if (p.toUpperCase().startsWith('HP')) {
         const v = Number.parseInt(p.slice(2), 10);
         if (!Number.isNaN(v)) hp = v;
+      } else if (p.startsWith('<') && p.endsWith('>')) {
+        // Token keyword tags like <High-Maneuver> / <Breach 3> live outside trait list.
+      } else if (low.includes("can't") || low.includes('cannot')) {
+        if (low.includes('be paired') && !prohibitions.includes('CANT_BE_PAIRED')) {
+          prohibitions.push('CANT_BE_PAIRED');
+        }
+        if (low.includes('choose the enemy player') && !prohibitions.includes('CANT_CHOOSE_ENEMY_PLAYER')) {
+          prohibitions.push('CANT_CHOOSE_ENEMY_PLAYER');
+        }
+        if (low.includes('be blocked') && !prohibitions.includes('CANT_BLOCK')) {
+          prohibitions.push('CANT_BLOCK');
+        }
+        if (/\battack\b/.test(low) && !low.includes('attack target') && !prohibitions.includes('CANT_ATTACK')) {
+          prohibitions.push('CANT_ATTACK');
+        }
       } else if (parts.length === 1 && p) {
-        traits.push(p);
+        if (!traits.includes(p)) traits.push(p);
       }
     }
   }
-  return { ...(ap !== undefined ? { ap } : {}), ...(hp !== undefined ? { hp } : {}), traits };
+  return { ...(ap !== undefined ? { ap } : {}), ...(hp !== undefined ? { hp } : {}), traits, prohibitions };
+}
+
+function lowerSingleTokenDeploy(sliceToks: IToken[]): Extract<EffectStep, { action: 'DEPLOY_TOKEN' }> {
+  let cnt = parseIntTok(sliceToks.find((t) => t.tokenType === NumberTok)) ?? 1;
+  let maxCount: number | undefined;
+  for (let i = 0; i < sliceToks.length - 2; i += 1) {
+    if (
+      sliceToks[i].tokenType === NumberTok &&
+      sliceToks[i + 1]?.image.toLowerCase() === 'to' &&
+      sliceToks[i + 2]?.tokenType === NumberTok
+    ) {
+      cnt = parseIntTok(sliceToks[i]) ?? cnt;
+      maxCount = parseIntTok(sliceToks[i + 2]);
+      break;
+    }
+  }
+  const names = extractBrackets(sliceToks);
+  const specs = parseTokenParenSpecs(sliceToks);
+  const rested = hasAnyWord(sliceToks, ['rested']);
+  const owner = hasWordSeq(sliceToks, ['that', 'was', 'destroyed'])
+    ? ('DESTROYED_OWNER' as const)
+    : hasWordSeq(sliceToks, ['enemy', 'player'])
+    ? ('ENEMY' as const)
+    : ('SELF' as const);
+  return {
+    action: 'DEPLOY_TOKEN',
+    count: cnt,
+    ...(maxCount !== undefined ? { maxCount } : {}),
+    ...(rested ? { rested: true } : {}),
+    ...(specs.ap !== undefined ? { ap: specs.ap } : {}),
+    ...(specs.hp !== undefined ? { hp: specs.hp } : {}),
+    ...(names.length > 0 ? { name: names[0] } : {}),
+    ...(specs.traits.length > 0 ? { traits: specs.traits } : {}),
+    ...(specs.prohibitions.length > 0 ? { prohibitions: specs.prohibitions } : {}),
+    ...(owner !== 'SELF' ? { owner } : {}),
+    ...(hasWordSeq(sliceToks, ['base', 'token']) ? { baseToken: true } : {}),
+    ...(hasWordSeq(sliceToks, ['ex', 'base']) ? { exBase: true } : {}),
+  };
 }
 
 export function lowerVerbActionSentence(
@@ -105,6 +169,18 @@ export function lowerVerbActionSentence(
     const amt = parseIntTok(toks.find((t) => t.tokenType === NumberTok)) ?? 1;
     const toIdx = findWordSeq(toks, ['to']);
     const targetToks = toIdx >= 0 ? toks.slice(toIdx + 1) : toks.slice(1);
+    if (
+      (hasAnyWord(targetToks, ['them', 'both']) || hasWordSeq(targetToks, ['those', 'units'])) &&
+      state.chosenTargets &&
+      state.chosenTargets.length === 2
+    ) {
+      return state.chosenTargets.map((tgt) => ({
+        action: 'DEAL_DAMAGE' as const,
+        amount: amt,
+        ...(scaleBy ? { scaleBy } : {}),
+        target: tgt,
+      }));
+    }
     const target = resolveSubjectTokens(targetToks, state);
     return [{ action: 'DEAL_DAMAGE', amount: amt, ...(scaleBy ? { scaleBy } : {}), target }];
   }
@@ -247,12 +323,15 @@ export function lowerVerbActionSentence(
     const remToks = remIdx >= 0 ? toks.slice(remIdx) : [];
     const revealSearch = hasAnyWord(toks, ['reveal']) || hasWordSeq(toks, ['add', '1']) || hasWordSeq(toks, ['add', 'it']);
     const trashRest = remToks.length > 0 && hasAnyWord(remToks, ['trash']);
+    const randomRemainder = remToks.length > 0 && hasAnyWord(remToks, ['randomly']);
     const traits = extractAllTraitsFromTokens(toks);
     const remainderPosition =
       remToks.length === 0
         ? undefined
         : trashRest
         ? ('TRASH' as const)
+        : hasWordSeq(remToks, ['top']) && hasWordSeq(remToks, ['bottom'])
+        ? ('TOP_OR_BOTTOM' as const)
         : hasWordSeq(remToks, ['top'])
         ? ('TOP' as const)
         : ('BOTTOM' as const);
@@ -261,7 +340,9 @@ export function lowerVerbActionSentence(
         action: 'LOOK_TOP',
         count: cnt,
         ...(revealSearch ? { revealSearch: true } : {}),
+        ...(optional ? { optional: true } : {}),
         ...(trashRest ? { trashRest: true } : {}),
+        ...(randomRemainder ? { randomRemainder: true } : {}),
         ...(traits.length > 0 ? { trait: traits[0] } : {}),
         ...(revealSearch ? { target: lowerTargetSelector(toks) } : {}),
         ...(remainderPosition ? { remainderPosition } : {}),
@@ -298,27 +379,29 @@ export function lowerVerbActionSentence(
   if (firstTok.tokenType === VDeploy) {
     if (hasWordSeq(toks, ['this', 'card'])) return [{ action: 'DEPLOY_SELF' }];
     if (hasWordSeq(toks, ['token']) || hasWordSeq(toks, ['tokens']) || hasWordSeq(toks, ['ex', 'base'])) {
-      const cnt = parseIntTok(toks.find((t) => t.tokenType === NumberTok)) ?? 1;
-      const names = extractBrackets(toks);
-      const specs = parseTokenParenSpecs(toks);
-      const owner = hasWordSeq(toks, ['that', 'was', 'destroyed'])
-        ? ('DESTROYED_OWNER' as const)
-        : hasWordSeq(toks, ['enemy', 'player'])
-        ? ('ENEMY' as const)
-        : ('SELF' as const);
-      return [
-        {
-          action: 'DEPLOY_TOKEN',
-          count: cnt,
-          ...(specs.ap !== undefined ? { ap: specs.ap } : {}),
-          ...(specs.hp !== undefined ? { hp: specs.hp } : {}),
-          ...(names.length > 0 ? { name: names[0] } : {}),
-          ...(specs.traits.length > 0 ? { traits: specs.traits } : {}),
-          ...(owner !== 'SELF' ? { owner } : {}),
-          ...(hasWordSeq(toks, ['base', 'token']) ? { baseToken: true } : {}),
-          ...(hasWordSeq(toks, ['ex', 'base']) ? { exBase: true } : {}),
-        },
-      ];
+      const andIdx = toks.findIndex(
+        (t, idx) =>
+          idx > 1 &&
+          t.image.toLowerCase() === 'and' &&
+          extractBrackets(toks.slice(0, idx)).length > 0 &&
+          extractBrackets(toks.slice(idx + 1)).length > 0 &&
+          hasAnyWord(toks.slice(idx + 1), ['token', 'tokens'])
+      );
+      if (andIdx > 0) {
+        return [lowerSingleTokenDeploy(toks.slice(0, andIdx)), lowerSingleTokenDeploy(toks.slice(andIdx + 1))];
+      }
+      const orIdx = toks.findIndex(
+        (t, idx) =>
+          idx > 1 &&
+          t.image.toLowerCase() === 'or' &&
+          extractBrackets(toks.slice(0, idx)).length > 0 &&
+          extractBrackets(toks.slice(idx + 1)).length > 0 &&
+          hasAnyWord(toks.slice(idx + 1), ['token', 'tokens'])
+      );
+      if (orIdx > 0) {
+        return [lowerSingleTokenDeploy(toks.slice(0, orIdx))];
+      }
+      return [lowerSingleTokenDeploy(toks)];
     }
     if (hasWordSeq(toks, ['from', 'your', 'trash']) || state.chosenTarget?.zone === 'TRASH') {
       const target = resolveSubjectTokens(toks.slice(1), state);

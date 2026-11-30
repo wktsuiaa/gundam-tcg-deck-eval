@@ -1,4 +1,4 @@
-import type { CompiledCardEffect } from '@/lib/effect-parser';
+import type { CompiledCardEffect, EffectClause, EffectDuration, KeywordName } from '@/lib/effect-parser';
 
 export type CardColor = 'Blue' | 'Green' | 'Red' | 'Purple' | 'White' | 'Colorless';
 
@@ -333,6 +333,9 @@ export interface SandboxUnitInstance {
   deployedFromZone?: 'hand' | 'trash';
   activatedMainTurn?: number;
   triggeredClauseTurns?: Record<string, number>;
+  temporaryKeywords?: { name: KeywordName; value: number | null; expiresTurn?: number }[];
+  damageReductions?: { amount: number; damageType: 'BATTLE' | 'EFFECT' | 'ANY'; duration: EffectDuration }[];
+  grantedClauses?: { clause: EffectClause; duration: EffectDuration }[];
 }
 
 export interface SandboxPlayerState {
@@ -349,6 +352,8 @@ export interface SandboxPlayerState {
   activatedBaseMainTurn?: number;
   battleArea: SandboxUnitInstance[];
   trash: GundamCardPrint[];
+  shieldDamageReductions?: { amount: number; damageType: 'BATTLE' | 'EFFECT' | 'ANY'; duration: EffectDuration }[];
+  pairedUnitDestroyedEnemyByBattleThisTurn?: boolean;
 }
 
 export interface SandboxActionLogEntry {
@@ -378,6 +383,8 @@ export interface SandboxMatchState {
   phase: SandboxPhase;
   winner: SandboxSide | null;
   lastOpponentAction: string;
+  attackingUnitId?: string;
+  attackingTargetKind?: 'ENEMY_PLAYER' | 'ENEMY_UNIT' | 'DAMAGED_ENEMY_UNIT';
   players: Record<SandboxSide, SandboxPlayerState>;
   log: SandboxActionLogEntry[];
 }

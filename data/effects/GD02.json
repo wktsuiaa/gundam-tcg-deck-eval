@@ -771,6 +771,7 @@
               "action": "LOOK_TOP",
               "count": 5,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "PILOT",
@@ -780,6 +781,7 @@
                 "zone": "DECK"
               },
               "trait": "Zeon",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -1087,7 +1089,7 @@
             {
               "action": "LOOK_TOP",
               "count": 1,
-              "remainderPosition": "TOP"
+              "remainderPosition": "TOP_OR_BOTTOM"
             }
           ]
         }
@@ -1569,6 +1571,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "trait": "Clan",
+              "optional": true,
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             },
             {
@@ -1651,7 +1655,12 @@
       "name": "Gundam Ashtaron",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 2
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -1661,17 +1670,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 2
-              },
+              "action": "MODIFY_AP",
+              "delta": 2,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -1708,7 +1719,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": [
         {
@@ -1838,6 +1851,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 0,
               "hp": 1,
               "name": "Daughtress",
@@ -1893,6 +1907,7 @@
             {
               "action": "DEPLOY_TOKEN",
               "count": 1,
+              "rested": true,
               "ap": 0,
               "hp": 1,
               "name": "Daughtress",
@@ -2067,7 +2082,12 @@
       "name": "Daughtress",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 1
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -2077,17 +2097,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 1
-              },
+              "action": "MODIFY_AP",
+              "delta": 1,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -2095,7 +2117,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": []
     },
@@ -2280,6 +2304,15 @@
           ],
           "oncePerTurn": false,
           "steps": [
+            {
+              "action": "DEAL_DAMAGE",
+              "amount": 1,
+              "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1
+              }
+            },
             {
               "action": "DEAL_DAMAGE",
               "amount": 1,
@@ -3043,9 +3076,9 @@
               "value": null
             },
             "target": {
-              "owner": "SELF",
-              "self": true,
-              "cardType": "UNIT"
+              "owner": "ENEMY",
+              "cardType": "UNIT",
+              "count": 1
             }
           }
         }
@@ -3716,6 +3749,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -3726,6 +3760,7 @@
                 "zone": "DECK"
               },
               "trait": "Earth Federation",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -4129,6 +4164,7 @@
                   "action": "LOOK_TOP",
                   "count": 3,
                   "revealSearch": true,
+                  "optional": true,
                   "target": {
                     "owner": "SELF",
                     "cardType": "UNIT",
@@ -4137,6 +4173,7 @@
                     "zone": "DECK"
                   },
                   "trait": "Vulture",
+                  "randomRemainder": true,
                   "remainderPosition": "BOTTOM"
                 }
               ]

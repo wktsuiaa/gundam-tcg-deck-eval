@@ -24,7 +24,13 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": true,
-          "cost": {},
+          "cost": {
+            "restTarget": {
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "count": 2
+            }
+          },
           "steps": [
             {
               "action": "SET_ACTIVE",
@@ -63,7 +69,7 @@
             {
               "action": "GRANT_CLAUSE",
               "clause": {
-                "raw": "when they destroy an enemy card with battle damage ,, draw 1 .",
+                "raw": "when they destroy an enemy card with battle damage , draw 1 .",
                 "timings": [
                   "WHEN_DESTROY_BY_BATTLE"
                 ],
@@ -764,7 +770,21 @@
             },
             {
               "action": "IF_PREVIOUS_SUCCEEDED",
-              "thenSteps": []
+              "thenSteps": [
+                {
+                  "action": "FORCE_BATTLE_DAMAGE_STEP",
+                  "attacker": {
+                    "owner": "SELF",
+                    "self": true,
+                    "cardType": "UNIT"
+                  },
+                  "defender": {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1
+                  }
+                }
+              ]
             }
           ]
         }
@@ -796,15 +816,30 @@
           "clauseIndex": 0,
           "raw": "When one of your EX Resources is exiled from the game, you may choose 1 of your Units. During this turn, when it receives enemy damage, reduce it by 3.",
           "timings": [
-            "WHEN_ATTACKED"
+            "WHEN_EXILE_EX_RESOURCE"
           ],
           "oncePerTurn": false,
           "triggerEvent": {
-            "kind": "WHEN_ATTACKED",
-            "actor": "SELF",
+            "kind": "WHEN_EXILE_EX_RESOURCE",
+            "actor": "FRIENDLY",
             "raw": "When one of your EX Resources is exiled from the game ,"
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 3,
+              "damageType": "ANY",
+              "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1
+              },
+              "duration": "THIS_TURN",
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          ]
         },
         {
           "kind": "EFFECT_CLAUSE",
@@ -824,7 +859,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "RESOURCE_RAMP"
+        ],
         "enables": [
           "RESOURCE_RAMP"
         ]
@@ -852,6 +889,7 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -860,6 +898,7 @@
                 "zone": "DECK"
               },
               "trait": "Londo Bell",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -1007,7 +1046,21 @@
               "Earth Federation"
             ]
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 2,
+              "damageType": "ANY",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              },
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
@@ -1057,7 +1110,22 @@
               "zone": "TRASH"
             }
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 2,
+              "damageType": "ANY",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              },
+              "duration": "THIS_BATTLE",
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
@@ -1178,12 +1246,14 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "COMMAND",
                 "count": 1,
                 "zone": "DECK"
               },
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -1327,7 +1397,7 @@
             {
               "action": "LOOK_TOP",
               "count": 1,
-              "remainderPosition": "TOP"
+              "remainderPosition": "TOP_OR_BOTTOM"
             }
           ]
         }
@@ -1793,7 +1863,14 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": true,
-          "cost": {},
+          "cost": {
+            "restTarget": {
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "count": 3,
+              "trait": "CB"
+            }
+          },
           "steps": [
             {
               "action": "DEAL_DAMAGE",
@@ -1881,7 +1958,12 @@
       "name": "Abyss Gundam",
       "type": "UNIT",
       "color": "Red",
-      "keywords": [],
+      "keywords": [
+        {
+          "name": "Support",
+          "value": 2
+        }
+      ],
       "abilities": [
         {
           "kind": "EFFECT_CLAUSE",
@@ -1891,17 +1973,19 @@
             "ACTIVATE_MAIN"
           ],
           "oncePerTurn": false,
+          "cost": {
+            "restSelf": true
+          },
           "steps": [
             {
-              "action": "GRANT_KEYWORD",
-              "keyword": {
-                "name": "Support",
-                "value": 2
-              },
+              "action": "MODIFY_AP",
+              "delta": 2,
+              "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "other": true
               }
             }
           ]
@@ -1909,7 +1993,9 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": []
     },
@@ -2490,7 +2576,21 @@
             "damageType": "BATTLE",
             "raw": "When this Unit receives enemy battle damage ,"
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 2,
+              "damageType": "BATTLE",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              },
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
@@ -3156,6 +3256,7 @@
               "action": "LOOK_TOP",
               "count": 4,
               "revealSearch": true,
+              "optional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "COMMAND",
@@ -3164,6 +3265,7 @@
                 "zone": "DECK"
               },
               "trait": "Special Move",
+              "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             }
           ]
@@ -3958,14 +4060,38 @@
             "damageType": "EFFECT",
             "raw": "When one of your (League Militaire) Unit tokens receives enemy effect damage ,"
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 1,
+              "damageType": "EFFECT",
+              "target": {
+                "owner": "SELF",
+                "cardType": "UNIT_TOKEN",
+                "token": true,
+                "count": 1,
+                "trait": "League Militaire"
+              },
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "League Militaire",
+          "minCopies": 4,
+          "reason": "Requires (League Militaire) target",
+          "primaryClause": true
+        }
+      ]
     },
     "GD05-085": {
       "cardNo": "GD05-085",
@@ -4492,6 +4618,10 @@
             ],
             "raw": "[Auel Neider]"
           },
+          "condition": {
+            "kind": "SELF_STATE",
+            "attackingTarget": "ENEMY_PLAYER"
+          },
           "steps": [
             {
               "action": "MODIFY_AP",
@@ -4647,14 +4777,39 @@
             "DESTROYED"
           ],
           "oncePerTurn": false,
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 2,
+              "damageType": "BATTLE",
+              "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1,
+                "trait": "Neo Zeon"
+              },
+              "duration": "THIS_TURN",
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "Neo Zeon",
+          "cardType": "UNIT",
+          "minCopies": 4,
+          "reason": "Requires (Neo Zeon) UNIT target",
+          "primaryClause": true
+        }
+      ]
     },
     "GD05-095": {
       "cardNo": "GD05-095",
@@ -5994,6 +6149,15 @@
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1
+              }
+            },
+            {
+              "action": "DEAL_DAMAGE",
+              "amount": 1,
+              "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1
@@ -6534,14 +6698,39 @@
           "cost": {
             "restSelf": true
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "DAMAGE_PROOF",
+              "amount": 1,
+              "damageType": "ANY",
+              "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": 1,
+                "trait": "Londo Bell"
+              },
+              "duration": "THIS_TURN",
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "Londo Bell",
+          "cardType": "UNIT",
+          "minCopies": 4,
+          "reason": "Requires (Londo Bell) UNIT target",
+          "primaryClause": false
+        }
+      ]
     },
     "GD05-126": {
       "cardNo": "GD05-126",

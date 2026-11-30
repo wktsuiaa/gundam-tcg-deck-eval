@@ -601,7 +601,7 @@
             {
               "action": "LOOK_TOP",
               "count": 2,
-              "remainderPosition": "TOP"
+              "remainderPosition": "TOP_OR_BOTTOM"
             }
           ]
         }

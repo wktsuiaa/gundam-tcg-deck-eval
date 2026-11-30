@@ -336,7 +336,7 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
     const gd01039 = parseCardAbilities(corpus.get('GD01-039')!);
     expect(gd01039.abilities[0]).toMatchObject({
       kind: 'EFFECT_CLAUSE',
-      steps: [{ action: 'LOOK_TOP', count: 1, remainderPosition: 'TOP' }],
+      steps: [{ action: 'LOOK_TOP', count: 1, remainderPosition: 'TOP_OR_BOTTOM' }],
     });
 
     const gd01048 = parseCardAbilities(corpus.get('GD01-048')!);
@@ -392,7 +392,20 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         { action: 'LOOK_TOP', count: 2, trashRest: true, remainderPosition: 'TRASH' },
-        { action: 'IF_CONDITION', replacesPrevious: true },
+        {
+          action: 'IF_CONDITION',
+          replacesPrevious: true,
+          thenSteps: [
+            {
+              action: 'LOOK_TOP',
+              count: 2,
+              revealSearch: true,
+              trashRest: true,
+              remainderPosition: 'TRASH',
+              target: { owner: 'SELF', cardType: 'CARD', count: 1, zone: 'DECK' },
+            },
+          ],
+        },
       ],
     });
 
@@ -567,5 +580,332 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
     if (spell.abilities[0]?.kind === 'EFFECT_CLAUSE') {
       expect(spell.abilities[0].steps.map((s) => s.action)).toEqual(['MODIFY_AP', 'DESTROY']);
     }
+  });
+
+  it('parses ST11, ST12, ST13, and sibling corpus fixes accurately', () => {
+    // ST11-004 & ST03-009: multi-trait & rested token deployment
+    const st11004 = parseCardAbilities(corpus.get('ST11-004')!);
+    expect(st11004.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        {
+          action: 'DEPLOY_TOKEN',
+          count: 1,
+          rested: true,
+          ap: 1,
+          hp: 1,
+          name: 'GOOhN',
+          traits: ['ZAFT', 'Marine'],
+        },
+      ],
+    });
+
+    // ST11-006 & ST11-012 & siblings: DAMAGE_PROOF reduction amounts
+    const st11006 = parseCardAbilities(corpus.get('ST11-006')!);
+    expect(st11006.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      timings: ['START_OF_OPPONENT_TURN'],
+      steps: [
+        {
+          action: 'DAMAGE_PROOF',
+          amount: 5,
+          damageType: 'EFFECT',
+          duration: 'THIS_TURN',
+          target: { owner: 'SELF', cardType: 'SHIELD', count: 1 },
+          sourceFilter: { owner: 'ENEMY' },
+        },
+      ],
+    });
+
+    const st11012 = parseCardAbilities(corpus.get('ST11-012')!);
+    expect(st11012.abilities[1]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      timings: ['WHEN_PAIRED'],
+      steps: [
+        {
+          action: 'DAMAGE_PROOF',
+          amount: 2,
+          damageType: 'BATTLE',
+          duration: 'THIS_TURN',
+          target: { owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'Marine' },
+          sourceFilter: { owner: 'ENEMY', cardType: 'UNIT' },
+        },
+      ],
+    });
+
+    for (const no of ['GD04-029', 'GD04-053', 'GD04-068', 'GD04-098', 'GD05-018', 'GD05-021', 'GD05-055', 'GD05-084', 'GD05-125', 'GD06-093', 'GD06-114', 'GD06-128']) {
+      const parsed = parseCardAbilities(corpus.get(no)!);
+      const hasDmgProof = parsed.abilities.some(
+        (a) =>
+          a.kind === 'EFFECT_CLAUSE' &&
+          a.steps.some(
+            (s) =>
+              s.action === 'DAMAGE_PROOF' ||
+              (s.action === 'IF_CONDITION' && s.thenSteps.some((t) => t.action === 'DAMAGE_PROOF')) ||
+              (s.action === 'GRANT_CLAUSE' && s.clause.steps.some((g) => g.action === 'DAMAGE_PROOF')),
+          ),
+      );
+      expect(hasDmgProof).toBe(true);
+    }
+
+    // ST12-011, GD02-073, GD03-073: "enemy Unit battling this Unit" targets ENEMY, not SELF
+    const st12011 = parseCardAbilities(corpus.get('ST12-011')!);
+    expect(st12011.abilities[2]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        {
+          action: 'DEAL_DAMAGE',
+          amount: 2,
+          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'DAMAGED' },
+        },
+      ],
+    });
+
+    const gd02073 = parseCardAbilities(corpus.get('GD02-073')!);
+    expect(gd02073.abilities[0]).toMatchObject({
+      kind: 'CONTINUOUS_MODIFIER',
+      modifier: {
+        type: 'GRANT_KEYWORD',
+        target: { owner: 'ENEMY', cardType: 'UNIT', count: 1 },
+      },
+    });
+
+    const gd03073 = parseCardAbilities(corpus.get('GD03-073')!);
+    expect(gd03073.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        {
+          action: 'MODIFY_AP',
+          delta: -3,
+          duration: 'THIS_BATTLE',
+          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1 },
+        },
+      ],
+    });
+
+    // ST12-013, ST13-001#1, GD05-017, GD06-022: FORCE_BATTLE_DAMAGE_STEP + chosenBy
+    const st12013 = parseCardAbilities(corpus.get('ST12-013')!);
+    expect(st12013.abilities[1]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      timings: ['MAIN'],
+      steps: [
+        {
+          action: 'FORCE_BATTLE_DAMAGE_STEP',
+          attacker: { owner: 'SELF', cardType: 'UNIT', count: 1, chosenBy: 'SELF' },
+          defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1, chosenBy: 'ENEMY' },
+        },
+      ],
+    });
+
+    const st13001 = parseCardAbilities(corpus.get('ST13-001')!);
+    expect(st13001.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      timings: ['WHEN_UNIT_PAIRED'],
+      oncePerTurn: true,
+      steps: [
+        {
+          action: 'DEPLOY_TOKEN',
+          count: 1,
+          maxCount: 2,
+          ap: 2,
+          hp: 2,
+          name: 'Bit / Funnel',
+          traits: ['Long-Range Weapon'],
+          prohibitions: ['CANT_BE_PAIRED', 'CANT_ATTACK'],
+        },
+      ],
+    });
+    expect(st13001.abilities[1]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      timings: ['ACTIVATE_MAIN'],
+      oncePerTurn: true,
+      cost: { resourceCost: 1 },
+      steps: [
+        {
+          action: 'FORCE_BATTLE_DAMAGE_STEP',
+          attacker: { owner: 'SELF', cardType: 'UNIT_TOKEN', token: true, count: 1 },
+          defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1 },
+        },
+      ],
+    });
+
+    const gd05017 = parseCardAbilities(corpus.get('GD05-017')!);
+    expect(gd05017.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        { action: 'EXILE' },
+        {
+          action: 'IF_PREVIOUS_SUCCEEDED',
+          thenSteps: [
+            {
+              action: 'FORCE_BATTLE_DAMAGE_STEP',
+              attacker: { owner: 'SELF', self: true, cardType: 'UNIT' },
+              defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1 },
+            },
+          ],
+        },
+      ],
+    });
+
+    const gd06022 = parseCardAbilities(corpus.get('GD06-022')!);
+    expect(gd06022.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        {
+          action: 'FORCE_BATTLE_DAMAGE_STEP',
+          attacker: { owner: 'SELF', self: true, cardType: 'UNIT' },
+          defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1, apMax: 3 },
+        },
+      ],
+    });
+
+    // ST12-014: no double comma in granted clause raw
+    const st12014 = parseCardAbilities(corpus.get('ST12-014')!);
+    if (st12014.abilities[0]?.kind === 'EFFECT_CLAUSE' && st12014.abilities[0].steps[0]?.action === 'GRANT_CLAUSE') {
+      expect(st12014.abilities[0].steps[0].clause.raw).not.toContain(',,');
+    }
+
+    // ST12-015 & GD03-116: dualChoose splits into 2 DEAL_DAMAGE steps
+    const st12015 = parseCardAbilities(corpus.get('ST12-015')!);
+    expect(st12015.abilities[1]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        { action: 'DEAL_DAMAGE', amount: 2, target: { owner: 'SELF', cardType: 'UNIT', count: 1 } },
+        { action: 'DEAL_DAMAGE', amount: 2, target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMin: 5 } },
+      ],
+    });
+
+    // ST13-004, ST13-005, ST13-011: LOOK_TOP TOP_OR_BOTTOM, optional, randomRemainder
+    const st13004 = parseCardAbilities(corpus.get('ST13-004')!);
+    expect(st13004.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [{ action: 'LOOK_TOP', count: 1, remainderPosition: 'TOP_OR_BOTTOM' }],
+    });
+
+    const st13005 = parseCardAbilities(corpus.get('ST13-005')!);
+    expect(st13005.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        {
+          action: 'LOOK_TOP',
+          count: 5,
+          revealSearch: true,
+          optional: true,
+          randomRemainder: true,
+          remainderPosition: 'BOTTOM',
+          target: { owner: 'SELF', cardType: 'PILOT', count: 1, zone: 'DECK' },
+        },
+      ],
+    });
+
+    // ST13-006: attackingTarget condition + restTarget cost
+    const st13006 = parseCardAbilities(corpus.get('ST13-006')!);
+    expect(st13006.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      condition: { kind: 'SELF_STATE', attackingTarget: 'ENEMY_PLAYER' },
+      steps: [{ action: 'DEAL_DAMAGE', amount: 2, target: { owner: 'ENEMY', cardType: 'UNIT', count: 1 } }],
+    });
+    expect(st13006.abilities[1]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      cost: { restTarget: { owner: 'SELF', cardType: 'UNIT', count: 1 } },
+      steps: [{ action: 'DEAL_DAMAGE', amount: 1, target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMax: 4 } }],
+    });
+
+    // ST13-007 & GD01-046: Support keyword + restSelf + MODIFY_AP
+    const st13007 = parseCardAbilities(corpus.get('ST13-007')!);
+    expect(st13007.keywords).toEqual([{ name: 'Support', value: 1 }]);
+    expect(st13007.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      timings: ['ACTIVATE_MAIN'],
+      cost: { restSelf: true },
+      steps: [
+        {
+          action: 'MODIFY_AP',
+          delta: 1,
+          duration: 'THIS_TURN',
+          target: { owner: 'SELF', cardType: 'UNIT', count: 1, other: true },
+        },
+      ],
+    });
+
+    // ST13-010: destroyTarget cost
+    const st13010 = parseCardAbilities(corpus.get('ST13-010')!);
+    expect(st13010.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      cost: { destroyTarget: { owner: 'SELF', cardType: 'UNIT_TOKEN', token: true, count: 1 } },
+      steps: [{ action: 'GRANT_KEYWORD', keyword: { name: 'Breach', value: 3 }, duration: 'THIS_TURN' }],
+    });
+
+    // ST13-012: actor ANY for "When an enemy Unit is destroyed with effect damage"
+    const st13012 = parseCardAbilities(corpus.get('ST13-012')!);
+    expect(st13012.abilities[1]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      timings: ['WHEN_DESTROY_BY_BATTLE'],
+      oncePerTurn: true,
+      triggerEvent: {
+        kind: 'WHEN_DESTROY_BY_BATTLE',
+        actor: 'ANY',
+        damageType: 'EFFECT',
+        whileAttacking: true,
+      },
+      steps: [{ action: 'DRAW', count: 1 }],
+    });
+
+    // ST13-013, ST13-016, GD04-007, GD04-121, GD06-019: token prohibitions, multi-trait, multi-token
+    const st13013 = parseCardAbilities(corpus.get('ST13-013')!);
+    expect(st13013.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        {
+          action: 'DEPLOY_TOKEN',
+          count: 1,
+          maxCount: 2,
+          prohibitions: ['CANT_BE_PAIRED', 'CANT_ATTACK'],
+        },
+      ],
+    });
+
+    const gd04007 = parseCardAbilities(corpus.get('GD04-007')!);
+    expect(gd04007.abilities[0]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [{ action: 'DEPLOY_TOKEN', name: 'Parts', prohibitions: ['CANT_CHOOSE_ENEMY_PLAYER'] }],
+    });
+
+    const gd04121 = parseCardAbilities(corpus.get('GD04-121')!);
+    expect(gd04121.abilities[1]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        { action: 'ADD_SHIELD_TO_HAND', count: 1 },
+        {
+          action: 'IF_CONDITION',
+          thenSteps: [{ action: 'DEPLOY_TOKEN', name: 'Parts', prohibitions: ['CANT_CHOOSE_ENEMY_PLAYER'] }],
+        },
+      ],
+    });
+
+    const gd06019 = parseCardAbilities(corpus.get('GD06-019')!);
+    expect(gd06019.abilities[1]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        {
+          action: 'DEPLOY_TOKEN',
+          count: 1,
+          rested: true,
+          ap: 2,
+          hp: 3,
+          name: 'Turn X (Arms)',
+          traits: ['Ghingnham Fleet', 'Long-Range Weapon'],
+        },
+        {
+          action: 'DEPLOY_TOKEN',
+          count: 1,
+          rested: true,
+          ap: 3,
+          hp: 2,
+          name: 'Turn X (Legs)',
+          traits: ['Ghingnham Fleet', 'Long-Range Weapon'],
+        },
+      ],
+    });
   });
 });

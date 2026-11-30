@@ -1,6 +1,7 @@
 import type { GundamCardPrint } from '../../types/gundam.ts';
 import type { ProhibitionRule } from '../cfg-parser.ts';
 import {
+  type EffectClause,
   type EffectDuration,
   type EffectStep,
   type KeywordAbility,
@@ -39,6 +40,17 @@ export interface TemporaryModifier {
   rule?: ProhibitionRule | Extract<EffectStep, { action: 'RESTRICTION' }>['rule'] | 'ALLOW_ATTACK_ACTIVE';
   sourceFilter?: TargetSelector;
   defenderFilter?: TargetSelector;
+  damageReduction?: {
+    amount: number;
+    damageType: 'BATTLE' | 'EFFECT' | 'ANY';
+    sourceFilter?: TargetSelector;
+  };
+}
+
+export interface GrantedUnitClause {
+  id: string;
+  clause: EffectClause;
+  duration: EffectDuration;
 }
 
 export interface ChainUnitInstance {
@@ -50,6 +62,7 @@ export interface ChainUnitInstance {
   deployedTurn: number;
   deployedFromZone?: 'hand' | 'trash';
   temporaryModifiers: TemporaryModifier[];
+  grantedClauses?: GrantedUnitClause[];
   triggeredOnceThisTurn: string[];
 }
 
@@ -57,7 +70,9 @@ export interface ChainBaseInstance {
   instanceId: string;
   card: GundamCardPrint;
   damage: number;
+  rested?: boolean;
   temporaryModifiers?: TemporaryModifier[];
+  triggeredOnceThisTurn?: string[];
 }
 
 export interface ChainShieldCard {
@@ -77,6 +92,7 @@ export interface ChainPlayerState {
   exResources: number;
   exiled?: GundamCardPrint[];
   activatedCommandTraitsThisTurn?: string[];
+  pairedUnitDestroyedEnemyByBattle?: boolean;
 }
 
 export interface ChainMatchState {
@@ -84,6 +100,7 @@ export interface ChainMatchState {
   phase: 'MAIN' | 'ACTION_STEP' | 'END';
   activeSide: ChainSide;
   players: Record<ChainSide, ChainPlayerState>;
+  currentAttackerId?: string;
   pendingActionStep: null | {
     attackerId: string;
     defenderSide: ChainSide;

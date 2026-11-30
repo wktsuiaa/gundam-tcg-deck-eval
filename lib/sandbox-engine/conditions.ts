@@ -189,11 +189,25 @@ export function checkCondition(
       return true;
     }
     case 'SELF_STATE': {
-      if (cond.destroyedBy || cond.attackingTarget || cond.battlingEnemy || cond.pairedWithUnit) {
+      if (cond.destroyedBy || cond.battlingEnemy || cond.pairedWithUnit) {
         if (unsimulated) unsimulated.hit = true;
         return false;
       }
       if (!selfUnit) return false;
+      if (cond.attackingTarget) {
+        if (state.attackingUnitId !== selfUnit.instanceId) return false;
+        if (cond.attackingTarget === 'ENEMY_PLAYER' && state.attackingTargetKind !== 'ENEMY_PLAYER') return false;
+        if (
+          cond.attackingTarget === 'ENEMY_UNIT' &&
+          state.attackingTargetKind !== 'ENEMY_UNIT' &&
+          state.attackingTargetKind !== 'DAMAGED_ENEMY_UNIT'
+        ) {
+          return false;
+        }
+        if (cond.attackingTarget === 'DAMAGED_ENEMY_UNIT' && state.attackingTargetKind !== 'DAMAGED_ENEMY_UNIT') {
+          return false;
+        }
+      }
       if (cond.color && selfUnit.card.color !== cond.color) return false;
       if (cond.traits?.length && !cond.traits.some((tr) => selfUnit.card.traits.some((t) => t.toLowerCase() === tr.toLowerCase()))) return false;
       if (cond.paired !== undefined && Boolean(selfUnit.pairedPilot) !== cond.paired) return false;
@@ -207,8 +221,14 @@ export function checkCondition(
       if (cond.keyword && !unitHasKeyword(selfUnit, cond.keyword, state, side)) return false;
       return true;
     }
+    case 'TURN_HISTORY': {
+      if (cond.event === 'PAIRED_UNIT_DESTROYED_ENEMY_BY_BATTLE') {
+        return Boolean(player.pairedUnitDestroyedEnemyByBattleThisTurn);
+      }
+      if (unsimulated) unsimulated.hit = true;
+      return false;
+    }
     case 'RESOURCE_COUNT':
-    case 'TURN_HISTORY':
     case 'EX_RESOURCE_USED_TO_PLAY':
     case 'PHASE_AT_START_OF_OPPONENT_TURN':
     case 'DEVELOPMENT_EXILE':

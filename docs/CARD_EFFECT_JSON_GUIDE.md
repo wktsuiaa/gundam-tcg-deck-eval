@@ -323,8 +323,10 @@ Costs printed before the colon (`：`, normalized as `<COST_SEP>`).
 | :--- | :--- | :--- | :--- |
 | `resourceCost` | No | `integer` | Number of Resources to rest (`②：` → `2`). |
 | `restSelf` | No | `boolean` | `true` if `"Rest this Unit："` / `"Rest this Base："`. |
+| `restTarget` | No | `TargetSelector` | Other permanent to rest as cost (`"Rest 1 friendly Unit："`). |
 | `returnSelfToDeckBottom` | No | `boolean` | `true` if `"Return this card to the bottom of your deck："`. |
 | `destroySelf` | No | `boolean` | `true` if `"Destroy this Unit："`. |
+| `destroyTarget` | No | `TargetSelector` | Other permanent to destroy as cost (`"Destroy 1 friendly Unit token："`). |
 | `discardCount` | No | `integer` | Number of cards to discard from hand as cost. |
 | `exileFromTrashCount` | No | `integer` | Number of cards to exile from your trash as cost. |
 | `exileFilter` | No | `TargetSelector` | Filter restricting which trash cards count for `exileFromTrashCount` (e.g. `cardType: "COMMAND"`). |
@@ -392,7 +394,7 @@ Costs printed before the colon (`：`, normalized as `<COST_SEP>`).
 
 ## 8. Target Selectors & Dynamic Scaling (`TargetSelector` & `ScaleMetric`)
 
-### 8.1 `TargetSelector` (`$defs/TargetSelector` — 31 Properties)
+### 8.1 `TargetSelector` (`$defs/TargetSelector` — 32 Properties)
 
 `TargetSelector` describes *which* cards or players an action, filter, or modifier targets. Only `owner` is required.
 
@@ -424,6 +426,7 @@ Costs printed before the colon (`：`, normalized as `<COST_SEP>`).
 | `hasDestroyedEffect` | `boolean` | `true` if target must possess a `【Destroyed】` ability. |
 | `nameContains` | `string` | Card name must contain this substring (e.g. `"Gundam Lfrith"`). |
 | `excludeName` | `string` | Card name must **not** equal/contain this string. |
+| `chosenBy` | `"SELF" \| "ENEMY"` | Identifies which player chooses when an effect instructs `"you and that player each choose"` (`ST12-013`). |
 
 ### 8.2 `ScaleMetric` (`$defs/ScaleMetric`)
 
@@ -457,7 +460,7 @@ Used in `scaleBy` (on `DEAL_DAMAGE`, `MODIFY_AP`, `MODIFY_HP`, `DRAW`, `DISCARD`
 | `"DEPLOY_FROM_TOP_DECK"` | `action`, `target` | — | Deploys a revealed qualifying card directly from the top of the deck. |
 | `"PAIR_SELF_FROM_TRASH"` | `action`, `target` | — | Pairs this Pilot card from the trash with `target` Unit. |
 | `"PAIR_FROM_HAND"` | `action`, `target` | `pilotFilter` (`TargetSelector`) | Pairs a Pilot (filtered by `pilotFilter`) from hand onto `target` Unit. |
-| `"DEPLOY_TOKEN"` | `action`, `count` (`integer`) | `ap`, `hp`, `name`, `traits`, `owner` (`"SELF" \| "ENEMY" \| "DESTROYED_OWNER"`), `baseToken` (`boolean`), `exBase` (`boolean`) | Creates `count` Unit or Base/EX Base tokens with the specified stats and traits. |
+| `"DEPLOY_TOKEN"` | `action`, `count` (`integer`) | `maxCount` (`integer`), `rested` (`boolean`), `ap`, `hp`, `name`, `traits`, `prohibitions` (`ProhibitionRule[]`), `owner` (`"SELF" \| "ENEMY" \| "DESTROYED_OWNER"`), `baseToken` (`boolean`), `exBase` (`boolean`) | Creates `count` (up to `maxCount` when phrased `"1 to 2"`) Unit or Base/EX Base tokens (optionally entering `rested: true` with `prohibitions` such as `"CANT_BE_PAIRED"` / `"CANT_ATTACK"`). |
 
 ### 9.2 Combat, Damage, Stats & Board Manipulation
 
@@ -481,7 +484,7 @@ Used in `scaleBy` (on `DEAL_DAMAGE`, `MODIFY_AP`, `MODIFY_HP`, `DRAW`, `DISCARD`
 | :--- | :--- | :--- | :--- |
 | `"DRAW"` | `action`, `count` (`integer`) | `scaleBy`, `bothPlayers` (`boolean`), `optional` (`boolean`), `targetOwner` (`"SELF" \| "ENEMY" \| "ALL_PLAYERS"`) | Draws `count` cards. |
 | `"DISCARD"` | `action`, `count` (`integer`) | `scaleBy`, `targetOwner` (`"SELF" \| "ENEMY" \| "ALL_PLAYERS"`), `target`, `optional` (`boolean`) | Discards `count` cards from hand. |
-| `"LOOK_TOP"` | `action`, `count` (`integer`) | `revealSearch` (`boolean`), `trashRest` (`boolean`), `trait`, `target`, `remainderPosition` (`"TOP" \| "BOTTOM" \| "TRASH"`) | Looks at top `count` cards of deck, optionally searching/trashing/reordering the rest. |
+| `"LOOK_TOP"` | `action`, `count` (`integer`) | `revealSearch` (`boolean`), `optional` (`boolean`), `trashRest` (`boolean`), `randomRemainder` (`boolean`), `trait`, `target`, `remainderPosition` (`"TOP" \| "BOTTOM" \| "TOP_OR_BOTTOM" \| "TRASH"`) | Looks at top `count` cards of deck, optionally (`optional`) searching/trashing/randomly (`randomRemainder`) reordering the rest. |
 | `"REVEAL_TOP"` | `action`, `count` (`integer`) | — | Reveals top `count` cards of the deck. |
 | `"REVEAL_FROM_HAND"` | `action`, `target` | — | Reveals matching card(s) from hand. |
 | `"ADD_SHIELD_TO_HAND"` | `action`, `count` (`integer`) | — | Moves `count` Shield cards into hand (typical Base `【Deploy】`). |
