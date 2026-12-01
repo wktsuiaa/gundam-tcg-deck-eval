@@ -382,9 +382,10 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
     }
   });
 
-  it('classifies RESOURCE_RAMP, RESOURCE_ACTIVATE, PLAYER_LV_UP, and AP_REDUCTION synergies without false Pilot AP_THRESHOLD_5', () => {
+  it('classifies synergy channels accurately across AST structures and stores effectStyles on CompiledCardEffect', () => {
     const st14011 = compileCardEffect(corpus.get('ST14-011')!);
     expect(st14011.synergy.enables).toContain('AP_REDUCTION');
+    expect(st14011.synergy.requires).toContain('RESTED_ENEMY_TARGET');
     expect(st14011.synergy.enables).not.toContain('AP_THRESHOLD_5');
 
     const st14012 = compileCardEffect(corpus.get('ST14-012')!);
@@ -392,10 +393,9 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
     expect(st14012.synergy.enables).not.toContain('AP_THRESHOLD_5');
 
     const st14015 = compileCardEffect(corpus.get('ST14-015')!);
-    expect(st14015.synergy.enables).toEqual(
-      expect.arrayContaining(['RESOURCE_RAMP', 'PLAYER_LV_UP', 'RESOURCE_ACTIVATE'])
-    );
-    expect(st14015.synergy.requires).toContain('RESOURCE_ACTIVATE');
+    expect(st14015.synergy.enables).toEqual(expect.arrayContaining(['RESOURCE_RAMP', 'PLAYER_LV_UP']));
+    expect(st14015.synergy.requires).toEqual([]);
+    expect(st14015.effectStyles).toContain('Resource / Ramp');
 
     const st14009 = compileCardEffect(corpus.get('ST14-009')!);
     expect(st14009.synergy.enables).toContain('RESOURCE_RAMP');
@@ -406,5 +406,71 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
 
     const gd04085 = compileCardEffect(corpus.get('GD04-085')!);
     expect(gd04085.synergy.requires).toContain('RESOURCE_RAMP');
+
+    // Q1 false-positive fixes: enemy trash, max:0 EX check, COST_REDUCTION, enemy discard
+    const gd05037 = compileCardEffect(corpus.get('GD05-037')!);
+    const gd05091 = compileCardEffect(corpus.get('GD05-091')!);
+    expect(gd05037.synergy.requires).not.toContain('TRASH_COUNT_FUEL');
+    expect(gd05091.synergy.requires).not.toContain('TRASH_COUNT_FUEL');
+
+    const gd04086 = compileCardEffect(corpus.get('GD04-086')!);
+    expect(gd04086.synergy.requires).not.toContain('RESOURCE_RAMP');
+
+    const eb01039 = compileCardEffect(corpus.get('EB01-039')!);
+    expect(eb01039.synergy.enables).not.toContain('RESOURCE_RAMP');
+    expect(eb01039.effectStyles).toContain('Resource / Ramp');
+
+    const enemyDiscard = compileCardEffect({
+      cardNo: 'TST-EDISC',
+      printId: 'TST-EDISC',
+      name: 'Enemy Discard Probe',
+      type: 'COMMAND',
+      color: 'Purple',
+      ap: null,
+      effect: '【Main】Your opponent discards 1 card.',
+    });
+    expect(enemyDiscard.synergy.enables).not.toContain('TRASH_COUNT_FUEL');
+
+    // Q2 AST coverage expansion: ab.cost, scaleBy/perTarget, trash-consuming steps (excluding ADD_FROM_TRASH_TO_HAND)
+    const gd01023 = compileCardEffect(corpus.get('GD01-023')!);
+    expect(gd01023.synergy.enables).toContain('TRASH_COUNT_FUEL');
+
+    const eb01001 = compileCardEffect(corpus.get('EB01-001')!);
+    expect(eb01001.synergy.requires).toContain('TRASH_COUNT_FUEL');
+
+    const gd04057 = compileCardEffect(corpus.get('GD04-057')!);
+    const gd04075 = compileCardEffect(corpus.get('GD04-075')!);
+    expect(gd04057.synergy.requires).toContain('TRASH_COUNT_FUEL');
+    expect(gd04075.synergy.requires).toContain('TRASH_COUNT_FUEL');
+    expect(gd04075.synergy.enables).not.toContain('RESOURCE_RAMP');
+
+    const trashRecoveryOnly = compileCardEffect({
+      cardNo: 'TST-REC',
+      printId: 'TST-REC',
+      name: 'Trash Recovery Probe',
+      type: 'COMMAND',
+      color: 'Purple',
+      ap: null,
+      effect: '【Main】Choose 1 Unit card in your trash. Add it to your hand.',
+    });
+    expect(trashRecoveryOnly.synergy.requires).not.toContain('TRASH_COUNT_FUEL');
+
+    // Q3a SELF_DAMAGE enabler & payoffs (excluding enemy effect damage)
+    const st05001 = compileCardEffect(corpus.get('ST05-001')!);
+    expect(st05001.synergy.enables).toContain('SELF_DAMAGE');
+    expect(st05001.synergy.requires).toContain('SELF_DAMAGE');
+
+    const gd02054 = compileCardEffect(corpus.get('GD02-054')!);
+    expect(gd02054.synergy.requires).toContain('SELF_DAMAGE');
+
+    const gd03053 = compileCardEffect(corpus.get('GD03-053')!);
+    expect(gd03053.synergy.requires).toContain('SELF_DAMAGE');
+
+    const gd02010 = compileCardEffect(corpus.get('GD02-010')!);
+    expect(gd02010.synergy.requires).not.toContain('SELF_DAMAGE');
+
+    // Q3b & Q5 Resource activation classified under Resource / Ramp Effect Style
+    const st01011 = compileCardEffect(corpus.get('ST01-011')!);
+    expect(st01011.effectStyles).toContain('Resource / Ramp');
   });
 });

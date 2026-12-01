@@ -15,7 +15,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-002": {
       "cardNo": "RP-002",
@@ -29,7 +30,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-003": {
       "cardNo": "RP-003",
@@ -43,7 +45,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-004": {
       "cardNo": "RP-004",
@@ -57,7 +60,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-005": {
       "cardNo": "RP-005",
@@ -71,7 +75,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-006": {
       "cardNo": "RP-006",
@@ -85,7 +90,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-007": {
       "cardNo": "RP-007",
@@ -99,7 +105,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-008": {
       "cardNo": "RP-008",
@@ -113,7 +120,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-009": {
       "cardNo": "RP-009",
@@ -127,7 +135,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-010": {
       "cardNo": "RP-010",
@@ -141,7 +150,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-011": {
       "cardNo": "RP-011",
@@ -155,7 +165,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-012": {
       "cardNo": "RP-012",
@@ -169,7 +180,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-013": {
       "cardNo": "RP-013",
@@ -183,7 +195,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-014": {
       "cardNo": "RP-014",
@@ -197,7 +210,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-015": {
       "cardNo": "RP-015",
@@ -211,7 +225,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-016": {
       "cardNo": "RP-016",
@@ -225,7 +240,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-017": {
       "cardNo": "RP-017",
@@ -239,7 +255,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-018": {
       "cardNo": "RP-018",
@@ -253,7 +270,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-019": {
       "cardNo": "RP-019",
@@ -267,7 +285,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-020": {
       "cardNo": "RP-020",
@@ -281,7 +300,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-021": {
       "cardNo": "RP-021",
@@ -295,7 +315,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-022": {
       "cardNo": "RP-022",
@@ -309,7 +330,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-023": {
       "cardNo": "RP-023",
@@ -323,7 +345,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-024": {
       "cardNo": "RP-024",
@@ -337,7 +360,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-025": {
       "cardNo": "RP-025",
@@ -351,7 +375,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-026": {
       "cardNo": "RP-026",
@@ -365,7 +390,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-027": {
       "cardNo": "RP-027",
@@ -379,7 +405,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-028": {
       "cardNo": "RP-028",
@@ -393,7 +420,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-029": {
       "cardNo": "RP-029",
@@ -407,7 +435,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-030": {
       "cardNo": "RP-030",
@@ -421,7 +450,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-031": {
       "cardNo": "RP-031",
@@ -435,7 +465,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-032": {
       "cardNo": "RP-032",
@@ -449,7 +480,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-033": {
       "cardNo": "RP-033",
@@ -463,7 +495,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-034": {
       "cardNo": "RP-034",
@@ -477,7 +510,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-035": {
       "cardNo": "RP-035",
@@ -491,7 +525,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-036": {
       "cardNo": "RP-036",
@@ -505,7 +540,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-037": {
       "cardNo": "RP-037",
@@ -519,7 +555,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-038": {
       "cardNo": "RP-038",
@@ -533,7 +570,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-039": {
       "cardNo": "RP-039",
@@ -547,7 +585,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-040": {
       "cardNo": "RP-040",
@@ -561,7 +600,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-041": {
       "cardNo": "RP-041",
@@ -575,7 +615,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-042": {
       "cardNo": "RP-042",
@@ -589,7 +630,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-043": {
       "cardNo": "RP-043",
@@ -603,7 +645,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-044": {
       "cardNo": "RP-044",
@@ -617,7 +660,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-045": {
       "cardNo": "RP-045",
@@ -631,7 +675,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-046": {
       "cardNo": "RP-046",
@@ -645,7 +690,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-047": {
       "cardNo": "RP-047",
@@ -659,7 +705,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-048": {
       "cardNo": "RP-048",
@@ -673,7 +720,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-049": {
       "cardNo": "RP-049",
@@ -687,7 +735,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-050": {
       "cardNo": "RP-050",
@@ -701,7 +750,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-051": {
       "cardNo": "RP-051",
@@ -715,7 +765,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-052": {
       "cardNo": "RP-052",
@@ -729,7 +780,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-053": {
       "cardNo": "RP-053",
@@ -743,7 +795,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-054": {
       "cardNo": "RP-054",
@@ -757,7 +810,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-055": {
       "cardNo": "RP-055",
@@ -771,7 +825,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-056": {
       "cardNo": "RP-056",
@@ -785,7 +840,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-057": {
       "cardNo": "RP-057",
@@ -799,7 +855,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-058": {
       "cardNo": "RP-058",
@@ -813,7 +870,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-059": {
       "cardNo": "RP-059",
@@ -827,7 +885,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-060": {
       "cardNo": "RP-060",
@@ -841,7 +900,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-061": {
       "cardNo": "RP-061",
@@ -855,7 +915,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-062": {
       "cardNo": "RP-062",
@@ -869,7 +930,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-063": {
       "cardNo": "RP-063",
@@ -883,7 +945,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-064": {
       "cardNo": "RP-064",
@@ -897,7 +960,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-065": {
       "cardNo": "RP-065",
@@ -911,7 +975,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-067": {
       "cardNo": "RP-067",
@@ -925,7 +990,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-068": {
       "cardNo": "RP-068",
@@ -939,7 +1005,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-069": {
       "cardNo": "RP-069",
@@ -953,7 +1020,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-070": {
       "cardNo": "RP-070",
@@ -967,7 +1035,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-071": {
       "cardNo": "RP-071",
@@ -981,7 +1050,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-072": {
       "cardNo": "RP-072",
@@ -995,7 +1065,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-073": {
       "cardNo": "RP-073",
@@ -1009,7 +1080,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-074": {
       "cardNo": "RP-074",
@@ -1023,7 +1095,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-075": {
       "cardNo": "RP-075",
@@ -1037,7 +1110,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-076": {
       "cardNo": "RP-076",
@@ -1051,7 +1125,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-077": {
       "cardNo": "RP-077",
@@ -1065,7 +1140,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "RP-078": {
       "cardNo": "RP-078",
@@ -1079,7 +1155,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     }
   }
 }

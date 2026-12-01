@@ -15,7 +15,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXB-002": {
       "cardNo": "EXB-002",
@@ -29,7 +30,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXB-003": {
       "cardNo": "EXB-003",
@@ -43,7 +45,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     }
   }
 }

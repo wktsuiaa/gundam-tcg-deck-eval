@@ -41,8 +41,8 @@ export const SYNERGY_EDGE_LABELS: Record<SynergyNodeKey, string> = {
   RESTED_ENEMY_TARGET: 'Rest Setup',
   PLAYER_LV_UP: 'Lv. Ramp',
   RESOURCE_RAMP: 'EX Ramp',
-  RESOURCE_ACTIVATE: 'Resource Refresh',
   AP_REDUCTION: 'AP Shrink Setup',
+  SELF_DAMAGE: 'Self-Damage',
 };
 
 export function matchesSelectorTraitOrName(

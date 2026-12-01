@@ -89,6 +89,10 @@
           "reason": "Requires (Marine)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "ST11-002": {
@@ -146,6 +150,9 @@
           "reason": "Requires (Marine) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "ST11-003": {
@@ -200,6 +207,9 @@
           "reason": "Requires (Marine)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "ST11-004": {
@@ -238,7 +248,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST11-005": {
       "cardNo": "ST11-005",
@@ -257,7 +270,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST11-006": {
       "cardNo": "ST11-006",
@@ -345,6 +361,10 @@
           "reason": "Requires (Marine)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy",
+        "Draw / Recursion"
       ]
     },
     "ST11-007": {
@@ -359,7 +379,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST11-008": {
       "cardNo": "ST11-008",
@@ -373,7 +394,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST11-009": {
       "cardNo": "ST11-009",
@@ -429,6 +451,9 @@
           "reason": "Requires (Marine)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "ST11-010": {
@@ -448,7 +473,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST11-011": {
       "cardNo": "ST11-011",
@@ -510,6 +538,9 @@
           "reason": "Requires (Marine) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "ST11-012": {
@@ -576,6 +607,10 @@
           "reason": "Requires (Marine) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "ST11-013": {
@@ -645,7 +680,11 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt",
+        "Draw / Recursion"
+      ]
     },
     "ST11-014": {
       "cardNo": "ST11-014",
@@ -707,6 +746,9 @@
           "reason": "Requires (Marine) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "ST11-015": {
@@ -743,7 +785,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": [
           "DEPLOY_FROM_TRASH"
         ]
@@ -757,6 +801,9 @@
           "reason": "Requires (Marine) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "ST11-016": {
@@ -825,7 +872,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     }
   }
 }

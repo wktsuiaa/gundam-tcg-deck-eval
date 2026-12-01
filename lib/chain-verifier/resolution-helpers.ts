@@ -87,6 +87,7 @@ export function buildTokenCardPrint(
               enables: [],
             },
             prerequisites: [],
+            effectStyles: [],
           },
         }
       : {}),

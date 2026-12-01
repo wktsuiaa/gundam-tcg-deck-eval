@@ -13,17 +13,17 @@ Every deck is evaluated across six normalized `0–100` axes derived from indivi
 
 ## 2. Effect Style Detection (`detectEffectStyles` & lowered AST)
 
-Card effect text is lowered offline (see [architecture](architecture.md#effect-lowering-pipeline)) into typed abilities. `detectEffectStyles` and `scoreSingleCardSignals` read only the lowered steps, keywords, and timings. They never regex the prose; text the lowering could not understand appears as a `DIAGNOSTIC` ability and contributes nothing.
+Card effect text is lowered offline (see [architecture](architecture.md#effect-lowering-pipeline)) into typed abilities and pre-classified into `compiledEffect.effectStyles` via `extractEffectStyles`. `detectEffectStyles` reads the pre-compiled `effectStyles` directly (falling back to `extractEffectStyles` for custom in-memory cards), and `scoreSingleCardSignals` reads only the lowered steps, keywords, and timings. They never regex the prose; text the lowering could not understand appears as a `DIAGNOSTIC` ability and contributes nothing.
 
 Each lowered step maps to at most one Effect Style (`effectStyleOfStep`):
 
 | Effect Style | Lowered source |
 | --- | --- |
 | `Attack / Ping` | `DEAL_DAMAGE`; keywords `<Breach>`, `<First Strike>`, `<High-Maneuver>`, `<Suppression>` |
-| `Board / Deploy` | `DEPLOY_TOKEN`, `DAMAGE_PROOF`, `RECOVER_HP`; keywords `<Blocker>`, `<Repair>` |
-| `Removal / Disrupt` | `DESTROY`, `BOUNCE`, `REST`, `FREEZE`, `MODIFY_AP` with negative delta |
+| `Board / Deploy` | `DEPLOY_TOKEN`, `DAMAGE_PROOF`, `RECOVER_HP`; `RESTRICTION` (`SELF`); `REDIRECT_ATTACK_TARGET` (non-forced); keywords `<Blocker>`, `<Repair>` |
+| `Removal / Disrupt` | `DESTROY`, `BOUNCE`, `REST`, `FREEZE`, `MODIFY_AP` with negative delta, `RESTRICTION` (`ENEMY`), `REDIRECT_ATTACK_TARGET` (`MUST_ATTACK_TARGET`) |
 | `Draw / Recursion` | `DRAW`, `LOOK_TOP`, `REVEAL_TOP`, `ADD_FROM_TRASH_TO_HAND`, `DEPLOY_FROM_TRASH` |
-| `Resource / Ramp` | `ADD_RESOURCE`, `COST_REDUCTION` |
+| `Resource / Ramp` | `ADD_RESOURCE`, `COST_REDUCTION`, `SET_ACTIVE` targeting `RESOURCE` or `EX_RESOURCE` |
 | `Link / Synergy` | pair or link timings, `PAIR_SELF_FROM_TRASH`, `PAIR_FROM_HAND`, `<Support>` |
 
 - Steps behind a density gate (for example `ST09-006`) get a `0.5×` baseline discount unless an Enabler from `extractSynergyProfile` is present.

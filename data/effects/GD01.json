@@ -66,6 +66,11 @@
           "reason": "Requires (White Base Team) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy",
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "GD01-002": {
@@ -139,7 +144,6 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "RESOURCE_RAMP",
           "RESTED_ENEMY_TARGET"
         ]
       },
@@ -152,6 +156,10 @@
           "reason": "Requires \"Unicorn Mode\" UNIT",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt",
+        "Resource / Ramp"
       ]
     },
     "GD01-003": {
@@ -235,6 +243,10 @@
           "reason": "Link requires [Marida Cruz]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "GD01-004": {
@@ -277,7 +289,12 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "GD01-005": {
       "cardNo": "GD01-005",
@@ -338,6 +355,10 @@
           "reason": "Link requires [Banagher Links]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD01-006": {
@@ -395,6 +416,10 @@
           "reason": "Link requires (Earth Federation) Trait",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy",
+        "Link / Synergy"
       ]
     },
     "GD01-007": {
@@ -444,6 +469,9 @@
           "reason": "Requires (OZ)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "GD01-008": {
@@ -484,7 +512,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-009": {
       "cardNo": "GD01-009",
@@ -533,6 +564,9 @@
           "reason": "Requires (White Base Team) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "GD01-010": {
@@ -570,7 +604,11 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "GD01-011": {
       "cardNo": "GD01-011",
@@ -584,7 +622,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-012": {
       "cardNo": "GD01-012",
@@ -621,7 +660,11 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "GD01-013": {
       "cardNo": "GD01-013",
@@ -635,7 +678,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-014": {
       "cardNo": "GD01-014",
@@ -690,6 +734,10 @@
           "reason": "Link requires (White Base Team) Trait",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "GD01-015": {
@@ -725,7 +773,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-016": {
       "cardNo": "GD01-016",
@@ -779,7 +830,8 @@
           "reason": "Requires (Earth Federation)",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD01-017": {
       "cardNo": "GD01-017",
@@ -798,7 +850,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-018": {
       "cardNo": "GD01-018",
@@ -812,7 +867,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-019": {
       "cardNo": "GD01-019",
@@ -852,7 +908,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-020": {
       "cardNo": "GD01-020",
@@ -892,7 +951,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-021": {
       "cardNo": "GD01-021",
@@ -906,7 +968,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-022": {
       "cardNo": "GD01-022",
@@ -920,7 +983,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-023": {
       "cardNo": "GD01-023",
@@ -959,9 +1023,14 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "TRASH_COUNT_FUEL"
+        ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy"
+      ]
     },
     "GD01-024": {
       "cardNo": "GD01-024",
@@ -1002,7 +1071,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-025": {
       "cardNo": "GD01-025",
@@ -1060,6 +1132,11 @@
           "reason": "Requires (Operation Meteor) Pilot",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Resource / Ramp",
+        "Attack / Ping"
       ]
     },
     "GD01-026": {
@@ -1098,7 +1175,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
+      ]
     },
     "GD01-027": {
       "cardNo": "GD01-027",
@@ -1163,6 +1244,9 @@
           "reason": "Requires 10+ (Zeon) UNIT cards in trash",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "GD01-028": {
@@ -1209,7 +1293,8 @@
           "reason": "Requires (Maganac Corps) UNIT target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD01-029": {
       "cardNo": "GD01-029",
@@ -1250,7 +1335,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Removal / Disrupt"
+      ]
     },
     "GD01-030": {
       "cardNo": "GD01-030",
@@ -1269,7 +1358,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-031": {
       "cardNo": "GD01-031",
@@ -1283,7 +1375,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-032": {
       "cardNo": "GD01-032",
@@ -1331,6 +1424,10 @@
           "reason": "Requires (Zeon) Pilot",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD01-033": {
@@ -1350,7 +1447,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-034": {
       "cardNo": "GD01-034",
@@ -1386,7 +1486,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
+      ]
     },
     "GD01-035": {
       "cardNo": "GD01-035",
@@ -1400,7 +1504,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-036": {
       "cardNo": "GD01-036",
@@ -1414,7 +1519,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-037": {
       "cardNo": "GD01-037",
@@ -1428,7 +1534,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-038": {
       "cardNo": "GD01-038",
@@ -1470,7 +1577,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-039": {
       "cardNo": "GD01-039",
@@ -1501,7 +1611,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD01-040": {
       "cardNo": "GD01-040",
@@ -1515,7 +1628,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-041": {
       "cardNo": "GD01-041",
@@ -1534,7 +1648,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-042": {
       "cardNo": "GD01-042",
@@ -1572,7 +1689,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-043": {
       "cardNo": "GD01-043",
@@ -1617,7 +1735,8 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-044": {
       "cardNo": "GD01-044",
@@ -1667,6 +1786,10 @@
           "reason": "Requires (Cyber-Newtype) Pilot",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "GD01-045": {
@@ -1728,6 +1851,10 @@
           "reason": "Requires (ZAFT) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "GD01-046": {
@@ -1816,6 +1943,9 @@
           "reason": "Requires (Coordinator) Pilot",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "GD01-047": {
@@ -1861,7 +1991,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-048": {
       "cardNo": "GD01-048",
@@ -1945,6 +2078,10 @@
           "reason": "Searches (Zeon) cards",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "GD01-049": {
@@ -1995,6 +2132,9 @@
           "reason": "Requires (ZAFT) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "GD01-050": {
@@ -2046,7 +2186,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-051": {
       "cardNo": "GD01-051",
@@ -2060,7 +2203,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-052": {
       "cardNo": "GD01-052",
@@ -2097,7 +2241,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-053": {
       "cardNo": "GD01-053",
@@ -2140,7 +2287,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-054": {
       "cardNo": "GD01-054",
@@ -2180,7 +2330,10 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-055": {
       "cardNo": "GD01-055",
@@ -2227,7 +2380,10 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy"
+      ]
     },
     "GD01-056": {
       "cardNo": "GD01-056",
@@ -2267,7 +2423,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-057": {
       "cardNo": "GD01-057",
@@ -2281,7 +2440,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-058": {
       "cardNo": "GD01-058",
@@ -2321,7 +2481,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-059": {
       "cardNo": "GD01-059",
@@ -2363,7 +2524,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-060": {
       "cardNo": "GD01-060",
@@ -2377,7 +2539,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-061": {
       "cardNo": "GD01-061",
@@ -2424,7 +2587,10 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy"
+      ]
     },
     "GD01-062": {
       "cardNo": "GD01-062",
@@ -2438,7 +2604,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-063": {
       "cardNo": "GD01-063",
@@ -2483,7 +2650,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-064": {
       "cardNo": "GD01-064",
@@ -2497,7 +2667,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-065": {
       "cardNo": "GD01-065",
@@ -2546,7 +2717,12 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "GD01-066": {
       "cardNo": "GD01-066",
@@ -2593,7 +2769,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Link / Synergy"
+      ]
     },
     "GD01-067": {
       "cardNo": "GD01-067",
@@ -2629,7 +2809,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
+      ]
     },
     "GD01-068": {
       "cardNo": "GD01-068",
@@ -2670,7 +2854,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Removal / Disrupt"
+      ]
     },
     "GD01-069": {
       "cardNo": "GD01-069",
@@ -2722,7 +2910,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-070": {
       "cardNo": "GD01-070",
@@ -2773,7 +2962,8 @@
           "reason": "Requires 4+ COMMAND cards in trash",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD01-071": {
       "cardNo": "GD01-071",
@@ -2831,6 +3021,10 @@
           "reason": "Link requires (Academy) Trait",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD01-072": {
@@ -2850,7 +3044,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-073": {
       "cardNo": "GD01-073",
@@ -2905,6 +3102,10 @@
           "reason": "Link requires (Earth Alliance) Trait",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD01-074": {
@@ -2942,7 +3143,10 @@
           "TRASH_COUNT_FUEL"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD01-075": {
       "cardNo": "GD01-075",
@@ -2978,7 +3182,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-076": {
       "cardNo": "GD01-076",
@@ -3028,7 +3235,8 @@
           "reason": "Requires 4+ COMMAND cards in trash",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD01-077": {
       "cardNo": "GD01-077",
@@ -3042,7 +3250,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-078": {
       "cardNo": "GD01-078",
@@ -3080,7 +3289,10 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-079": {
       "cardNo": "GD01-079",
@@ -3094,7 +3306,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-080": {
       "cardNo": "GD01-080",
@@ -3129,7 +3342,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-081": {
       "cardNo": "GD01-081",
@@ -3183,7 +3399,8 @@
           "reason": "Requires (Triple Ship Alliance)",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD01-082": {
       "cardNo": "GD01-082",
@@ -3225,7 +3442,11 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "GD01-083": {
       "cardNo": "GD01-083",
@@ -3239,7 +3460,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-084": {
       "cardNo": "GD01-084",
@@ -3253,7 +3475,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-085": {
       "cardNo": "GD01-085",
@@ -3267,7 +3490,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-086": {
       "cardNo": "GD01-086",
@@ -3286,7 +3510,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-087": {
       "cardNo": "GD01-087",
@@ -3338,7 +3565,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-088": {
       "cardNo": "GD01-088",
@@ -3408,6 +3638,10 @@
           "reason": "Links with Unit matching [Banagher Links]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "GD01-089": {
@@ -3458,7 +3692,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-090": {
       "cardNo": "GD01-090",
@@ -3531,6 +3766,9 @@
           "reason": "Links with Unit matching [Duo Maxwell]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "GD01-091": {
@@ -3596,7 +3834,10 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-092": {
       "cardNo": "GD01-092",
@@ -3659,6 +3900,9 @@
           "reason": "Requires (Zeon) Unit",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "GD01-093": {
@@ -3738,6 +3982,10 @@
           "reason": "Links with Unit matching [Marida Cruz]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "GD01-094": {
@@ -3796,7 +4044,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD01-095": {
       "cardNo": "GD01-095",
@@ -3878,6 +4129,10 @@
           "reason": "Links with Unit matching [Dearka Elthman]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "GD01-096": {
@@ -3930,7 +4185,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-097": {
       "cardNo": "GD01-097",
@@ -3992,7 +4250,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-098": {
       "cardNo": "GD01-098",
@@ -4048,7 +4307,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-099": {
       "cardNo": "GD01-099",
@@ -4107,7 +4369,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-100": {
       "cardNo": "GD01-100",
@@ -4137,7 +4402,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD01-101": {
       "cardNo": "GD01-101",
@@ -4185,7 +4453,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-102": {
       "cardNo": "GD01-102",
@@ -4221,7 +4492,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-103": {
       "cardNo": "GD01-103",
@@ -4269,7 +4543,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-104": {
       "cardNo": "GD01-104",
@@ -4324,7 +4601,11 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion",
+        "Attack / Ping"
+      ]
     },
     "GD01-105": {
       "cardNo": "GD01-105",
@@ -4376,7 +4657,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-106": {
       "cardNo": "GD01-106",
@@ -4423,7 +4705,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-107": {
       "cardNo": "GD01-107",
@@ -4473,7 +4758,10 @@
           "PLAYER_LV_UP"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Resource / Ramp"
+      ]
     },
     "GD01-108": {
       "cardNo": "GD01-108",
@@ -4509,7 +4797,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-109": {
       "cardNo": "GD01-109",
@@ -4563,6 +4854,9 @@
           "reason": "Searches (Operation Meteor) cards",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "GD01-110": {
@@ -4620,7 +4914,8 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-111": {
       "cardNo": "GD01-111",
@@ -4681,7 +4976,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-112": {
       "cardNo": "GD01-112",
@@ -4743,7 +5041,11 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt",
+        "Attack / Ping"
+      ]
     },
     "GD01-113": {
       "cardNo": "GD01-113",
@@ -4803,7 +5105,8 @@
           "reason": "Requires (ZAFT) UNIT target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD01-114": {
       "cardNo": "GD01-114",
@@ -4852,7 +5155,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-115": {
       "cardNo": "GD01-115",
@@ -4890,7 +5194,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-116": {
       "cardNo": "GD01-116",
@@ -4942,7 +5249,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD01-117": {
       "cardNo": "GD01-117",
@@ -4992,7 +5302,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-118": {
       "cardNo": "GD01-118",
@@ -5029,7 +5342,10 @@
           "TRASH_COUNT_FUEL"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD01-119": {
       "cardNo": "GD01-119",
@@ -5080,7 +5396,10 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-120": {
       "cardNo": "GD01-120",
@@ -5141,7 +5460,10 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-121": {
       "cardNo": "GD01-121",
@@ -5202,7 +5524,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-122": {
       "cardNo": "GD01-122",
@@ -5270,7 +5593,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-123": {
       "cardNo": "GD01-123",
@@ -5325,7 +5651,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-124": {
       "cardNo": "GD01-124",
@@ -5392,7 +5721,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD01-125": {
       "cardNo": "GD01-125",
@@ -5465,7 +5797,8 @@
           "reason": "Requires (Zeon) UNIT target",
           "primaryClause": false
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD01-126": {
       "cardNo": "GD01-126",
@@ -5509,7 +5842,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-127": {
       "cardNo": "GD01-127",
@@ -5591,6 +5925,9 @@
           "reason": "Requires (ZAFT) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "GD01-128": {
@@ -5635,7 +5972,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD01-129": {
       "cardNo": "GD01-129",
@@ -5688,7 +6026,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD01-130": {
       "cardNo": "GD01-130",
@@ -5776,6 +6117,9 @@
           "reason": "Requires (Academy)",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt"
       ]
     }
   }

@@ -82,9 +82,9 @@ export function generateDeckPlaybook(
     DAMAGED_ENEMY_TARGET: { title: 'Ping & Punish', verb: 'marks damaged enemy Units for' },
     RESTED_ENEMY_TARGET: { title: 'Rest & Punish', verb: 'rests enemy Units for' },
     PLAYER_LV_UP: { title: 'Lv. Acceleration', verb: 'adds permanent Resources to unlock' },
-    RESOURCE_RAMP: { title: 'EX Resource Ramp', verb: 'supplies EX Resources / cost relief for' },
-    RESOURCE_ACTIVATE: { title: 'Resource Refresh', verb: 'sets Resources active to enable' },
+    RESOURCE_RAMP: { title: 'EX Resource Ramp', verb: 'supplies EX Resources for' },
     AP_REDUCTION: { title: 'AP Shrink & Punish', verb: 'reduces enemy AP into range for' },
+    SELF_DAMAGE: { title: 'Self-Damage Payoff', verb: 'deals self-damage to trigger' },
   };
   const profiles = mainExpanded.map((x) => ({
     card: x.card,

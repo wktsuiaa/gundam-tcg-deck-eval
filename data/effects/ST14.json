@@ -41,7 +41,11 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Removal / Disrupt"
+      ]
     },
     "ST14-002": {
       "cardNo": "ST14-002",
@@ -60,7 +64,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST14-003": {
       "cardNo": "ST14-003",
@@ -95,7 +102,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST14-004": {
       "cardNo": "ST14-004",
@@ -132,7 +140,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST14-005": {
       "cardNo": "ST14-005",
@@ -192,7 +203,10 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST14-006": {
       "cardNo": "ST14-006",
@@ -261,7 +275,12 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion",
+        "Link / Synergy",
+        "Board / Deploy"
+      ]
     },
     "ST14-007": {
       "cardNo": "ST14-007",
@@ -280,7 +299,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST14-008": {
       "cardNo": "ST14-008",
@@ -294,7 +316,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST14-009": {
       "cardNo": "ST14-009",
@@ -327,7 +350,10 @@
           "RESOURCE_RAMP"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Resource / Ramp"
+      ]
     },
     "ST14-010": {
       "cardNo": "ST14-010",
@@ -341,7 +367,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST14-011": {
       "cardNo": "ST14-011",
@@ -394,12 +421,17 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "RESTED_ENEMY_TARGET"
+        ],
         "enables": [
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST14-012": {
       "cardNo": "ST14-012",
@@ -458,7 +490,10 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy"
+      ]
     },
     "ST14-013": {
       "cardNo": "ST14-013",
@@ -541,7 +576,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST14-014": {
       "cardNo": "ST14-014",
@@ -623,6 +661,9 @@
           "reason": "Requires 4+ COMMAND cards in trash",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt"
       ]
     },
     "ST14-015": {
@@ -688,16 +729,16 @@
         }
       ],
       "synergy": {
-        "requires": [
-          "RESOURCE_ACTIVATE"
-        ],
+        "requires": [],
         "enables": [
           "RESOURCE_RAMP",
-          "PLAYER_LV_UP",
-          "RESOURCE_ACTIVATE"
+          "PLAYER_LV_UP"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Resource / Ramp"
+      ]
     },
     "ST14-016": {
       "cardNo": "ST14-016",
@@ -778,7 +819,10 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     }
   }
 }

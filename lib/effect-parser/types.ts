@@ -1,4 +1,4 @@
-import type { CardColor } from '@/types/gundam';
+import type { CardColor, EffectStyleTag } from '@/types/gundam';
 import { type AbilityAst, type ProhibitionRule } from '../cfg-parser.ts';
 import { type EffectPrerequisite } from './prerequisites.ts';
 import { type CardSynergyProfile } from './synergy.ts';
@@ -60,6 +60,7 @@ export interface TriggerEvent {
   targetKind?: 'UNIT' | 'SHIELD' | 'BASE' | 'ANY_ENEMY_CARD' | 'EX_RESOURCE' | 'COMMAND' | 'CARD';
   targetFilter?: TargetSelector;
   damageType?: 'BATTLE' | 'EFFECT' | 'ANY';
+  damageSource?: 'ENEMY' | 'ANY';
   whileAttacking?: boolean;
   raw?: string;
 }
@@ -339,6 +340,7 @@ export interface CompiledCardEffect {
   abilities: AbilityAst[];
   synergy: CardSynergyProfile;
   prerequisites: EffectPrerequisite[];
+  effectStyles: EffectStyleTag[];
 }
 
 export interface EffectShardFile {

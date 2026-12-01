@@ -725,6 +725,14 @@ describe('Strategy vocabulary & Attack / Ping axis', () => {
     expect(next.targetHexagon.aggro).toBe(60);
     expect('tempo' in next.targetHexagon).toBe(false);
   });
+
+  it('reads pre-compiled effectStyles from compiledEffect and classifies Resource SET_ACTIVE as Resource / Ramp', () => {
+    const { byCardNo: catalogByNo } = resolveCardMap(loadRealCatalog());
+    const st01011 = catalogByNo.get('ST01-011')!;
+    expect(st01011.compiledEffect?.effectStyles).toContain('Resource / Ramp');
+    expect(detectEffectStyles(st01011)).toContain('Resource / Ramp');
+    expect(scoreSingleCardSignals(st01011).hasRamp).toBe(true);
+  });
 });
 
 describe('Official Banned, Restricted, and Banned Pair Rules', () => {

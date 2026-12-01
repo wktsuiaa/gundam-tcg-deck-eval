@@ -40,7 +40,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": [
           "DEPLOY_FROM_TRASH"
         ]
@@ -54,6 +56,9 @@
           "reason": "Requires \"Impulse Gundam\" UNIT",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "ST09-002": {
@@ -100,6 +105,9 @@
           "reason": "Requires (Minerva Squad) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "ST09-003": {
@@ -175,6 +183,10 @@
           "reason": "Requires 5+ Purple cards in trash",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping",
+        "Link / Synergy"
       ]
     },
     "ST09-004": {
@@ -218,7 +230,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Attack / Ping"
+      ]
     },
     "ST09-005": {
       "cardNo": "ST09-005",
@@ -232,7 +248,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST09-006": {
       "cardNo": "ST09-006",
@@ -273,7 +290,10 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST09-007": {
       "cardNo": "ST09-007",
@@ -292,7 +312,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST09-008": {
       "cardNo": "ST09-008",
@@ -342,9 +365,7 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": [
-          "RESOURCE_ACTIVATE"
-        ]
+        "enables": []
       },
       "prerequisites": [
         {
@@ -355,6 +376,9 @@
           "reason": "Requires (Minerva Squad) Unit",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Resource / Ramp"
       ]
     },
     "ST09-009": {
@@ -394,7 +418,10 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST09-010": {
       "cardNo": "ST09-010",
@@ -454,7 +481,10 @@
           "TRASH_COUNT_FUEL"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     }
   }
 }

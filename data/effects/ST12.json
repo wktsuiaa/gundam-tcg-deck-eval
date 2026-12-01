@@ -80,7 +80,11 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
+      ]
     },
     "ST12-002": {
       "cardNo": "ST12-002",
@@ -120,7 +124,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST12-003": {
       "cardNo": "ST12-003",
@@ -175,7 +182,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST12-004": {
       "cardNo": "ST12-004",
@@ -194,7 +204,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST12-005": {
       "cardNo": "ST12-005",
@@ -237,7 +250,10 @@
           "TRASH_COUNT_FUEL"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "ST12-006": {
       "cardNo": "ST12-006",
@@ -316,10 +332,16 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
+      ]
     },
     "ST12-007": {
       "cardNo": "ST12-007",
@@ -377,6 +399,10 @@
           "reason": "Link requires [M'Quve]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "ST12-008": {
@@ -391,7 +417,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST12-009": {
       "cardNo": "ST12-009",
@@ -444,7 +471,10 @@
           "TRASH_COUNT_FUEL"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "ST12-010": {
       "cardNo": "ST12-010",
@@ -458,7 +488,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST12-011": {
       "cardNo": "ST12-011",
@@ -523,7 +554,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST12-012": {
       "cardNo": "ST12-012",
@@ -634,6 +668,10 @@
           "reason": "Links with Unit matching [Ple-Twelve] / [Marida Cruz]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "ST12-013": {
@@ -697,7 +735,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST12-014": {
       "cardNo": "ST12-014",
@@ -775,7 +816,10 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST12-015": {
       "cardNo": "ST12-015",
@@ -839,10 +883,15 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "SELF_DAMAGE",
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt",
+        "Attack / Ping"
+      ]
     },
     "ST12-016": {
       "cardNo": "ST12-016",
@@ -916,7 +965,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     }
   }
 }

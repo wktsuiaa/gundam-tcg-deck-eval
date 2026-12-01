@@ -119,6 +119,7 @@ export function lowerTriggerEventFromTokens(
   let targetKind: TriggerEvent['targetKind'];
   let targetFilter: TargetSelector | undefined;
   let damageType: TriggerEvent['damageType'];
+  let damageSource: TriggerEvent['damageSource'];
 
   if (hasWordSeq(activeToks, ['this', 'unit', 'is', 'attacked'])) {
     kind = 'WHEN_ATTACKED';
@@ -173,6 +174,7 @@ export function lowerTriggerEventFromTokens(
       : hasWordSeq(activeToks, ['effect', 'damage'])
       ? 'EFFECT'
       : 'ANY';
+    damageSource = hasAnyWord(activeToks, ['enemy']) ? 'ENEMY' : undefined;
     actor = hasAnyWord(activeToks, ['friendly', 'your']) ? 'FRIENDLY' : 'SELF';
     targetKind = hasAnyWord(activeToks, ['shield'])
       ? 'SHIELD'
@@ -263,6 +265,7 @@ export function lowerTriggerEventFromTokens(
       ...(targetKind ? { targetKind } : {}),
       ...(targetFilter ? { targetFilter } : {}),
       ...(damageType ? { damageType } : {}),
+      ...(damageSource ? { damageSource } : {}),
       ...(whileAttacking ? { whileAttacking } : {}),
       raw: triggerToks.map((t) => t.image).join(' '),
     },

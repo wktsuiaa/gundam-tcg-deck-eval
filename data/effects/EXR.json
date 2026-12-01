@@ -15,7 +15,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXR-002": {
       "cardNo": "EXR-002",
@@ -29,7 +30,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXR-003": {
       "cardNo": "EXR-003",
@@ -43,7 +45,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXR-004": {
       "cardNo": "EXR-004",
@@ -57,7 +60,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXR-005": {
       "cardNo": "EXR-005",
@@ -71,7 +75,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXR-006": {
       "cardNo": "EXR-006",
@@ -85,7 +90,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXR-007": {
       "cardNo": "EXR-007",
@@ -99,7 +105,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXR-008": {
       "cardNo": "EXR-008",
@@ -113,7 +120,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXR-009": {
       "cardNo": "EXR-009",
@@ -127,7 +135,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXR-010": {
       "cardNo": "EXR-010",
@@ -141,7 +150,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EXR-011": {
       "cardNo": "EXR-011",
@@ -155,7 +165,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     }
   }
 }

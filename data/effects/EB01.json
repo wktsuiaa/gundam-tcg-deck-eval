@@ -56,13 +56,17 @@
       ],
       "synergy": {
         "requires": [
+          "TRASH_COUNT_FUEL",
           "DAMAGED_ENEMY_TARGET"
         ],
         "enables": [
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "EB01-002": {
       "cardNo": "EB01-002",
@@ -164,6 +168,10 @@
           "reason": "Link requires (G Generation) Trait",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt",
+        "Link / Synergy"
       ]
     },
     "EB01-003": {
@@ -210,7 +218,12 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Removal / Disrupt",
+        "Draw / Recursion"
+      ]
     },
     "EB01-004": {
       "cardNo": "EB01-004",
@@ -263,7 +276,11 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Attack / Ping"
+      ]
     },
     "EB01-005": {
       "cardNo": "EB01-005",
@@ -303,7 +320,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "EB01-006": {
       "cardNo": "EB01-006",
@@ -342,7 +362,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-007": {
       "cardNo": "EB01-007",
@@ -356,7 +379,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-008": {
       "cardNo": "EB01-008",
@@ -403,7 +427,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": []
       },
       "prerequisites": [
@@ -414,6 +440,9 @@
           "reason": "Requires (G Generation) target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "EB01-009": {
@@ -447,7 +476,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "EB01-010": {
       "cardNo": "EB01-010",
@@ -496,6 +528,7 @@
       ],
       "synergy": {
         "requires": [
+          "TRASH_COUNT_FUEL",
           "RESTED_ENEMY_TARGET"
         ],
         "enables": [
@@ -510,6 +543,9 @@
           "reason": "Requires (G Generation) target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "EB01-011": {
@@ -529,7 +565,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-012": {
       "cardNo": "EB01-012",
@@ -543,7 +582,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-013": {
       "cardNo": "EB01-013",
@@ -586,7 +626,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-014": {
       "cardNo": "EB01-014",
@@ -627,7 +668,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-015": {
       "cardNo": "EB01-015",
@@ -675,7 +719,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "EB01-016": {
       "cardNo": "EB01-016",
@@ -689,7 +736,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-017": {
       "cardNo": "EB01-017",
@@ -717,7 +765,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-018": {
       "cardNo": "EB01-018",
@@ -752,7 +801,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-019": {
       "cardNo": "EB01-019",
@@ -799,7 +851,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "EB01-020": {
       "cardNo": "EB01-020",
@@ -854,6 +909,10 @@
           "reason": "Link requires (Durability) Trait",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "EB01-021": {
@@ -923,6 +982,11 @@
           "reason": "Requires 2+ (G Generation) UNIT cards in trash",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping",
+        "Link / Synergy",
+        "Resource / Ramp"
       ]
     },
     "EB01-022": {
@@ -990,6 +1054,12 @@
           "reason": "Requires (G Generation) Pilot",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping",
+        "Link / Synergy",
+        "Removal / Disrupt",
+        "Board / Deploy"
       ]
     },
     "EB01-023": {
@@ -1015,7 +1085,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-024": {
       "cardNo": "EB01-024",
@@ -1059,7 +1130,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "EB01-025": {
       "cardNo": "EB01-025",
@@ -1126,7 +1200,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": []
       },
       "prerequisites": [
@@ -1137,6 +1213,10 @@
           "reason": "Requires (G Generation) target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "EB01-026": {
@@ -1151,7 +1231,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-027": {
       "cardNo": "EB01-027",
@@ -1203,7 +1284,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": []
       },
       "prerequisites": [
@@ -1222,6 +1305,9 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "EB01-028": {
@@ -1275,7 +1361,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "EB01-029": {
       "cardNo": "EB01-029",
@@ -1317,7 +1406,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "EB01-030": {
       "cardNo": "EB01-030",
@@ -1369,6 +1461,9 @@
           "reason": "Searches (G Generation) cards",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "EB01-031": {
@@ -1407,7 +1502,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-032": {
       "cardNo": "EB01-032",
@@ -1421,7 +1517,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-033": {
       "cardNo": "EB01-033",
@@ -1461,7 +1558,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-034": {
       "cardNo": "EB01-034",
@@ -1531,6 +1629,10 @@
           "reason": "Searches (G Generation) cards",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "EB01-035": {
@@ -1593,6 +1695,9 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "EB01-036": {
@@ -1633,7 +1738,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-037": {
       "cardNo": "EB01-037",
@@ -1676,7 +1782,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-038": {
       "cardNo": "EB01-038",
@@ -1709,7 +1818,10 @@
           "RESOURCE_RAMP"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Resource / Ramp"
+      ]
     },
     "EB01-039": {
       "cardNo": "EB01-039",
@@ -1750,11 +1862,12 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": [
-          "RESOURCE_RAMP"
-        ]
+        "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Resource / Ramp"
+      ]
     },
     "EB01-040": {
       "cardNo": "EB01-040",
@@ -1798,7 +1911,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "EB01-041": {
       "cardNo": "EB01-041",
@@ -1840,7 +1956,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "EB01-042": {
       "cardNo": "EB01-042",
@@ -1900,7 +2019,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-043": {
       "cardNo": "EB01-043",
@@ -1946,7 +2068,10 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "EB01-044": {
       "cardNo": "EB01-044",
@@ -1989,7 +2114,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Removal / Disrupt"
+      ]
     },
     "EB01-045": {
       "cardNo": "EB01-045",
@@ -2029,7 +2158,12 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "EB01-046": {
       "cardNo": "EB01-046",
@@ -2069,7 +2203,11 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "EB01-047": {
       "cardNo": "EB01-047",
@@ -2120,7 +2258,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": []
       },
       "prerequisites": [
@@ -2131,6 +2271,10 @@
           "reason": "Requires (G Generation) target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "EB01-048": {
@@ -2150,7 +2294,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-049": {
       "cardNo": "EB01-049",
@@ -2204,6 +2351,9 @@
           "reason": "Requires (G Generation)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "EB01-050": {
@@ -2256,7 +2406,10 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "EB01-051": {
       "cardNo": "EB01-051",
@@ -2270,7 +2423,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-052": {
       "cardNo": "EB01-052",
@@ -2310,7 +2464,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "EB01-053": {
       "cardNo": "EB01-053",
@@ -2324,7 +2481,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-054": {
       "cardNo": "EB01-054",
@@ -2343,7 +2501,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-055": {
       "cardNo": "EB01-055",
@@ -2393,7 +2554,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-056": {
       "cardNo": "EB01-056",
@@ -2407,7 +2571,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-057": {
       "cardNo": "EB01-057",
@@ -2458,7 +2623,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "EB01-058": {
       "cardNo": "EB01-058",
@@ -2497,7 +2665,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-059": {
       "cardNo": "EB01-059",
@@ -2550,6 +2721,9 @@
           "reason": "Link requires [Daryl Lorenz]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "EB01-060": {
@@ -2597,7 +2771,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": []
       },
       "prerequisites": [
@@ -2608,6 +2784,10 @@
           "reason": "Requires (G Generation) target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "EB01-061": {
@@ -2677,6 +2857,10 @@
           "reason": "Requires (G Generation)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "EB01-062": {
@@ -2721,7 +2905,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "EB01-063": {
       "cardNo": "EB01-063",
@@ -2778,7 +2965,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "EB01-064": {
       "cardNo": "EB01-064",
@@ -2830,7 +3020,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "EB01-065": {
       "cardNo": "EB01-065",
@@ -2918,6 +3111,10 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "EB01-066": {
@@ -2984,6 +3181,9 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "EB01-067": {
@@ -3030,7 +3230,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
+      ]
     },
     "EB01-068": {
       "cardNo": "EB01-068",
@@ -3107,6 +3311,9 @@
           "reason": "Links with Unit matching [Chall Acustica]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "EB01-069": {
@@ -3160,7 +3367,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-070": {
       "cardNo": "EB01-070",
@@ -3243,6 +3451,9 @@
           "reason": "Links with Unit matching [Daryl Lorenz]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "EB01-071": {
@@ -3318,6 +3529,9 @@
           "reason": "Links with Unit matching [Ittou Tsurugi]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "EB01-072": {
@@ -3369,7 +3583,11 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "EB01-073": {
       "cardNo": "EB01-073",
@@ -3421,7 +3639,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "EB01-074": {
       "cardNo": "EB01-074",
@@ -3504,6 +3725,9 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt"
       ]
     },
     "EB01-075": {
@@ -3543,7 +3767,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "EB01-076": {
       "cardNo": "EB01-076",
@@ -3600,6 +3827,9 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "EB01-077": {
@@ -3660,6 +3890,9 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt"
       ]
     },
     "EB01-078": {
@@ -3693,7 +3926,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-079": {
       "cardNo": "EB01-079",
@@ -3745,6 +3979,9 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "EB01-080": {
@@ -3799,7 +4036,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-081": {
       "cardNo": "EB01-081",
@@ -3851,7 +4089,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-082": {
       "cardNo": "EB01-082",
@@ -3902,7 +4141,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-083": {
       "cardNo": "EB01-083",
@@ -3941,7 +4181,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-084": {
       "cardNo": "EB01-084",
@@ -3998,7 +4239,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "EB01-085": {
       "cardNo": "EB01-085",
@@ -4052,7 +4294,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "EB01-086": {
       "cardNo": "EB01-086",
@@ -4140,6 +4385,9 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "EB01-087": {
@@ -4235,6 +4483,9 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "EB01-088": {
@@ -4311,7 +4562,8 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": false
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "EB01-089": {
       "cardNo": "EB01-089",
@@ -4387,7 +4639,8 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": false
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "EB01-090": {
       "cardNo": "EB01-090",
@@ -4450,7 +4703,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     }
   }
 }

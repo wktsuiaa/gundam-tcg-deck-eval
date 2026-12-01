@@ -81,6 +81,10 @@
           "reason": "Requires (Clan)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "ST06-002": {
@@ -137,6 +141,9 @@
           "reason": "Requires (Clan)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "ST06-003": {
@@ -184,7 +191,10 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy"
+      ]
     },
     "ST06-004": {
       "cardNo": "ST06-004",
@@ -198,7 +208,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST06-005": {
       "cardNo": "ST06-005",
@@ -252,6 +263,9 @@
           "reason": "Requires (Clan) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "ST06-006": {
@@ -266,7 +280,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST06-007": {
       "cardNo": "ST06-007",
@@ -321,7 +336,8 @@
           "reason": "Requires (Clan) UNIT target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "ST06-008": {
       "cardNo": "ST06-008",
@@ -335,7 +351,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST06-009": {
       "cardNo": "ST06-009",
@@ -422,6 +439,10 @@
           "reason": "Searches (Clan) cards",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "ST06-010": {
@@ -511,6 +532,10 @@
           "reason": "Requires (Clan)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "ST06-011": {
@@ -572,7 +597,8 @@
           "reason": "Requires (Clan) UNIT target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "ST06-012": {
       "cardNo": "ST06-012",
@@ -622,6 +648,9 @@
           "reason": "Searches (Clan) cards",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "ST06-013": {
@@ -686,6 +715,9 @@
           "reason": "Requires (Clan) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "ST06-014": {
@@ -775,7 +807,8 @@
           "reason": "Requires (Clan)",
           "primaryClause": false
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "ST06-015": {
       "cardNo": "ST06-015",
@@ -863,6 +896,9 @@
           "reason": "Requires (Clan) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     }
   }

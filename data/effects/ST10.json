@@ -56,7 +56,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST10-002": {
       "cardNo": "ST10-002",
@@ -103,7 +106,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": [
           "RESTED_ENEMY_TARGET"
         ]
@@ -116,6 +121,9 @@
           "reason": "Requires (G Generation) target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt"
       ]
     },
     "ST10-003": {
@@ -130,7 +138,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST10-004": {
       "cardNo": "ST10-004",
@@ -149,7 +158,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST10-005": {
       "cardNo": "ST10-005",
@@ -163,7 +175,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST10-006": {
       "cardNo": "ST10-006",
@@ -214,7 +227,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "ST10-007": {
       "cardNo": "ST10-007",
@@ -270,7 +287,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": []
       },
       "prerequisites": [
@@ -291,6 +310,10 @@
           "reason": "Requires (G Generation) target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "ST10-008": {
@@ -342,7 +365,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": [
           "TRASH_COUNT_FUEL"
         ]
@@ -355,6 +380,9 @@
           "reason": "Requires (G Generation) target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "ST10-009": {
@@ -374,7 +402,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST10-010": {
       "cardNo": "ST10-010",
@@ -393,7 +424,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST10-011": {
       "cardNo": "ST10-011",
@@ -477,6 +511,10 @@
           "reason": "Links with Unit matching [Kamille Bidan]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "ST10-012": {
@@ -530,7 +568,11 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "ST10-013": {
       "cardNo": "ST10-013",
@@ -583,7 +625,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST10-014": {
       "cardNo": "ST10-014",
@@ -646,11 +689,14 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "TRASH_COUNT_FUEL",
-          "RESOURCE_RAMP"
+          "TRASH_COUNT_FUEL"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Resource / Ramp",
+        "Draw / Recursion"
+      ]
     },
     "ST10-015": {
       "cardNo": "ST10-015",
@@ -717,6 +763,9 @@
           "reason": "Requires (G Generation)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt"
       ]
     },
     "ST10-016": {
@@ -780,6 +829,9 @@
           "reason": "Requires (G Generation) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     }
   }

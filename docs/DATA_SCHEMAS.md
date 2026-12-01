@@ -119,6 +119,7 @@ Shards omit volatile timestamps so repeated compiler runs are byte-for-byte idem
 | `abilities` | `AbilityAst[]` | Ordered AST nodes discriminated by `kind`: `EFFECT_CLAUSE`, `REPLACEMENT_EFFECT`, `CONTINUOUS_MODIFIER`, `CUSTOM_HOOK`, or `DIAGNOSTIC`. (`clauses` was removed in `schemaVersion: 2`.) |
 | `synergy` | `CardSynergyProfile` | `{ requires: SynergyNodeKey[], enables: SynergyNodeKey[] }` for Knowledge Map edges. |
 | `prerequisites` | `EffectPrerequisite[]` | Deck-composition requirements (`{ kind: "TRAIT" \| "COLOR" \| "CARD_TYPE" \| "NAME" \| "LINK", trait?, color?, cardType?, nameContains?, anyNames?, anyTraits?, minCopies: 4 \| 8, primaryClause, reason }`). |
+| `effectStyles` | `EffectStyleTag[]` | Pre-compiled **Effect Styles** (`Attack / Ping`, `Board / Deploy`, `Removal / Disrupt`, `Draw / Recursion`, `Resource / Ramp`, `Link / Synergy`). |
 
 ### `AbilityAst` Variants (`schemaVersion: 2`)
 

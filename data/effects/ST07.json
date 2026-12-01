@@ -74,7 +74,6 @@
           "TRASH_COUNT_FUEL"
         ],
         "enables": [
-          "RESOURCE_ACTIVATE",
           "TRASH_COUNT_FUEL"
         ]
       },
@@ -86,6 +85,11 @@
           "reason": "Requires 7+ (CB) cards in trash",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Resource / Ramp",
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "ST07-002": {
@@ -100,7 +104,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST07-003": {
       "cardNo": "ST07-003",
@@ -114,7 +119,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST07-004": {
       "cardNo": "ST07-004",
@@ -167,6 +173,9 @@
           "reason": "Requires (CB)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "ST07-005": {
@@ -256,6 +265,10 @@
           "reason": "Link requires [Lockon Stratos]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy",
+        "Link / Synergy"
       ]
     },
     "ST07-006": {
@@ -270,7 +283,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST07-007": {
       "cardNo": "ST07-007",
@@ -331,7 +345,8 @@
           "reason": "Requires (CB)",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "ST07-008": {
       "cardNo": "ST07-008",
@@ -345,7 +360,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST07-009": {
       "cardNo": "ST07-009",
@@ -439,7 +455,8 @@
           "reason": "Requires (CB) UNIT target",
           "primaryClause": false
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "ST07-010": {
       "cardNo": "ST07-010",
@@ -504,6 +521,9 @@
           "reason": "Requires (CB) Unit",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "ST07-011": {
@@ -573,6 +593,9 @@
           "reason": "Requires (CB) Unit",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "ST07-012": {
@@ -654,6 +677,9 @@
           "reason": "Requires (CB)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "ST07-013": {
@@ -715,6 +741,10 @@
           "reason": "Requires (CB) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion",
+        "Removal / Disrupt"
       ]
     },
     "ST07-014": {
@@ -765,6 +795,9 @@
           "reason": "Searches (CB) cards",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "ST07-015": {
@@ -852,6 +885,9 @@
           "reason": "Requires (CB)",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     }
   }

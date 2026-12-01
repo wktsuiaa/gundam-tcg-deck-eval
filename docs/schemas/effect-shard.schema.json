@@ -130,6 +130,7 @@
         },
         "targetFilter": { "$ref": "#/$defs/TargetSelector" },
         "damageType": { "type": "string", "enum": ["BATTLE", "EFFECT", "ANY"] },
+        "damageSource": { "type": "string", "enum": ["ENEMY", "ANY"] },
         "whileAttacking": { "type": "boolean" },
         "raw": { "type": "string" }
       }
@@ -1096,8 +1097,19 @@
         "RESTED_ENEMY_TARGET",
         "PLAYER_LV_UP",
         "RESOURCE_RAMP",
-        "RESOURCE_ACTIVATE",
-        "AP_REDUCTION"
+        "AP_REDUCTION",
+        "SELF_DAMAGE"
+      ]
+    },
+    "EffectStyleTag": {
+      "type": "string",
+      "enum": [
+        "Attack / Ping",
+        "Board / Deploy",
+        "Removal / Disrupt",
+        "Draw / Recursion",
+        "Resource / Ramp",
+        "Link / Synergy"
       ]
     },
     "CardSynergyProfile": {
@@ -1403,7 +1415,8 @@
         "keywords",
         "abilities",
         "synergy",
-        "prerequisites"
+        "prerequisites",
+        "effectStyles"
       ],
       "additionalProperties": false,
       "properties": {
@@ -1424,6 +1437,10 @@
         "prerequisites": {
           "type": "array",
           "items": { "$ref": "#/$defs/EffectPrerequisite" }
+        },
+        "effectStyles": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/EffectStyleTag" }
         }
       }
     }

@@ -89,6 +89,7 @@ export function deploySandboxTokens(
                 enables: [],
               },
               prerequisites: [],
+              effectStyles: [],
             },
           }
         : {}),

@@ -17,7 +17,7 @@ The one to three emergent tactical identities automatically inferred from the ca
 _Avoid_: Build Deck Strategy
 
 **Effect Style**:
-An optional card-effect mechanic category (Attack / Ping, Board / Deploy, Removal / Disrupt, Draw / Recursion, Resource / Ramp, or Link / Synergy; up to two selected) used to weight recommendations and generated card picks toward specific gameplay effects.
+An optional card-effect mechanic category (Attack / Ping, Board / Deploy, Removal / Disrupt, Draw / Recursion, Resource / Ramp, or Link / Synergy; up to two selected) pre-classified onto each **Compiled Card Effect** and used to weight recommendations and generated card picks toward specific gameplay effects.
 _Avoid_: Keyword filter, mechanic tag
 
 **Generation Constraint**:
@@ -89,7 +89,7 @@ A condition or friendly card requirement inside an **Effect Clause**—such as a
 _Avoid_: Generation Constraint, Trait Focus
 
 **Compiled Card Effect**:
-The pre-compiled, deterministic record for a unique card number containing its **Keyword Abilities**, lowered ability nodes, **Effect Prerequisites**, and synergy profile derived offline solely from structured syntax **Lowering**.
+The pre-compiled, deterministic record for a unique card number containing its **Keyword Abilities**, lowered ability nodes, **Effect Prerequisites**, **Effect Styles**, and synergy profile derived offline solely from structured syntax **Lowering**.
 _Avoid_: Effect cache, parsed effect JSON, runtime IR
 
 **Effect Shard**:

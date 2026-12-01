@@ -55,7 +55,10 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy"
+      ]
     },
     "ST08-002": {
       "cardNo": "ST08-002",
@@ -92,7 +95,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST08-003": {
       "cardNo": "ST08-003",
@@ -106,7 +112,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST08-004": {
       "cardNo": "ST08-004",
@@ -146,7 +153,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST08-005": {
       "cardNo": "ST08-005",
@@ -160,7 +170,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST08-006": {
       "cardNo": "ST08-006",
@@ -227,6 +238,10 @@
           "reason": "Requires (Earth Federation) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "ST08-007": {
@@ -241,7 +256,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST08-008": {
       "cardNo": "ST08-008",
@@ -281,7 +297,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST08-009": {
       "cardNo": "ST08-009",
@@ -306,7 +325,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST08-010": {
       "cardNo": "ST08-010",
@@ -375,6 +395,9 @@
           "reason": "Requires (Mafty) Unit",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "ST08-011": {
@@ -437,7 +460,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST08-012": {
       "cardNo": "ST08-012",
@@ -488,7 +514,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST08-013": {
       "cardNo": "ST08-013",
@@ -559,6 +588,9 @@
           "reason": "Requires (Mafty)",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "ST08-014": {
@@ -615,7 +647,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST08-015": {
       "cardNo": "ST08-015",
@@ -682,7 +715,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     }
   }
 }

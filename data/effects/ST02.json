@@ -44,7 +44,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST02-002": {
       "cardNo": "ST02-002",
@@ -77,7 +80,10 @@
           "RESOURCE_RAMP"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Resource / Ramp"
+      ]
     },
     "ST02-003": {
       "cardNo": "ST02-003",
@@ -131,7 +137,11 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
+      ]
     },
     "ST02-004": {
       "cardNo": "ST02-004",
@@ -145,7 +155,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST02-005": {
       "cardNo": "ST02-005",
@@ -159,7 +170,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST02-006": {
       "cardNo": "ST02-006",
@@ -196,7 +208,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST02-007": {
       "cardNo": "ST02-007",
@@ -210,7 +223,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST02-008": {
       "cardNo": "ST02-008",
@@ -229,7 +243,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST02-009": {
       "cardNo": "ST02-009",
@@ -248,7 +265,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST02-010": {
       "cardNo": "ST02-010",
@@ -321,6 +341,9 @@
           "reason": "Links with Unit matching [Heero Yuy]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "ST02-011": {
@@ -405,6 +428,10 @@
           "reason": "Links with Unit matching [Zechs Merquise]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "ST02-012": {
@@ -455,7 +482,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST02-013": {
       "cardNo": "ST02-013",
@@ -509,7 +539,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST02-014": {
       "cardNo": "ST02-014",
@@ -561,7 +594,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST02-015": {
       "cardNo": "ST02-015",
@@ -610,7 +646,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "ST02-016": {
       "cardNo": "ST02-016",
@@ -691,7 +730,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     }
   }
 }

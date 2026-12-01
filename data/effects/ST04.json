@@ -44,7 +44,12 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "ST04-002": {
       "cardNo": "ST04-002",
@@ -81,7 +86,10 @@
           "TRASH_COUNT_FUEL"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "ST04-003": {
       "cardNo": "ST04-003",
@@ -95,7 +103,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST04-004": {
       "cardNo": "ST04-004",
@@ -114,7 +123,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST04-005": {
       "cardNo": "ST04-005",
@@ -128,7 +140,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST04-006": {
       "cardNo": "ST04-006",
@@ -172,7 +185,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST04-007": {
       "cardNo": "ST04-007",
@@ -191,7 +207,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST04-008": {
       "cardNo": "ST04-008",
@@ -205,7 +224,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST04-009": {
       "cardNo": "ST04-009",
@@ -244,7 +264,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
+      ]
     },
     "ST04-010": {
       "cardNo": "ST04-010",
@@ -296,7 +320,10 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST04-011": {
       "cardNo": "ST04-011",
@@ -378,6 +405,9 @@
           "reason": "Links with Unit matching [Athrun Zala]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "ST04-012": {
@@ -464,6 +494,9 @@
           "reason": "Requires (Earth Alliance)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "ST04-013": {
@@ -511,7 +544,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST04-014": {
       "cardNo": "ST04-014",
@@ -563,7 +599,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST04-015": {
       "cardNo": "ST04-015",
@@ -640,7 +679,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST04-016": {
       "cardNo": "ST04-016",
@@ -710,7 +750,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     }
   }
 }

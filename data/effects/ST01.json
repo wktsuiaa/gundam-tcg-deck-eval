@@ -45,7 +45,11 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Link / Synergy"
+      ]
     },
     "ST01-002": {
       "cardNo": "ST01-002",
@@ -87,6 +91,10 @@
           "reason": "Requires (White Base Team) Pilot",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "ST01-003": {
@@ -101,7 +109,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST01-004": {
       "cardNo": "ST01-004",
@@ -138,7 +147,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST01-005": {
       "cardNo": "ST01-005",
@@ -152,7 +164,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST01-006": {
       "cardNo": "ST01-006",
@@ -191,7 +204,11 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "ST01-007": {
       "cardNo": "ST01-007",
@@ -205,7 +222,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST01-008": {
       "cardNo": "ST01-008",
@@ -224,7 +242,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST01-009": {
       "cardNo": "ST01-009",
@@ -261,7 +282,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST01-010": {
       "cardNo": "ST01-010",
@@ -312,7 +336,11 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "ST01-011": {
       "cardNo": "ST01-011",
@@ -358,11 +386,12 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": [
-          "RESOURCE_ACTIVATE"
-        ]
+        "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Resource / Ramp"
+      ]
     },
     "ST01-012": {
       "cardNo": "ST01-012",
@@ -413,7 +442,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST01-013": {
       "cardNo": "ST01-013",
@@ -459,7 +491,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST01-014": {
       "cardNo": "ST01-014",
@@ -512,7 +547,10 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST01-015": {
       "cardNo": "ST01-015",
@@ -630,7 +668,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST01-016": {
       "cardNo": "ST01-016",
@@ -701,7 +742,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     }
   }
 }

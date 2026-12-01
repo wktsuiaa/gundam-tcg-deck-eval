@@ -68,12 +68,18 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "SELF_DAMAGE"
+        ],
         "enables": [
+          "SELF_DAMAGE",
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST05-002": {
       "cardNo": "ST05-002",
@@ -106,10 +112,13 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "SELF_DAMAGE"
+        ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST05-003": {
       "cardNo": "ST05-003",
@@ -156,10 +165,14 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "SELF_DAMAGE",
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST05-004": {
       "cardNo": "ST05-004",
@@ -173,7 +186,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST05-005": {
       "cardNo": "ST05-005",
@@ -212,7 +226,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST05-006": {
       "cardNo": "ST05-006",
@@ -226,7 +243,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST05-007": {
       "cardNo": "ST05-007",
@@ -270,7 +288,12 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Link / Synergy",
+        "Removal / Disrupt"
+      ]
     },
     "ST05-008": {
       "cardNo": "ST05-008",
@@ -289,7 +312,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "ST05-009": {
       "cardNo": "ST05-009",
@@ -303,7 +329,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "ST05-010": {
       "cardNo": "ST05-010",
@@ -360,10 +387,15 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "SELF_DAMAGE",
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
+      ]
     },
     "ST05-011": {
       "cardNo": "ST05-011",
@@ -464,6 +496,10 @@
           "reason": "Requires (Tekkadan) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "ST05-012": {
@@ -539,6 +575,10 @@
           "reason": "Requires (Gjallarhorn)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "ST05-013": {
@@ -584,10 +624,14 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "SELF_DAMAGE",
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "ST05-014": {
       "cardNo": "ST05-014",
@@ -644,7 +688,11 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Removal / Disrupt"
+      ]
     },
     "ST05-015": {
       "cardNo": "ST05-015",
@@ -715,7 +763,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     }
   }
 }

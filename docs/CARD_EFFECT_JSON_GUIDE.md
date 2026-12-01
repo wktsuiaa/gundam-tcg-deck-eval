@@ -42,7 +42,8 @@ data/effects/ST01.json (Effect Shard, validated by docs/schemas/effect-shard.sch
         ├── keywords:      [{ "name": "Repair", "value": 2 }]
         ├── abilities:     [{ "kind": "CONTINUOUS_MODIFIER", ... }]
         ├── synergy:       { "requires": [], "enables": ["AP_THRESHOLD_5"] }
-        └── prerequisites: []
+        ├── prerequisites: []
+        └── effectStyles:  ["Board / Deploy"]
 ```
 
 To inspect the original human-facing stats (`lv`, `cost`, `ap`, `hp`, `traits`, `link`, `effect`, `faqs`) of any entry in `data/effects/<SET>.json`, look up `cardNo` or `sourcePrintId` in the matching `data/collections/<code>.json` file.
@@ -97,6 +98,20 @@ To inspect the original human-facing stats (`lv`, `cost`, `ap`, `hp`, `traits`, 
 | `abilities` | Yes | `AbilityAst[]` | Ordered list of parsed ability nodes (`EFFECT_CLAUSE`, `CONTINUOUS_MODIFIER`, `REPLACEMENT_EFFECT`, `CUSTOM_HOOK`, or `DIAGNOSTIC`). Vanilla cards have `[]`. |
 | `synergy` | Yes | `CardSynergyProfile` | Graph edges (`requires` and `enables`) connecting this card to deck-building payoff/enabler mechanics. |
 | `prerequisites` | Yes | `EffectPrerequisite[]` | Deck-construction requirements inferred from this card's abilities (empty `[]` if self-contained). |
+| `effectStyles` | Yes | `EffectStyleTag[]` | Pre-classified **Effect Styles** derived from the card's keywords, pair/link timings, and lowered steps (empty `[]` for vanilla cards or pure continuous stat buffs). |
+
+### `EffectStyleTag` (`$defs/EffectStyleTag`)
+
+Closed vocabulary of six **Effect Style** tags pre-compiled into `effectStyles[]`:
+
+| Value | Meaning |
+| :--- | :--- |
+| `"Attack / Ping"` | Direct `DEAL_DAMAGE` steps or evasion/damage keywords (`<Breach>`, `<First Strike>`, `<High-Maneuver>`, `<Suppression>`). |
+| `"Board / Deploy"` | Defensive board presence (`DEPLOY_TOKEN`, `DAMAGE_PROOF`, `RECOVER_HP`, self `RESTRICTION`, non-forced `REDIRECT_ATTACK_TARGET`, `<Blocker>`, `<Repair>`). |
+| `"Removal / Disrupt"` | Enemy disruption or removal (`DESTROY`, `BOUNCE`, `REST`, `FREEZE`, negative `MODIFY_AP`, enemy `RESTRICTION`, `MUST_ATTACK_TARGET`). |
+| `"Draw / Recursion"` | Card flow and trash recovery (`DRAW`, `LOOK_TOP`, `REVEAL_TOP`, `ADD_FROM_TRASH_TO_HAND`, `DEPLOY_FROM_TRASH`). |
+| `"Resource / Ramp"` | Resource acceleration, cost relief, or Resource activation (`ADD_RESOURCE`, `COST_REDUCTION`, `SET_ACTIVE` targeting `RESOURCE` / `EX_RESOURCE`). |
+| `"Link / Synergy"` | Pair/link mechanics (`WHEN_PAIRED`, `WHEN_LINKED`, `DURING_PAIR`, `DURING_LINK`, `PAIR_SELF_FROM_TRASH`, `PAIR_FROM_HAND`, `<Support>`). |
 
 ---
 
@@ -312,6 +327,7 @@ Attached to inline reactive `EFFECT_CLAUSE`s so the engine knows *who* triggered
 | `targetKind` | No | `"UNIT" \| "SHIELD" \| "BASE" \| "ANY_ENEMY_CARD" \| "EX_RESOURCE" \| "COMMAND" \| "CARD"` | Kind of object affected by the trigger event. |
 | `targetFilter` | No | `TargetSelector` | Extra filter on the affected object. |
 | `damageType` | No | `"BATTLE" \| "EFFECT" \| "ANY"` | Distinguishes battle damage from effect damage on damage/destroy triggers. |
+| `damageSource` | No | `"ENEMY" \| "ANY"` | Distinguishes enemy-caused damage (`"ENEMY"`) from friendly/unspecified damage (omitted when self-inflicted or unspecified). |
 | `whileAttacking` | No | `boolean` | `true` when the trigger specifies `"while attacking"`. |
 | `raw` | No | `string` | Raw trigger phrase for human inspection. |
 
@@ -577,7 +593,9 @@ Inside `REPLACEMENT_EFFECT.outcome`, `kind` specifies what replaces the intercep
 
 ---
 
-## 11. Deck-Building Metadata (`synergy` & `prerequisites`)
+## 11. Deck-Building Metadata (`synergy`, `prerequisites` & `effectStyles`)
+
+> For the complete rule trace, polarity guards, and visual diagrams explaining how `synergy` and `effectStyles` are computed from lowered AST nodes, see **[Synergy & Effect Style Assignment Mechanism](SYNERGY_ASSIGNMENT_MECHANISM.md)**.
 
 ### 11.1 `CardSynergyProfile` (`$defs/CardSynergyProfile` & `SynergyNodeKey`)
 
@@ -586,14 +604,16 @@ Inside `REPLACEMENT_EFFECT.outcome`, `kind` specifies what replaces the intercep
 | `SynergyNodeKey` | When in `enables` (Card Produces This) | When in `requires` (Card Wants This) |
 | :--- | :--- | :--- |
 | `"DEPLOY_FROM_TRASH"` | Deploys cards from trash (`DEPLOY_FROM_TRASH`). | Has a bonus/condition for being deployed from trash (`DEPLOYED_FROM_ZONE: "trash"`). |
-| `"TRASH_COUNT_FUEL"` | Fills the trash (`DISCARD`, `MILL`, `LOOK_TOP` with `trashRest`). | Scales or gates on trash card count (`TRASH_COUNT_AT_LEAST`). |
-| `"AP_THRESHOLD_5"` | Boosts friendly AP (`MODIFY_AP`, `<Support>`). | Checks `SELF_AP_AT_LEAST` with `minAp >= 5`. |
-| `"DAMAGED_ENEMY_TARGET"` | Deals effect damage to enemy cards (`DEAL_DAMAGE`). | Targets `state: "DAMAGED"` enemies. |
-| `"RESTED_ENEMY_TARGET"` | Rests enemy cards (`REST` on `owner: "ENEMY"`). | Targets `state: "RESTED"` enemies. |
-| `"PLAYER_LV_UP"` | Places regular (non-EX) Resources (`ADD_RESOURCE` with `!ex`). | Checks `PLAYER_LV_AT_LEAST` (`You are Lv.X or higher`) or Lv.7+ cards. |
-| `"RESOURCE_RAMP"` | Places temporary EX Resources (`ADD_RESOURCE` with `ex: true`). | Checks `RESOURCE_COUNT` (`ex: true`), `EX_RESOURCE_USED_TO_PLAY`, or EX-Resource play bonuses. |
-| `"RESOURCE_ACTIVATE"` | Sets friendly Resources active (`SET_ACTIVE` on `RESOURCE`). | Requires prior Resource-activation state (`TURN_HISTORY: SET_RESOURCE_ACTIVE_BY_EFFECT`). |
-| `"AP_REDUCTION"` | Reduces enemy Unit AP (`MODIFY_AP` on `ENEMY` with negative `delta`). | Targets `apMax` enemy Units (`apMax` filter, including `ALLOW_ATTACK_ACTIVE` `defenderFilter.apMax`). |
+| `"TRASH_COUNT_FUEL"` | Fills your own trash (`DISCARD` with non-enemy target, `cost.discardCount`, `MILL`, `LOOK_TOP` with `trashRest`). | Scales or pays from your own trash (`TRASH_COUNT_AT_LEAST` with `owner !== "ENEMY"`, `cost.exileFromTrashCount`, `scaleBy` / `perTarget` `TRASH_COUNT`, `DEPLOY_FROM_TRASH`, `PAIR_SELF_FROM_TRASH`, `EXILE` with `zone: "TRASH"` and `owner !== "ENEMY"`). |
+| `"AP_THRESHOLD_5"` | Boosts friendly AP (`MODIFY_AP` positive on `SELF`, `<Support>`). | Checks `SELF_AP_AT_LEAST` with `minAp >= 5`. |
+| `"DAMAGED_ENEMY_TARGET"` | Deals effect damage to enemy cards (`DEAL_DAMAGE` on `ENEMY`). | Targets `state: "DAMAGED"` enemies. |
+| `"RESTED_ENEMY_TARGET"` | Rests enemy cards (`REST` on `owner: "ENEMY"`). | Targets `state: "RESTED"` enemies or scales by `RESTED_ENEMY_UNIT_COUNT`. |
+| `"PLAYER_LV_UP"` | Places regular (non-EX) Resources (`ADD_RESOURCE` with `!ex`). | Checks `PLAYER_LV_AT_LEAST` (`You are Lv.X or higher`) or non-EX `RESOURCE_COUNT` (`!ex`, `owner !== "ENEMY"`, `max !== 0`). |
+| `"RESOURCE_RAMP"` | Places temporary EX Resources (`ADD_RESOURCE` with `ex: true`). | Checks `RESOURCE_COUNT` (`ex: true`, `owner !== "ENEMY"`, `max !== 0`), `EX_RESOURCE_USED_TO_PLAY`, or EX-Resource trigger timings (`WHEN_PLACE_EX_RESOURCE`, `WHEN_EXILE_EX_RESOURCE`, `WHEN_PLAY_CARD_WITH_EX_RESOURCE`). |
+| `"AP_REDUCTION"` | Reduces enemy Unit AP (`MODIFY_AP` on non-`SELF` with negative `delta`). | Targets `apMax` / `apMaxRef` enemy Units or reacts to `WHEN_AP_REDUCED`. |
+| `"SELF_DAMAGE"` | Deals effect damage to friendly units (`DEAL_DAMAGE` on `owner: "SELF"`). | Checks `SELF_STATE.damaged` or reacts to non-enemy effect damage (`WHEN_RECEIVE_DAMAGE` with `damageType: "EFFECT"` and `damageSource !== "ENEMY"`). |
+
+*(Negated `NOT` conditions are excluded from `requires`, and enemy-owned counts/discards never emit friendly fuel requirements.)*
 
 ### 11.2 `EffectPrerequisite` (`$defs/EffectPrerequisite`)
 
@@ -651,11 +671,12 @@ Lists deck-building support requirements inferred from `abilities` so the deck b
     }
   ],
   "synergy": { "requires": [], "enables": ["AP_THRESHOLD_5"] },
-  "prerequisites": []
+  "prerequisites": [],
+  "effectStyles": ["Board / Deploy"]
 }
 ```
 
-**How to read it:** Line 1 is an innate keyword (`Repair`, `value: 2`), so it sits in `keywords` (reminder text in parentheses is stripped). Line 2 has no trigger action—it is an always-on stat modifier (`layer: 3`) active only in `BATTLE_AREA` while paired (`requiresPair: true`) and during your turn (`condition.kind: "IS_YOUR_TURN"`), adding `+1` `AP` to `ALL` `SELF` `UNIT`s. Because it boosts friendly AP, `synergy.enables` gains `"AP_THRESHOLD_5"`.
+**How to read it:** Line 1 is an innate keyword (`Repair`, `value: 2`), so it sits in `keywords` (reminder text in parentheses is stripped). Line 2 has no trigger action—it is an always-on stat modifier (`layer: 3`) active only in `BATTLE_AREA` while paired (`requiresPair: true`) and during your turn (`condition.kind: "IS_YOUR_TURN"`), adding `+1` `AP` to `ALL` `SELF` `UNIT`s. Because it boosts friendly AP, `synergy.enables` gains `"AP_THRESHOLD_5"`, while innate `<Repair 2>` places `"Board / Deploy"` in `effectStyles`.
 
 ---
 

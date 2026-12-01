@@ -61,6 +61,10 @@
           "reason": "Link requires [Amuro Ray]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD04-002": {
@@ -163,6 +167,9 @@
           "reason": "Requires (Earth Federation) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt"
       ]
     },
     "GD04-003": {
@@ -211,6 +218,9 @@
           "reason": "Requires (League Militaire)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "GD04-004": {
@@ -251,7 +261,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Draw / Recursion"
+      ]
     },
     "GD04-005": {
       "cardNo": "GD04-005",
@@ -265,7 +279,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-006": {
       "cardNo": "GD04-006",
@@ -316,7 +331,11 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Removal / Disrupt"
+      ]
     },
     "GD04-007": {
       "cardNo": "GD04-007",
@@ -356,7 +375,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
+      ]
     },
     "GD04-008": {
       "cardNo": "GD04-008",
@@ -410,6 +433,10 @@
           "reason": "Link requires [Amuro Ray]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "GD04-009": {
@@ -476,6 +503,9 @@
           "reason": "Requires (White Base Team) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "GD04-010": {
@@ -490,7 +520,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-011": {
       "cardNo": "GD04-011",
@@ -548,6 +579,9 @@
           "reason": "Requires (League Militaire)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "GD04-012": {
@@ -562,7 +596,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-013": {
       "cardNo": "GD04-013",
@@ -610,6 +645,9 @@
           "reason": "Requires (League Militaire) target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "GD04-014": {
@@ -624,7 +662,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-015": {
       "cardNo": "GD04-015",
@@ -661,7 +700,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD04-016": {
       "cardNo": "GD04-016",
@@ -698,7 +740,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD04-017": {
       "cardNo": "GD04-017",
@@ -771,6 +816,10 @@
           "reason": "Requires (Newtype) Pilot",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "GD04-018": {
@@ -799,6 +848,7 @@
             "actor": "FRIENDLY",
             "targetKind": "UNIT",
             "damageType": "ANY",
+            "damageSource": "ENEMY",
             "raw": "when one of your other (Academy) Units receives damage from an enemy ,"
           },
           "condition": {
@@ -819,7 +869,11 @@
           "RESOURCE_RAMP"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Resource / Ramp"
+      ]
     },
     "GD04-019": {
       "cardNo": "GD04-019",
@@ -875,6 +929,10 @@
           "reason": "Searches (CB) cards",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping",
+        "Draw / Recursion"
       ]
     },
     "GD04-020": {
@@ -921,7 +979,10 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD04-021": {
       "cardNo": "GD04-021",
@@ -987,6 +1048,10 @@
           "reason": "Requires \"Gundam Lfrith\" UNIT",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping",
+        "Link / Synergy"
       ]
     },
     "GD04-022": {
@@ -1061,6 +1126,11 @@
           "reason": "Link requires [Challia Bull]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping",
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "GD04-023": {
@@ -1114,7 +1184,8 @@
           "reason": "Requires (Super Soldier) UNIT target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD04-024": {
       "cardNo": "GD04-024",
@@ -1164,6 +1235,9 @@
           "reason": "Searches (Academy) cards",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion"
       ]
     },
     "GD04-025": {
@@ -1224,6 +1298,9 @@
           "reason": "Requires (Dawn of Fold)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Resource / Ramp"
       ]
     },
     "GD04-026": {
@@ -1255,7 +1332,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD04-027": {
       "cardNo": "GD04-027",
@@ -1269,7 +1349,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-028": {
       "cardNo": "GD04-028",
@@ -1309,7 +1390,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD04-029": {
       "cardNo": "GD04-029",
@@ -1367,6 +1451,9 @@
           "reason": "Requires (CB)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "GD04-030": {
@@ -1420,7 +1507,8 @@
           "reason": "Requires (Academy) UNIT target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD04-031": {
       "cardNo": "GD04-031",
@@ -1434,7 +1522,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-032": {
       "cardNo": "GD04-032",
@@ -1448,7 +1537,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-033": {
       "cardNo": "GD04-033",
@@ -1543,6 +1633,10 @@
           "reason": "Link requires [Full Frontal]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping",
+        "Link / Synergy"
       ]
     },
     "GD04-034": {
@@ -1604,6 +1698,10 @@
           "reason": "Link requires [Allelujah Haptism] / [Hallelujah Haptism]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping",
+        "Link / Synergy"
       ]
     },
     "GD04-035": {
@@ -1669,7 +1767,8 @@
           "reason": "Requires (Mafty) UNIT target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD04-036": {
       "cardNo": "GD04-036",
@@ -1739,6 +1838,10 @@
           "reason": "Requires (CB) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt",
+        "Attack / Ping"
       ]
     },
     "GD04-037": {
@@ -1823,6 +1926,9 @@
           "reason": "Requires (Super Soldier)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "GD04-038": {
@@ -1866,7 +1972,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD04-039": {
       "cardNo": "GD04-039",
@@ -1959,6 +2068,9 @@
           "reason": "Requires 8+ (Neo Zeon) cards in trash",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "GD04-040": {
@@ -1973,7 +2085,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-041": {
       "cardNo": "GD04-041",
@@ -2012,7 +2125,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-042": {
       "cardNo": "GD04-042",
@@ -2077,6 +2191,10 @@
           "reason": "Link requires [Deux Murasame]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "GD04-043": {
@@ -2114,7 +2232,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD04-044": {
       "cardNo": "GD04-044",
@@ -2157,7 +2278,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD04-045": {
       "cardNo": "GD04-045",
@@ -2231,6 +2355,9 @@
           "reason": "Requires (CB) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "GD04-046": {
@@ -2282,7 +2409,11 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt",
+        "Attack / Ping"
+      ]
     },
     "GD04-047": {
       "cardNo": "GD04-047",
@@ -2296,7 +2427,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-048": {
       "cardNo": "GD04-048",
@@ -2310,7 +2442,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-049": {
       "cardNo": "GD04-049",
@@ -2367,7 +2500,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": []
       },
       "prerequisites": [
@@ -2378,6 +2513,11 @@
           "reason": "Requires (Vulture) target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping",
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD04-050": {
@@ -2414,7 +2554,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Link / Synergy"
+      ]
     },
     "GD04-051": {
       "cardNo": "GD04-051",
@@ -2470,6 +2614,9 @@
           "reason": "Requires (Vulture) Pilot",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "GD04-052": {
@@ -2508,7 +2655,11 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
+      ]
     },
     "GD04-053": {
       "cardNo": "GD04-053",
@@ -2532,6 +2683,7 @@
             "actor": "SELF",
             "targetKind": "UNIT",
             "damageType": "ANY",
+            "damageSource": "ENEMY",
             "raw": "When this Unit receives damage from an enemy ,"
           },
           "linkRequirement": {
@@ -2575,6 +2727,10 @@
           "reason": "Link requires (Minerva Squad) Trait",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "GD04-054": {
@@ -2621,7 +2777,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD04-055": {
       "cardNo": "GD04-055",
@@ -2635,7 +2794,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-056": {
       "cardNo": "GD04-056",
@@ -2685,10 +2845,15 @@
           "AP_REDUCTION"
         ],
         "enables": [
+          "SELF_DAMAGE",
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Removal / Disrupt"
+      ]
     },
     "GD04-057": {
       "cardNo": "GD04-057",
@@ -2727,12 +2892,17 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": [
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD04-058": {
       "cardNo": "GD04-058",
@@ -2782,6 +2952,10 @@
           "reason": "Requires (Vulture) Pilot",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD04-059": {
@@ -2796,7 +2970,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-060": {
       "cardNo": "GD04-060",
@@ -2832,7 +3007,10 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD04-061": {
       "cardNo": "GD04-061",
@@ -2873,12 +3051,13 @@
         }
       ],
       "synergy": {
-        "requires": [
-          "TRASH_COUNT_FUEL"
-        ],
+        "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD04-062": {
       "cardNo": "GD04-062",
@@ -2892,7 +3071,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-063": {
       "cardNo": "GD04-063",
@@ -2930,7 +3110,10 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD04-064": {
       "cardNo": "GD04-064",
@@ -2944,7 +3127,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-065": {
       "cardNo": "GD04-065",
@@ -3025,7 +3209,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": [
           "AP_REDUCTION"
         ]
@@ -3041,6 +3227,11 @@
           "reason": "Link requires [Riddhe Marcenas]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy",
+        "Removal / Disrupt"
       ]
     },
     "GD04-066": {
@@ -3089,7 +3280,11 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Removal / Disrupt"
+      ]
     },
     "GD04-067": {
       "cardNo": "GD04-067",
@@ -3222,7 +3417,12 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Attack / Ping",
+        "Link / Synergy"
+      ]
     },
     "GD04-068": {
       "cardNo": "GD04-068",
@@ -3250,6 +3450,7 @@
             "actor": "SELF",
             "targetKind": "UNIT",
             "damageType": "EFFECT",
+            "damageSource": "ENEMY",
             "raw": "When this Unit receives effect damage from an enemy ,"
           },
           "steps": [
@@ -3274,7 +3475,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD04-069": {
       "cardNo": "GD04-069",
@@ -3363,6 +3567,10 @@
           "reason": "Requires (Militia) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy",
+        "Link / Synergy"
       ]
     },
     "GD04-070": {
@@ -3409,6 +3617,9 @@
           "reason": "Requires \"Ali al-Saachez\" UNIT",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "GD04-071": {
@@ -3487,7 +3698,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": []
       },
       "prerequisites": [
@@ -3498,7 +3711,8 @@
           "reason": "Requires (UN) target",
           "primaryClause": false
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD04-072": {
       "cardNo": "GD04-072",
@@ -3552,6 +3766,10 @@
           "reason": "Link requires [Riddhe Marcenas]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD04-073": {
@@ -3593,7 +3811,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-074": {
       "cardNo": "GD04-074",
@@ -3640,7 +3859,10 @@
           "TRASH_COUNT_FUEL"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD04-075": {
       "cardNo": "GD04-075",
@@ -3682,10 +3904,10 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": [
-          "RESOURCE_RAMP"
-        ]
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
+        "enables": []
       },
       "prerequisites": [
         {
@@ -3711,6 +3933,9 @@
           "reason": "Requires (UN) COMMAND target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Resource / Ramp"
       ]
     },
     "GD04-076": {
@@ -3725,7 +3950,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-077": {
       "cardNo": "GD04-077",
@@ -3744,7 +3970,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD04-078": {
       "cardNo": "GD04-078",
@@ -3758,7 +3987,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-079": {
       "cardNo": "GD04-079",
@@ -3772,7 +4002,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-080": {
       "cardNo": "GD04-080",
@@ -3833,6 +4064,9 @@
           "reason": "Requires (UN)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "GD04-081": {
@@ -3899,6 +4133,10 @@
           "reason": "Requires (League Militaire) Unit",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "GD04-082": {
@@ -3975,6 +4213,10 @@
           "reason": "Links with Unit matching [Rosamia Badam]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "GD04-083": {
@@ -4034,7 +4276,8 @@
           "reason": "Requires (League Militaire) target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD04-084": {
       "cardNo": "GD04-084",
@@ -4096,7 +4339,8 @@
           "reason": "Requires (White Base Team) UNIT target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD04-085": {
       "cardNo": "GD04-085",
@@ -4189,6 +4433,10 @@
           "reason": "Links with Unit matching [Suletta Mercury]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Resource / Ramp"
       ]
     },
     "GD04-086": {
@@ -4249,9 +4497,7 @@
         }
       ],
       "synergy": {
-        "requires": [
-          "RESOURCE_RAMP"
-        ],
+        "requires": [],
         "enables": [
           "RESOURCE_RAMP"
         ]
@@ -4270,6 +4516,10 @@
           "reason": "Links with Unit matching [Garma Zabi]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Resource / Ramp"
       ]
     },
     "GD04-087": {
@@ -4350,6 +4600,9 @@
           "reason": "Links with Unit matching [Elan Ceres (Enhanced Person Number 5)]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "GD04-088": {
@@ -4405,7 +4658,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD04-089": {
       "cardNo": "GD04-089",
@@ -4466,7 +4722,10 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Link / Synergy"
+      ]
     },
     "GD04-090": {
       "cardNo": "GD04-090",
@@ -4569,6 +4828,10 @@
           "reason": "Searches (CB) cards",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "GD04-091": {
@@ -4620,7 +4883,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD04-092": {
       "cardNo": "GD04-092",
@@ -4700,6 +4966,10 @@
           "reason": "Links with Unit matching [Michael Trinity]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "GD04-093": {
@@ -4787,6 +5057,10 @@
           "reason": "Requires (ZAFT) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "GD04-094": {
@@ -4864,6 +5138,10 @@
           "reason": "Links with Unit matching [Pala Sys]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Draw / Recursion"
       ]
     },
     "GD04-095": {
@@ -4947,6 +5225,9 @@
           "reason": "Links with Unit matching [Lunamaria Hawke]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy"
       ]
     },
     "GD04-096": {
@@ -5033,6 +5314,10 @@
           "reason": "Links with Unit matching [Ennil El]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD04-097": {
@@ -5108,6 +5393,10 @@
           "reason": "Links with Unit matching [Loran Cehack]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD04-098": {
@@ -5146,6 +5435,7 @@
             "actor": "SELF",
             "targetKind": "UNIT",
             "damageType": "EFFECT",
+            "damageSource": "ENEMY",
             "raw": "When this Unit receives effect damage from an enemy ,"
           },
           "linkRequirement": {
@@ -5196,6 +5486,10 @@
           "reason": "Links with Unit matching [Riddhe Marcenas]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "GD04-099": {
@@ -5271,6 +5565,10 @@
           "reason": "Links with Unit matching [Ali al-Saachez]",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Link / Synergy",
+        "Removal / Disrupt"
       ]
     },
     "GD04-100": {
@@ -5331,7 +5629,8 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-101": {
       "cardNo": "GD04-101",
@@ -5386,7 +5685,11 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy",
+        "Draw / Recursion"
+      ]
     },
     "GD04-102": {
       "cardNo": "GD04-102",
@@ -5441,7 +5744,11 @@
         ],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion",
+        "Removal / Disrupt"
+      ]
     },
     "GD04-103": {
       "cardNo": "GD04-103",
@@ -5480,7 +5787,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD04-104": {
       "cardNo": "GD04-104",
@@ -5530,7 +5840,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD04-105": {
       "cardNo": "GD04-105",
@@ -5570,7 +5883,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD04-106": {
       "cardNo": "GD04-106",
@@ -5663,7 +5979,8 @@
           "reason": "Requires (Academy) UNIT target",
           "primaryClause": false
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD04-107": {
       "cardNo": "GD04-107",
@@ -5702,7 +6019,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-108": {
       "cardNo": "GD04-108",
@@ -5783,6 +6101,9 @@
           "reason": "Requires (Academy) UNIT target",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "GD04-109": {
@@ -5822,7 +6143,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD04-110": {
       "cardNo": "GD04-110",
@@ -5854,7 +6178,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Board / Deploy"
+      ]
     },
     "GD04-111": {
       "cardNo": "GD04-111",
@@ -5915,7 +6242,8 @@
           "reason": "Requires (CB) UNIT target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD04-112": {
       "cardNo": "GD04-112",
@@ -5962,7 +6290,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD04-113": {
       "cardNo": "GD04-113",
@@ -6022,7 +6353,11 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt",
+        "Board / Deploy"
+      ]
     },
     "GD04-114": {
       "cardNo": "GD04-114",
@@ -6087,6 +6422,7 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "SELF_DAMAGE",
           "DAMAGED_ENEMY_TARGET"
         ]
       },
@@ -6099,6 +6435,10 @@
           "reason": "Requires \"Trans-Am\" UNIT",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Draw / Recursion",
+        "Attack / Ping"
       ]
     },
     "GD04-115": {
@@ -6186,7 +6526,11 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Removal / Disrupt"
+      ]
     },
     "GD04-116": {
       "cardNo": "GD04-116",
@@ -6261,6 +6605,9 @@
           "reason": "Scales damage/effect with (Minerva Squad) density",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Attack / Ping"
       ]
     },
     "GD04-117": {
@@ -6312,7 +6659,8 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": []
     },
     "GD04-118": {
       "cardNo": "GD04-118",
@@ -6377,6 +6725,9 @@
           "reason": "Requires (UN)",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt"
       ]
     },
     "GD04-119": {
@@ -6441,6 +6792,9 @@
           "reason": "Requires (Newtype) UNIT target",
           "primaryClause": true
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "GD04-120": {
@@ -6509,7 +6863,8 @@
           "reason": "Requires (Militia) UNIT target",
           "primaryClause": true
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD04-121": {
       "cardNo": "GD04-121",
@@ -6597,6 +6952,9 @@
           "reason": "Requires (League Militaire)",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "GD04-122": {
@@ -6671,7 +7029,10 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "GD04-123": {
       "cardNo": "GD04-123",
@@ -6757,6 +7118,9 @@
           "reason": "Requires (Zeon)",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Board / Deploy"
       ]
     },
     "GD04-124": {
@@ -6841,7 +7205,8 @@
           "reason": "Requires (Academy) UNIT target",
           "primaryClause": false
         }
-      ]
+      ],
+      "effectStyles": []
     },
     "GD04-125": {
       "cardNo": "GD04-125",
@@ -6917,7 +7282,10 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD04-126": {
       "cardNo": "GD04-126",
@@ -6969,6 +7337,7 @@
             "actor": "SELF",
             "targetKind": "BASE",
             "damageType": "BATTLE",
+            "damageSource": "ENEMY",
             "raw": "When this Base receives battle damage from an enemy Unit with 3 or less AP ,"
           },
           "steps": [
@@ -6988,7 +7357,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping"
+      ]
     },
     "GD04-127": {
       "cardNo": "GD04-127",
@@ -7065,6 +7437,9 @@
           "reason": "Requires 7+ (Vulture) cards in trash",
           "primaryClause": false
         }
+      ],
+      "effectStyles": [
+        "Removal / Disrupt"
       ]
     },
     "GD04-128": {
@@ -7126,7 +7501,10 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Draw / Recursion"
+      ]
     },
     "GD04-129": {
       "cardNo": "GD04-129",
@@ -7205,9 +7583,15 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_DAMAGE"
+        ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Attack / Ping",
+        "Board / Deploy"
+      ]
     },
     "GD04-130": {
       "cardNo": "GD04-130",
@@ -7278,12 +7662,17 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": [
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     }
   }
 }

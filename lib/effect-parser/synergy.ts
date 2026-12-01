@@ -1,6 +1,6 @@
 import type { GundamCardPrint } from '@/types/gundam';
 import { type CfgParseResult, getAbilitySteps, parseCardAbilities } from '../cfg-parser.ts';
-import { type EffectCondition, type EffectStep, type EffectTiming, type TargetSelector } from './types.ts';
+import { type EffectCondition, type EffectStep, type EffectTiming, type ScaleMetric, type TargetSelector } from './types.ts';
 
 export type SynergyNodeKey =
   | 'DEPLOY_FROM_TRASH'
@@ -10,21 +10,26 @@ export type SynergyNodeKey =
   | 'RESTED_ENEMY_TARGET'
   | 'PLAYER_LV_UP'
   | 'RESOURCE_RAMP'
-  | 'RESOURCE_ACTIVATE'
-  | 'AP_REDUCTION';
+  | 'AP_REDUCTION'
+  | 'SELF_DAMAGE';
 
 export interface CardSynergyProfile {
   requires: SynergyNodeKey[];
   enables: SynergyNodeKey[];
 }
 
-export function collectNestedConditions(cond: EffectCondition | undefined, out: EffectCondition[]) {
+export function collectNestedConditions(
+  cond: EffectCondition | undefined,
+  out: EffectCondition[],
+  includeNegated = true
+) {
   if (!cond) return;
+  if (!includeNegated && cond.kind === 'NOT') return;
   out.push(cond);
   if (cond.kind === 'ALL_OF' || cond.kind === 'ANY_OF') {
-    for (const c of cond.conditions) collectNestedConditions(c, out);
+    for (const c of cond.conditions) collectNestedConditions(c, out, includeNegated);
   } else if (cond.kind === 'NOT') {
-    collectNestedConditions(cond.condition, out);
+    collectNestedConditions(cond.condition, out, includeNegated);
   }
 }
 
@@ -71,6 +76,16 @@ function applyTimingSynergy(
   }
 }
 
+function applyScaleMetricSynergy(scale: ScaleMetric | undefined, requires: Set<SynergyNodeKey>) {
+  if (!scale) return;
+  if (scale.metric === 'TRASH_COUNT' && scale.owner !== 'ENEMY') {
+    requires.add('TRASH_COUNT_FUEL');
+  }
+  if (scale.metric === 'RESTED_ENEMY_UNIT_COUNT') {
+    requires.add('RESTED_ENEMY_TARGET');
+  }
+}
+
 /** Derives high-signal Enabler <-> Payoff Knowledge Map edges strictly from structured AbilityAst nodes. */
 export function extractSynergyProfile(
   card: Pick<GundamCardPrint, 'cardNo' | 'type' | 'ap' | 'effect'> &
@@ -83,17 +98,47 @@ export function extractSynergyProfile(
   for (const ab of parsed.abilities) {
     const conds: EffectCondition[] = [];
     if ('condition' in ab && ab.condition) {
-      collectNestedConditions(ab.condition, conds);
+      collectNestedConditions(ab.condition, conds, false);
     }
     if (ab.kind === 'EFFECT_CLAUSE') {
       applyTimingSynergy(ab.timings, ab.triggerEvent?.kind, requires);
+      if (
+        ab.triggerEvent?.kind === 'WHEN_RECEIVE_DAMAGE' &&
+        ab.triggerEvent.damageType === 'EFFECT' &&
+        ab.triggerEvent.damageSource !== 'ENEMY'
+      ) {
+        requires.add('SELF_DAMAGE');
+      }
+      if (ab.cost?.discardCount) enables.add('TRASH_COUNT_FUEL');
+      if (ab.cost?.exileFromTrashCount) requires.add('TRASH_COUNT_FUEL');
+    }
+    if (ab.kind === 'CUSTOM_HOOK') {
+      if (ab.cost?.discardCount) enables.add('TRASH_COUNT_FUEL');
+      if (ab.cost?.exileFromTrashCount) requires.add('TRASH_COUNT_FUEL');
+    }
+    if (ab.kind === 'CONTINUOUS_MODIFIER') {
+      if (ab.modifier.type === 'COST_REDUCTION' && ab.modifier.perTarget) {
+        applyScaleMetricSynergy(ab.modifier.perTarget, requires);
+      }
+      if ('scaleBy' in ab.modifier && ab.modifier.scaleBy) {
+        applyScaleMetricSynergy(ab.modifier.scaleBy, requires);
+      }
     }
     const flatSteps = flattenEffectSteps(getAbilitySteps(ab));
     for (const step of flatSteps) {
-      if (step.action === 'IF_CONDITION') collectNestedConditions(step.condition, conds);
+      if (step.action === 'IF_CONDITION') collectNestedConditions(step.condition, conds, false);
       if (step.action === 'GRANT_CLAUSE') {
-        collectNestedConditions(step.clause.condition, conds);
+        collectNestedConditions(step.clause.condition, conds, false);
         applyTimingSynergy(step.clause.timings, step.clause.triggerEvent?.kind, requires);
+        if (
+          step.clause.triggerEvent?.kind === 'WHEN_RECEIVE_DAMAGE' &&
+          step.clause.triggerEvent.damageType === 'EFFECT' &&
+          step.clause.triggerEvent.damageSource !== 'ENEMY'
+        ) {
+          requires.add('SELF_DAMAGE');
+        }
+        if (step.clause.cost?.discardCount) enables.add('TRASH_COUNT_FUEL');
+        if (step.clause.cost?.exileFromTrashCount) requires.add('TRASH_COUNT_FUEL');
       }
     }
 
@@ -101,7 +146,7 @@ export function extractSynergyProfile(
       if (cond.kind === 'DEPLOYED_FROM_ZONE' && cond.zone === 'trash') {
         requires.add('DEPLOY_FROM_TRASH');
       }
-      if (cond.kind === 'TRASH_COUNT_AT_LEAST') {
+      if (cond.kind === 'TRASH_COUNT_AT_LEAST' && cond.owner !== 'ENEMY') {
         requires.add('TRASH_COUNT_FUEL');
       }
       if (cond.kind === 'SELF_AP_AT_LEAST' && cond.minAp >= 5) {
@@ -113,17 +158,32 @@ export function extractSynergyProfile(
       if (cond.kind === 'EX_RESOURCE_USED_TO_PLAY') {
         requires.add('RESOURCE_RAMP');
       }
-      if (cond.kind === 'RESOURCE_COUNT' && cond.owner !== 'ENEMY') {
-        requires.add('RESOURCE_RAMP');
+      if (cond.kind === 'RESOURCE_COUNT' && cond.owner !== 'ENEMY' && cond.max !== 0) {
+        requires.add(cond.ex ? 'RESOURCE_RAMP' : 'PLAYER_LV_UP');
       }
-      if (cond.kind === 'TURN_HISTORY' && cond.event === 'SET_RESOURCE_ACTIVE_BY_EFFECT') {
-        requires.add('RESOURCE_ACTIVATE');
+      if (cond.kind === 'SELF_STATE' && cond.damaged) {
+        requires.add('SELF_DAMAGE');
       }
     }
 
     for (const step of flatSteps) {
-      if (step.action === 'DEPLOY_FROM_TRASH') enables.add('DEPLOY_FROM_TRASH');
-      if (step.action === 'DISCARD' || step.action === 'MILL' || (step.action === 'LOOK_TOP' && step.trashRest)) {
+      if ('scaleBy' in step) applyScaleMetricSynergy(step.scaleBy, requires);
+      if (step.action === 'COST_REDUCTION' && step.perTarget) applyScaleMetricSynergy(step.perTarget, requires);
+      if (step.action === 'DEPLOY_FROM_TRASH') {
+        enables.add('DEPLOY_FROM_TRASH');
+        requires.add('TRASH_COUNT_FUEL');
+      }
+      if (step.action === 'PAIR_SELF_FROM_TRASH') {
+        requires.add('TRASH_COUNT_FUEL');
+      }
+      if (step.action === 'EXILE' && step.target.zone === 'TRASH' && step.target.owner !== 'ENEMY') {
+        requires.add('TRASH_COUNT_FUEL');
+      }
+      if (
+        (step.action === 'DISCARD' && step.targetOwner !== 'ENEMY' && step.target?.owner !== 'ENEMY') ||
+        step.action === 'MILL' ||
+        (step.action === 'LOOK_TOP' && step.trashRest)
+      ) {
         enables.add('TRASH_COUNT_FUEL');
       }
       if (step.action === 'MODIFY_AP' && step.delta > 0 && step.target.owner === 'SELF') {
@@ -135,21 +195,15 @@ export function extractSynergyProfile(
       if (step.action === 'DEAL_DAMAGE' && step.target.owner === 'ENEMY') {
         enables.add('DAMAGED_ENEMY_TARGET');
       }
+      if (step.action === 'DEAL_DAMAGE' && step.target.owner === 'SELF') {
+        enables.add('SELF_DAMAGE');
+      }
       if (step.action === 'REST' && step.target.owner === 'ENEMY') {
         enables.add('RESTED_ENEMY_TARGET');
       }
       if (step.action === 'ADD_RESOURCE') {
         if (step.ex) enables.add('RESOURCE_RAMP');
         else enables.add('PLAYER_LV_UP');
-      }
-      if (step.action === 'COST_REDUCTION') {
-        enables.add('RESOURCE_RAMP');
-      }
-      if (
-        step.action === 'SET_ACTIVE' &&
-        (step.target.cardType === 'RESOURCE' || step.target.cardType === 'EX_RESOURCE')
-      ) {
-        enables.add('RESOURCE_ACTIVATE');
       }
       for (const sel of collectStepSelectors(step)) {
         if (sel.owner === 'ENEMY') {
