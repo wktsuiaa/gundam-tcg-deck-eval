@@ -22,3 +22,5 @@ export {
   validateDeckBanList,
 } from './deck-engine/banlist';
 export type { CardRestrictionKind, CardRestrictionStatus } from './deck-engine/banlist';
+export { buildDeckSynergyGraph } from './deck-engine/synergy-graph';
+

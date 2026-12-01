@@ -14,6 +14,7 @@
   "dependencies": {
     "@google/genai": "^2.4.0",
     "@hookform/resolvers": "^5.2.1",
+    "@xyflow/react": "^13.0.3",
     "autoprefixer": "^10.4.21",
     "chevrotain": "^13.2.0",
     "class-variance-authority": "^0.7.1",

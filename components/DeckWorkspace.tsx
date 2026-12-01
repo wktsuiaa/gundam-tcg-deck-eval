@@ -22,6 +22,7 @@ import {
   ShieldAlert,
   TrendingUp,
   GitBranch,
+  Network,
 } from 'lucide-react';
 import type {
   DeckAnalysis,
@@ -39,6 +40,7 @@ import {
   OFFICIAL_BAN_LIST,
   analyzeDeck,
   buildStarterDeckFromCatalog,
+  buildDeckSynergyGraph,
   computeTurnWinChances,
   createBlankCustomDeck,
   encodeDeckShareParam,
@@ -63,6 +65,7 @@ import { CardArtwork } from '@/components/CardArtwork';
 import { HexagonRadar } from '@/components/HexagonRadar';
 import { RulesModal } from '@/components/RulesModal';
 import { StrategyGeneratorPanel } from '@/components/StrategyGeneratorPanel';
+import { SynergyGraphPanel } from '@/components/SynergyGraphPanel';
 
 interface DeckWorkspaceProps {
   allCards: GundamCardPrint[];
@@ -89,7 +92,7 @@ export function DeckWorkspace({
   onDeleteDeck,
   onInspectCard,
 }: DeckWorkspaceProps) {
-  const [subTab, setSubTab] = useState<'build' | 'analysis' | 'playbook'>('build');
+  const [subTab, setSubTab] = useState<'build' | 'graph' | 'analysis' | 'playbook'>('build');
   const [strategyOpen, setStrategyOpen] = useState(true);
   const [leftPoolTab, setLeftPoolTab] = useState<'search' | 'suggested'>('search');
   const [pickerSearch, setPickerSearch] = useState('');
@@ -137,6 +140,19 @@ export function DeckWorkspace({
     if (!activeDeck) return null;
     return analyzeDeck(activeDeck, byPrintId, byCardNo, banList);
   }, [activeDeck, byPrintId, byCardNo, banList]);
+
+  const synergyFlawCount = useMemo(() => {
+    if (!activeDeck) return 0;
+    const g = buildDeckSynergyGraph(activeDeck, byPrintId, byCardNo);
+    return g.summary.errorCount + g.summary.warningCount;
+  }, [activeDeck, byPrintId, byCardNo]);
+
+  const handleJumpToSearch = (query: string) => {
+    setPickerSearch(query);
+    setPickerType('ALL');
+    setLeftPoolTab('search');
+    setSubTab('build');
+  };
 
   const deckUniqueCards = useMemo(() => {
     if (!activeDeck) return [];
@@ -668,6 +684,12 @@ export function DeckWorkspace({
         <div className="flex flex-wrap items-center gap-1 rounded-lg border border-white/10 bg-[#131822] p-1">
           {[
             { id: 'build', label: 'Build & Cards', icon: Layers },
+            {
+              id: 'graph',
+              label:
+                synergyFlawCount > 0 ? `Synergy Graph · ${synergyFlawCount}` : 'Synergy Graph',
+              icon: Network,
+            },
             { id: 'analysis', label: 'Hexagon & Matchups', icon: Swords },
             { id: 'playbook', label: 'Playbook & Mulligan', icon: BookOpen },
           ].map((tab) => {
@@ -1418,6 +1440,18 @@ export function DeckWorkspace({
             )}
           </div>
         </div>
+      )}
+
+      {/* TAB 1B: CARD RELATIONSHIP & SYNERGY VISUALIZER */}
+      {subTab === 'graph' && (
+        <SynergyGraphPanel
+          deck={activeDeck}
+          byPrintId={byPrintId}
+          byCardNo={byCardNo}
+          onAdjustQty={adjustDeckCard}
+          onInspectCard={onInspectCard}
+          onJumpToSearch={handleJumpToSearch}
+        />
       )}
 
       {/* TAB 2: HEXAGON & MATCHUPS */}

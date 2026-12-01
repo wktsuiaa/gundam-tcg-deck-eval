@@ -16,7 +16,7 @@ export type {
   EffectShardFile,
 } from './effect-parser/types.ts';
 export { getEffectSetPrefix } from './cfg-parser/normalize.ts';
-export { flattenEffectSteps, extractSynergyProfile } from './effect-parser/synergy.ts';
+export { collectNestedConditions, flattenEffectSteps, extractSynergyProfile } from './effect-parser/synergy.ts';
 export type { SynergyNodeKey, CardSynergyProfile } from './effect-parser/synergy.ts';
 export { extractEffectPrerequisites } from './effect-parser/prerequisites.ts';
 export type { EffectPrerequisite } from './effect-parser/prerequisites.ts';

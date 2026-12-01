@@ -388,3 +388,73 @@ export interface SandboxMatchState {
   players: Record<SandboxSide, SandboxPlayerState>;
   log: SandboxActionLogEntry[];
 }
+
+export type SynergyEdgeLayer =
+  | 'LINK_PAIR'
+  | 'TRAIT_SYNERGY'
+  | 'DEFENSE_BASE'
+  | 'REMOVAL_TRIGGER'
+  | 'RESOURCE_ENGINE'
+  | 'PASSIVE_TRAIT';
+
+export type DeckFlawKind =
+  | 'ORPHAN_PILOT'
+  | 'UNPAIRED_LINK_UNIT'
+  | 'UNSUPPORTED_PAYOFF'
+  | 'ISOLATED_TECH';
+
+export type DeckFlawSeverity = 'error' | 'warning' | 'info';
+
+export interface DeckFlaw {
+  id: string;
+  kind: DeckFlawKind;
+  severity: DeckFlawSeverity;
+  cardNo: string;
+  cardName: string;
+  title: string;
+  detail: string;
+  suggestedSearchQuery?: string;
+}
+
+export type GraphSwimlane = 'PILOTS_BASES' | 'EARLY' | 'MID_LINK' | 'TOP_END';
+
+export interface SynergyGraphNode {
+  id: string;
+  card: GundamCardPrint;
+  qty: number;
+  lane: GraphSwimlane;
+  isCommandPilot: boolean;
+  flaws: DeckFlaw[];
+  degree: number;
+  position: { x: number; y: number };
+}
+
+export interface SynergyGraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  layer: SynergyEdgeLayer;
+  label: string;
+  detail: string;
+}
+
+export interface TraitCluster {
+  trait: string;
+  cardNos: string[];
+}
+
+export interface DeckSynergyGraph {
+  nodes: SynergyGraphNode[];
+  edges: SynergyGraphEdge[];
+  passiveTraitEdges: SynergyGraphEdge[];
+  traitClusters: TraitCluster[];
+  flaws: DeckFlaw[];
+  summary: {
+    nodeCount: number;
+    edgeCount: number;
+    errorCount: number;
+    warningCount: number;
+    infoCount: number;
+  };
+}
+

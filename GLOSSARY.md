@@ -123,3 +123,24 @@ _Avoid_: Parse warning, error log
 **Custom Hook**:
 A versioned, named escape-hatch ability registered for a rare one-of card whose rule falls outside the core **Lowering** grammar, keeping bespoke card semantics explicit rather than misparsed or recorded as a **Lowering Diagnostic**.
 _Avoid_: Hardcoded card check, raw fallback
+
+**Synergy Graph**:
+An interactive relationship map of a Main Deck's unique cards showing **Link Requirement** pairings, **Trait Focus** targets, and mechanical **Effect Clause** or **Keyword Ability** interactions alongside structural deck flaws.
+_Avoid_: Combo web, card network
+
+**Orphan Pilot**:
+A `PILOT` card in a Main Deck that satisfies no **Link Requirement** on any `UNIT` in that deck, distinct from a **Command Pilot** which remains playable as a Command.
+_Avoid_: Dead pilot, unlinked command
+
+**Unpaired Link Unit**:
+A `UNIT` in a Main Deck carrying a **Link Requirement** with no matching Pilot or **Command Pilot** in that deck.
+_Avoid_: Orphan unit, unlinked body
+
+**Isolated Tech Card**:
+A Main Deck card with zero active mechanical, **Link Requirement**, or **Effect Prerequisite** edges connecting it to other cards in the deck.
+_Avoid_: Dead slot, synergy-less card
+
+**Unsupported High-Level Payoff**:
+A high-level or high-cost Main Deck card (`Lv. 5+` or `Cost 4+`) whose **Effect Prerequisites** or synergy requirements lack deck support, or that sits in a deck with insufficient early-game enablers (`Cost <= 2` plays or Resource acceleration).
+_Avoid_: Brick card, top-end trap
+
