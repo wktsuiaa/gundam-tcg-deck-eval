@@ -1,12 +1,10 @@
 import type {
   DeckFlaw,
   DeckSynergyGraph,
-  GraphSwimlane,
   GundamCardPrint,
   SavedDeck,
   SynergyEdgeLayer,
   SynergyGraphEdge,
-  SynergyGraphNode,
   TraitCluster,
 } from '@/types/gundam';
 import { doesPilotLinkUnit } from '@/lib/gundam-keywords';
@@ -14,8 +12,8 @@ import {
   SYNERGY_EDGE_LABELS,
   analyzeCardMeta,
   extractLinkSearchHint,
+  layoutSynergyPods,
   matchesSelectorTraitOrName,
-  resolveSwimlane,
 } from './synergy-graph-meta';
 
 export function buildDeckSynergyGraph(
@@ -381,34 +379,12 @@ export function buildDeckSynergyGraph(
     }
   }
 
-  // Swimlane deterministic positions
-  const LANE_X: Record<GraphSwimlane, number> = {
-    PILOTS_BASES: 40,
-    EARLY: 350,
-    MID_LINK: 660,
-    TOP_END: 970,
-  };
-  const laneOffsets: Record<GraphSwimlane, number> = {
-    PILOTS_BASES: 0,
-    EARLY: 0,
-    MID_LINK: 0,
-    TOP_END: 0,
-  };
-
-  const nodes: SynergyGraphNode[] = metas.map((m) => {
-    const lane = resolveSwimlane(m);
-    const idx = laneOffsets[lane]++;
-    return {
-      id: m.card.cardNo,
-      card: m.card,
-      qty: m.qty,
-      lane,
-      isCommandPilot: m.isCmdPilot,
-      flaws: flawsByCard.get(m.card.cardNo) ?? [],
-      degree: degreeMap.get(m.card.cardNo) ?? 0,
-      position: { x: LANE_X[lane], y: 56 + idx * 144 },
-    };
-  });
+  const { nodes, podCount, standaloneCount } = layoutSynergyPods(
+    metas,
+    edges,
+    degreeMap,
+    flawsByCard
+  );
 
   const errorCount = flaws.filter((f) => f.severity === 'error').length;
   const warningCount = flaws.filter((f) => f.severity === 'warning').length;
@@ -423,6 +399,8 @@ export function buildDeckSynergyGraph(
     summary: {
       nodeCount: nodes.length,
       edgeCount: edges.length,
+      podCount,
+      standaloneCount,
       errorCount,
       warningCount,
       infoCount,

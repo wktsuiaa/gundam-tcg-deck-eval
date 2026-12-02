@@ -30,6 +30,7 @@ interface CatalogWorkspaceProps {
   onAddToDeck?: (card: GundamCardPrint) => void;
   activeDeckName?: string;
   initialPackageFilter?: string;
+  initialSearch?: string;
 }
 
 const PAGE_SIZE = 48;
@@ -41,8 +42,9 @@ export function CatalogWorkspace({
   onAddToDeck,
   activeDeckName,
   initialPackageFilter = '',
+  initialSearch = '',
 }: CatalogWorkspaceProps) {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [filters, setFilters] = useState<CatalogFilterState>(() => ({
     ...INITIAL_CATALOG_FILTER_STATE,
     packageIds: initialPackageFilter ? [initialPackageFilter] : [],

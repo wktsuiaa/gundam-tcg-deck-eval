@@ -17,11 +17,12 @@
      - **Step 2 — Strategy & Effects**: Pick 1 **Build Deck Strategy** (*Rush / Aggro*, *Midrange / Value*, *Control / Attrition*, *Ramp / Big Unit*, *Link / Synergy Combo*, *Burn / Ping*) and up to 2 optional **Effect Styles** (*Attack / Ping*, *Board / Deploy*, *Removal / Disrupt*, *Draw / Recursion*, *Resource / Ramp*, *Link / Synergy*).
      - **Step 3 — Constraints**: Configure **Generation Limitations & Constraints** (Allowed Sets, Max Copies `1–4`, Max Cost, Max Lv., Rarity Cap `All`/`No LR`/`C/U/R Only`, and **Strict Trait / Link Lock**) with live **Pool Feasibility** status.
      - **Step 4 — Tune & Generate**: Review the clickable **Blueprint Summary**, tune **Target 6-Axis Hexagon Weights**, verify Pool Feasibility, and click **Generate Legal 50+10 Deck** (which auto-collapses the panel onto the generated decklist).
-  2. **Card Search / Suggested Cards Panel (Left)**:
-     - Switch between full keyword **Card Search** and strategy-ranked **Suggested Cards**.
-     - Each suggested card displays its **Primary Hexagon Axis**, **Coherence Score**, matched **Effect Styles**, and **fit reason**.
-  3. **Visual Decklist (Right)**:
-     - Shows every card grouped by `UNIT`, `PILOT`, `COMMAND`, `BASE`, and `RESOURCE DECK` with card artwork thumbnails, card numbers, Lv/Cost, and `+/-` buttons.
+  2. **Visual Decklist (Full-Width Large Art Grid)**:
+     - Shows every card grouped by `UNIT`, `PILOT`, `COMMAND`, `BASE`, and `RESOURCE DECK` as large portrait card tiles with `×qty` counters, `+/-` controls, and click-to-inspect. Adding individual cards routes to the **Catalog** workspace.
+  3. **Selection Rationale**:
+     - Live-computed breakdown summarizing how the deck's **Strategy Blueprint** shapes the list and explaining why each card was selected (primary Hexagon axis, Link partners, Trait coherence, Effect Styles, and curve role).
+  4. **Synergy Graph (Synergy Pods)**:
+     - Arranges connected cards into left-to-right **Synergy Pods** (Pilots beside matching Link Units, mechanical Enabler → Payoff chains, and Base defense shells) with unconnected cards separated into a bottom Standalone group.
 - **Strict Format & ExBurst Integration**:
   - **Import**: Supports strict `<number> <cardNo>` lines (auto-routing `RESOURCE` cards to the Resource Deck and rejecting comments/`4x`/names) OR pasting a public `https://exburst.dev/gundam/deck/...` URL.
   - **Export**: Produces strict `<number> <cardNo>` text with **Copy Strict List**, **Copy Strict List & Open ExBurst**, and **Copy Shareable URL**.

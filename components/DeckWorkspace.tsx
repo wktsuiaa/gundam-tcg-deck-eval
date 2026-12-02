@@ -17,12 +17,11 @@ import {
   Layers,
   X,
   ExternalLink,
-  Search,
-  Sparkles,
   ShieldAlert,
   TrendingUp,
   GitBranch,
   Network,
+  Compass,
 } from 'lucide-react';
 import type {
   DeckAnalysis,
@@ -39,6 +38,7 @@ import type {
 import {
   OFFICIAL_BAN_LIST,
   analyzeDeck,
+  buildDeckSelectionRationale,
   buildStarterDeckFromCatalog,
   buildDeckSynergyGraph,
   computeTurnWinChances,
@@ -51,7 +51,6 @@ import {
   generateStrategyDeck,
   getCardRestrictionStatus,
   getEffectiveMaxCopies,
-  getRecommendedCardsForStrategy,
   gradeSimulatedHand,
   META_ARCHETYPES,
   normalizeBlueprint,
@@ -78,6 +77,7 @@ interface DeckWorkspaceProps {
   onCreateDeck: (deck: SavedDeck) => void;
   onDeleteDeck: (id: string) => void;
   onInspectCard: (cardNo: string, printId?: string) => void;
+  onSearchCatalog?: (query: string) => void;
 }
 
 export function DeckWorkspace({
@@ -91,13 +91,11 @@ export function DeckWorkspace({
   onCreateDeck,
   onDeleteDeck,
   onInspectCard,
+  onSearchCatalog,
 }: DeckWorkspaceProps) {
   const [subTab, setSubTab] = useState<'build' | 'graph' | 'analysis' | 'playbook'>('build');
   const [strategyOpen, setStrategyOpen] = useState(true);
-  const [leftPoolTab, setLeftPoolTab] = useState<'search' | 'suggested'>('search');
-  const [pickerSearch, setPickerSearch] = useState('');
-  const [pickerType, setPickerType] = useState<string>('ALL');
-  const [pickerColorOnly, setPickerColorOnly] = useState(false);
+  const [rationaleTypeFilter, setRationaleTypeFilter] = useState<'ALL' | 'UNIT' | 'PILOT' | 'COMMAND' | 'BASE'>('ALL');
 
   // Rules modal
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -148,11 +146,13 @@ export function DeckWorkspace({
   }, [activeDeck, byPrintId, byCardNo]);
 
   const handleJumpToSearch = (query: string) => {
-    setPickerSearch(query);
-    setPickerType('ALL');
-    setLeftPoolTab('search');
-    setSubTab('build');
+    onSearchCatalog?.(query);
   };
+
+  const selectionRationale = useMemo(() => {
+    if (!activeDeck) return null;
+    return buildDeckSelectionRationale(activeDeck, byPrintId, byCardNo);
+  }, [activeDeck, byPrintId, byCardNo]);
 
   const deckUniqueCards = useMemo(() => {
     if (!activeDeck) return [];
@@ -207,23 +207,14 @@ export function DeckWorkspace({
     });
   };
 
-  // Unique base cards for picker
-  const uniqueBaseCards = useMemo(() => {
-    const map = new Map<string, GundamCardPrint>();
-    for (const c of allCards) {
-      if (!['UNIT', 'PILOT', 'COMMAND', 'BASE', 'RESOURCE'].includes(c.type)) continue;
-      const prev = map.get(c.cardNo);
-      if (!prev || (prev.isParallel && !c.isParallel)) {
-        map.set(c.cardNo, c);
-      }
-    }
-    return [...map.values()];
-  }, [allCards]);
-
   // Popular traits for Trait Focus dropdown (Series is explicitly NOT included per Q9)
   const topTraits = useMemo(() => {
+    const seen = new Set<string>();
     const counts = new Map<string, number>();
-    for (const c of uniqueBaseCards) {
+    for (const c of allCards) {
+      if (!['UNIT', 'PILOT', 'COMMAND', 'BASE', 'RESOURCE'].includes(c.type)) continue;
+      if (seen.has(c.cardNo)) continue;
+      seen.add(c.cardNo);
       for (const t of c.traits) {
         counts.set(t, (counts.get(t) ?? 0) + 1);
       }
@@ -232,42 +223,12 @@ export function DeckWorkspace({
       .filter(([, cnt]) => cnt >= 4)
       .sort((a, b) => b[1] - a[1])
       .map(([t]) => t);
-  }, [uniqueBaseCards]);
-
-  const pickerCards = useMemo(() => {
-    const q = pickerSearch.trim().toLowerCase();
-    const deckColors = new Set(analysis?.validation.colors ?? []);
-    return uniqueBaseCards
-      .filter((c) => {
-        if (pickerType !== 'ALL' && c.type !== pickerType) return false;
-        if (
-          pickerColorOnly &&
-          deckColors.size > 0 &&
-          c.type !== 'RESOURCE' &&
-          c.color !== 'Colorless' &&
-          !deckColors.has(c.color)
-        ) {
-          return false;
-        }
-        if (q) {
-          const hay =
-            `${c.cardNo} ${c.name} ${c.effect} ${c.traits.join(' ')} ${c.link}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      })
-      .slice(0, 80);
-  }, [uniqueBaseCards, pickerSearch, pickerType, pickerColorOnly, analysis]);
+  }, [allCards]);
 
   const feasibility = useMemo(
     () => evaluateConstraintFeasibility(allCards, blueprint, banList),
     [allCards, blueprint, banList]
   );
-
-  const strategyRecommendations = useMemo(() => {
-    if (!activeDeck) return [];
-    return getRecommendedCardsForStrategy(allCards, blueprint, activeDeck.mainDeck, 24, banList);
-  }, [allCards, blueprint, activeDeck, banList]);
 
   const adjustDeckCard = (card: GundamCardPrint, delta: number) => {
     if (!activeDeck) return;
@@ -329,7 +290,6 @@ export function DeckWorkspace({
           blueprint.colors.length === 0 ? generated.resolvedColors : blueprint.colors,
       },
     });
-    setLeftPoolTab('suggested');
     setStrategyOpen(false);
   };
 
@@ -586,7 +546,6 @@ export function DeckWorkspace({
   }
 
   const mainQtyByNo = new Map(activeDeck.mainDeck.map((e) => [e.cardNo, e.qty]));
-  const resQtyByNo = new Map(activeDeck.resourceDeck.map((e) => [e.cardNo, e.qty]));
 
   return (
     <div className="space-y-5">
@@ -792,313 +751,69 @@ export function DeckWorkspace({
             onGenerate={handleGenerateFromStrategy}
           />
 
-          {/* Two-Column Build Area: Left (Search / Suggested Cards) | Right (Visual Decklist) */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Left Pool Panel */}
-            <div className="lg:col-span-7 space-y-3 rounded-xl border border-white/[0.08] bg-[#131822] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
-                <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#0B0E14] p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setLeftPoolTab('search')}
-                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                      leftPoolTab === 'search'
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <Search className="h-3.5 w-3.5" />
-                    <span>Card Search</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLeftPoolTab('suggested')}
-                    className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                      leftPoolTab === 'suggested'
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Suggested Cards ({strategyRecommendations.length})</span>
-                  </button>
-                </div>
-
-                {leftPoolTab === 'search' && (
-                  <span className="text-[11px] font-mono text-slate-400">
-                    {pickerCards.length} shown
-                  </span>
-                )}
+          {/* Full-Width Large-Image Visual Decklist */}
+          <section className="space-y-5 rounded-xl border border-white/[0.08] bg-[#131822] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+              <div>
+                <h3 className="font-display text-xl font-bold text-white">Visual Decklist</h3>
+                <p className="text-xs text-slate-400">
+                  {analysis.pacing} · {analysis.styles.join(' / ')}
+                </p>
               </div>
-
-              {leftPoolTab === 'search' ? (
-                <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      value={pickerSearch}
-                      onChange={(e) => setPickerSearch(e.target.value)}
-                      placeholder="Search card name, number, trait, link, or effect..."
-                      className="min-w-[180px] flex-1 rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
-                    />
-                    <select
-                      value={pickerType}
-                      onChange={(e) => setPickerType(e.target.value)}
-                      className="rounded-lg border border-white/10 bg-[#0B0E14] px-2.5 py-2 text-xs text-slate-200"
-                    >
-                      <option value="ALL">All Types</option>
-                      <option value="UNIT">UNIT</option>
-                      <option value="PILOT">PILOT</option>
-                      <option value="COMMAND">COMMAND</option>
-                      <option value="BASE">BASE</option>
-                      <option value="RESOURCE">RESOURCE</option>
-                    </select>
-                    <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer whitespace-nowrap">
-                      <input
-                        type="checkbox"
-                        checked={pickerColorOnly}
-                        onChange={(e) => setPickerColorOnly(e.target.checked)}
-                        className="accent-blue-500"
-                      />
-                      <span>Deck Colors Only</span>
-                    </label>
-                  </div>
-
-                  <div className="grid max-h-[68vh] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3 md:grid-cols-4">
-                    {pickerCards.map((card) => {
-                      const inDeck =
-                        card.type === 'RESOURCE'
-                          ? resQtyByNo.get(card.cardNo) ?? 0
-                          : mainQtyByNo.get(card.cardNo) ?? 0;
-                      const ignoreBanList = Boolean(blueprint.constraints.ignoreBanList);
-                      const restriction = getCardRestrictionStatus(card, banList);
-                      const max =
-                        card.type === 'RESOURCE'
-                          ? 10
-                          : getEffectiveMaxCopies(card, 4, banList, ignoreBanList);
-                      const pairConflicts =
-                        card.type === 'RESOURCE' || ignoreBanList || inDeck > 0
-                          ? []
-                          : findBannedPairConflicts(card, new Set(mainQtyByNo.keys()), byCardNo, banList);
-                      const addBlocked = inDeck >= max || pairConflicts.length > 0;
-                      return (
-                        <div
-                          key={card.printId}
-                          className="flex flex-col rounded-lg border border-white/[0.07] bg-[#0B0E14] p-1.5"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => onInspectCard(card.cardNo, card.printId)}
-                            className="relative aspect-[5/7] w-full overflow-hidden rounded"
-                          >
-                            <CardArtwork card={card} className="h-full w-full" />
-                            {restriction.status !== 'LEGAL' && (
-                              <span
-                                className={`absolute left-1 top-1 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
-                                  restriction.status === 'BANNED'
-                                    ? 'bg-red-600 text-white'
-                                    : 'bg-amber-500 text-slate-950'
-                                }`}
-                              >
-                                {restriction.status === 'BANNED'
-                                  ? 'BANNED'
-                                  : restriction.status === 'RESTRICTED'
-                                  ? `MAX ${restriction.maxCopies}`
-                                  : 'PAIR BAN'}
-                              </span>
-                            )}
-                            {inDeck > 0 && (
-                              <span className="absolute right-1 top-1 rounded bg-blue-600 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white">
-                                ×{inDeck}
-                              </span>
-                            )}
-                          </button>
-                          <div className="mt-1.5 truncate text-[11px] font-medium text-slate-100">
-                            {card.name}
-                          </div>
-                          <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
-                            <span>{card.cardNo}</span>
-                            <span>
-                              Lv{card.lv ?? '-'}·C{card.cost ?? '-'}
-                            </span>
-                          </div>
-                          <div className="mt-1.5 flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => adjustDeckCard(card, -1)}
-                              disabled={inDeck === 0}
-                              className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 text-xs text-slate-300 hover:bg-white/10 disabled:opacity-30"
-                            >
-                              -
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => adjustDeckCard(card, 1)}
-                              disabled={addBlocked}
-                              title={
-                                pairConflicts.length > 0
-                                  ? `Banned Pair with ${pairConflicts[0].cardNo} (${pairConflicts[0].name})`
-                                  : restriction.status !== 'LEGAL'
-                                  ? restriction.detail
-                                  : undefined
-                              }
-                              className="flex h-7 flex-[2] items-center justify-center rounded bg-blue-600/85 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-35"
-                            >
-                              {pairConflicts.length > 0
-                                ? 'Pair Ban'
-                                : max === 0
-                                ? 'Banned'
-                                : '+ Add'}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              ) : (
-                <div className="max-h-[72vh] space-y-2.5 overflow-y-auto pr-1">
-                  {strategyRecommendations.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-slate-400">
-                      No eligible cards match your active Strategy &amp; Constraints filters.
-                    </div>
-                  ) : (
-                    strategyRecommendations.map((rec) => {
-                      const inDeck = mainQtyByNo.get(rec.card.cardNo) ?? 0;
-                      const ignoreBanList = Boolean(blueprint.constraints.ignoreBanList);
-                      const restriction = getCardRestrictionStatus(rec.card, banList);
-                      const maxCopy = getEffectiveMaxCopies(
-                        rec.card,
-                        blueprint.constraints.maxCopiesPerCard,
-                        banList,
-                        ignoreBanList
-                      );
-                      const pairConflicts =
-                        ignoreBanList || inDeck > 0
-                          ? []
-                          : findBannedPairConflicts(rec.card, new Set(mainQtyByNo.keys()), byCardNo, banList);
-                      return (
-                        <div
-                          key={rec.card.printId}
-                          className="flex items-center gap-3 rounded-lg border border-white/[0.07] bg-[#0B0E14] p-2.5"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => onInspectCard(rec.card.cardNo, rec.card.printId)}
-                            className="h-20 w-14 shrink-0 overflow-hidden rounded border border-white/10"
-                          >
-                            <CardArtwork card={rec.card} className="h-full w-full" />
-                          </button>
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="truncate text-xs font-semibold text-white">
-                                  {rec.card.name}
-                                </span>
-                                {restriction.status !== 'LEGAL' && (
-                                  <span
-                                    className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold shrink-0 ${
-                                      restriction.status === 'BANNED'
-                                        ? 'bg-red-500/20 text-red-300'
-                                        : 'bg-amber-500/20 text-amber-300'
-                                    }`}
-                                  >
-                                    {restriction.label}
-                                  </span>
-                                )}
-                              </div>
-                              <span className="font-mono text-[11px] text-amber-300 tabular-nums shrink-0">
-                                {rec.fitScore}% fit · Coherence {rec.coherenceScore}
-                              </span>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-400">
-                              <span>{rec.card.cardNo}</span>
-                              <span>·</span>
-                              <span>{rec.card.type}</span>
-                              <span>·</span>
-                              <span>
-                                Lv{rec.card.lv ?? '-'}/C{rec.card.cost ?? '-'}
-                              </span>
-                              <span>·</span>
-                              <span className="font-sans text-blue-300">
-                                Axis: {rec.primaryAxisLabel}
-                              </span>
-                            </div>
-                            <div className="text-[11px] text-slate-300 leading-snug">
-                              {rec.reason}
-                            </div>
-                            {rec.matchedEffectStyles.length > 0 && (
-                              <div className="text-[10px] font-mono text-emerald-300">
-                                Effects: {rec.matchedEffectStyles.join(' · ')}
-                              </div>
-                            )}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => adjustDeckCard(rec.card, 1)}
-                            disabled={inDeck >= maxCopy || pairConflicts.length > 0}
-                            className="shrink-0 rounded-md bg-blue-600/85 px-2.5 py-2 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-35 whitespace-nowrap"
-                          >
-                            {inDeck > 0 ? `+1 (${inDeck})` : '+1'}
-                          </button>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+              {onSearchCatalog && (
+                <button
+                  type="button"
+                  onClick={() => onSearchCatalog('')}
+                  className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B0E14] px-3.5 py-2 text-xs font-medium text-blue-300 hover:bg-white/[0.06] whitespace-nowrap shrink-0"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Cards in Catalog</span>
+                </button>
               )}
             </div>
 
-            {/* Right: Persistent Visual Decklist (Card Picture + Card No + Qty) */}
-            <div className="lg:col-span-5 space-y-4 rounded-xl border border-white/[0.08] bg-[#131822] p-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-lg font-bold text-white">Visual Decklist</h3>
-                <span className="text-xs text-slate-400">
-                  {analysis.pacing} · {analysis.styles[0]}
-                </span>
+            {analysis.validation.errors.length > 0 && (
+              <div className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+                {analysis.validation.errors.map((err, i) => (
+                  <div key={i}>• {err}</div>
+                ))}
               </div>
-
-              {analysis.validation.errors.length > 0 && (
-                <div className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-                  {analysis.validation.errors.map((err, i) => (
-                    <div key={i}>• {err}</div>
-                  ))}
+            )}
+            {blueprint.constraints.ignoreBanList &&
+              analysis.validation.warnings.some((w) => w.startsWith('[Casual Mode]')) && (
+                <div className="space-y-1 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-200">
+                  {analysis.validation.warnings
+                    .filter((w) => w.startsWith('[Casual Mode]'))
+                    .map((w, i) => (
+                      <div key={i}>• {w}</div>
+                    ))}
                 </div>
               )}
-              {blueprint.constraints.ignoreBanList &&
-                analysis.validation.warnings.some((w) => w.startsWith('[Casual Mode]')) && (
-                  <div className="space-y-1 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-200">
-                    {analysis.validation.warnings
-                      .filter((w) => w.startsWith('[Casual Mode]'))
-                      .map((w, i) => (
-                        <div key={i}>• {w}</div>
-                      ))}
-                  </div>
-                )}
 
-              <div className="max-h-[64vh] space-y-4 overflow-y-auto pr-1">
-                {(['UNIT', 'PILOT', 'COMMAND', 'BASE'] as const).map((cardType) => {
-                  const entries = activeDeck.mainDeck
-                    .map((e) => ({
-                      entry: e,
-                      card: byPrintId.get(e.printId) ?? byCardNo.get(e.cardNo),
-                    }))
-                    .filter((x): x is { entry: typeof x.entry; card: GundamCardPrint } =>
-                      Boolean(x.card && x.card.type === cardType)
-                    )
-                    .sort((a, b) => (a.card.cost ?? 0) - (b.card.cost ?? 0));
+            <div className="space-y-6">
+              {(['UNIT', 'PILOT', 'COMMAND', 'BASE'] as const).map((cardType) => {
+                const entries = activeDeck.mainDeck
+                  .map((e) => ({
+                    entry: e,
+                    card: byPrintId.get(e.printId) ?? byCardNo.get(e.cardNo),
+                  }))
+                  .filter((x): x is { entry: typeof x.entry; card: GundamCardPrint } =>
+                    Boolean(x.card && x.card.type === cardType)
+                  )
+                  .sort((a, b) => (a.card.cost ?? 0) - (b.card.cost ?? 0));
 
-                  const count = entries.reduce((s, x) => s + x.entry.qty, 0);
-                  return (
-                    <div key={cardType} className="space-y-1.5">
-                      <div className="flex items-center justify-between border-b border-white/[0.06] pb-1 text-xs font-semibold text-slate-300">
-                        <span>{cardType}</span>
-                        <span className="font-mono tabular-nums text-slate-400">{count}</span>
-                      </div>
-                      {entries.length === 0 ? (
-                        <div className="py-1 text-[11px] text-slate-500">None added yet</div>
-                      ) : (
-                        entries.map(({ entry, card }) => {
+                const count = entries.reduce((s, x) => s + x.entry.qty, 0);
+                return (
+                  <div key={cardType} className="space-y-3">
+                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-1.5 text-xs font-semibold text-slate-300">
+                      <span>{cardType}</span>
+                      <span className="font-mono tabular-nums text-slate-400">{count}</span>
+                    </div>
+                    {entries.length === 0 ? (
+                      <div className="py-1 text-xs text-slate-500">None added yet</div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                        {entries.map(({ entry, card }) => {
                           const cMeta = CARD_COLOR_META[card.color] ?? CARD_COLOR_META.Colorless;
                           const ignoreBanList = Boolean(blueprint.constraints.ignoreBanList);
                           const restriction = getCardRestrictionStatus(card, banList);
@@ -1107,155 +822,241 @@ export function DeckWorkspace({
                             ? []
                             : findBannedPairConflicts(card, new Set(mainQtyByNo.keys()), byCardNo, banList);
                           return (
-                            <div
-                              key={card.cardNo}
-                              className="flex items-center justify-between gap-2.5 rounded-md border border-white/[0.06] bg-[#0B0E14] p-1.5 text-xs"
-                            >
+                            <div key={card.cardNo} className="group flex flex-col">
                               <button
                                 type="button"
                                 onClick={() => onInspectCard(card.cardNo, card.printId)}
-                                className="flex min-w-0 flex-1 items-center gap-2.5 text-left hover:text-blue-300"
+                                className="relative aspect-[5/7] w-full overflow-hidden rounded-lg border border-white/10 bg-[#0B0E14] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:border-blue-500/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                aria-label={`Inspect ${card.name} (${card.cardNo})`}
                               >
-                                <div className="h-12 w-9 shrink-0 overflow-hidden rounded border border-white/10">
-                                  <CardArtwork card={card} className="h-full w-full" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="truncate font-medium text-slate-100">
-                                      {card.name}
-                                    </span>
-                                    {(restriction.status === 'BANNED' ||
-                                      restriction.status === 'RESTRICTED' ||
-                                      pairConflicts.length > 0) && (
-                                      <span
-                                        className={`rounded px-1 py-0.5 font-mono text-[9px] font-bold shrink-0 ${
-                                          restriction.status === 'BANNED' || pairConflicts.length > 0
-                                            ? 'bg-red-500/20 text-red-300'
-                                            : 'bg-amber-500/20 text-amber-300'
-                                        }`}
-                                      >
-                                        {restriction.status === 'BANNED'
-                                          ? 'BANNED'
-                                          : pairConflicts.length > 0
-                                          ? 'PAIR BAN'
-                                          : `MAX ${restriction.maxCopies}`}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400 tabular-nums">
-                                    <span
-                                      className="h-2 w-2 shrink-0 rounded-xs"
-                                      style={{ backgroundColor: cMeta.hex }}
-                                    />
-                                    <span>{card.cardNo}</span>
-                                    <span>·</span>
-                                    <span>
-                                      Lv{card.lv ?? '-'} C{card.cost ?? '-'}
-                                    </span>
-                                  </div>
-                                </div>
+                                <CardArtwork card={card} className="h-full w-full" />
+                                {(restriction.status === 'BANNED' ||
+                                  restriction.status === 'RESTRICTED' ||
+                                  pairConflicts.length > 0) && (
+                                  <span
+                                    className={`absolute left-2 top-2 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                                      restriction.status === 'BANNED' || pairConflicts.length > 0
+                                        ? 'bg-red-600 text-white'
+                                        : 'bg-amber-500 text-slate-950'
+                                    }`}
+                                  >
+                                    {restriction.status === 'BANNED'
+                                      ? 'BANNED'
+                                      : pairConflicts.length > 0
+                                      ? 'PAIR BAN'
+                                      : `MAX ${restriction.maxCopies}`}
+                                  </span>
+                                )}
+                                <span className="absolute bottom-2 right-2 rounded bg-black/85 px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-white shadow">
+                                  ×{entry.qty}
+                                </span>
                               </button>
-                              <div className="flex items-center gap-1 shrink-0 font-mono tabular-nums">
+
+                              <div className="mt-2 min-w-0">
+                                <div className="truncate text-xs font-semibold text-slate-100" title={card.name}>
+                                  {card.name}
+                                </div>
+                                <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-slate-400">
+                                  <span
+                                    className="h-2 w-2 shrink-0 rounded-xs"
+                                    style={{ backgroundColor: cMeta.hex }}
+                                  />
+                                  <span>{card.cardNo}</span>
+                                  <span aria-hidden="true">·</span>
+                                  <span>
+                                    Lv{card.lv ?? '-'} C{card.cost ?? '-'}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="mt-2 flex items-center gap-1.5 font-mono tabular-nums">
                                 <button
                                   type="button"
                                   onClick={() => adjustDeckCard(card, -1)}
-                                  className="flex h-6 w-6 items-center justify-center rounded border border-white/10 text-slate-300 hover:bg-white/10"
+                                  className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/10"
                                   aria-label={`Remove 1 ${card.name}`}
                                 >
-                                  <Minus className="h-3 w-3" />
+                                  <Minus className="h-3.5 w-3.5" />
                                 </button>
-                                <span className="w-6 text-center font-semibold text-white">
+                                <span className="px-2 text-xs font-semibold text-white">
                                   ×{entry.qty}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => adjustDeckCard(card, 1)}
                                   disabled={entry.qty >= effectiveMax}
-                                  className="flex h-6 w-6 items-center justify-center rounded border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-30"
+                                  className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/10 disabled:opacity-30"
                                   aria-label={`Add 1 ${card.name}`}
                                 >
-                                  <Plus className="h-3 w-3" />
+                                  <Plus className="h-3.5 w-3.5" />
                                 </button>
                               </div>
                             </div>
                           );
-                        })
-                      )}
-                    </div>
-                  );
-                })}
-
-                {/* Resource Deck */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between border-b border-white/[0.06] pb-1 text-xs font-semibold text-slate-300">
-                    <span>RESOURCE DECK</span>
-                    <span className="font-mono tabular-nums text-slate-400">
-                      {analysis.validation.resourceCount} / 10
-                    </span>
+                        })}
+                      </div>
+                    )}
                   </div>
-                  {activeDeck.resourceDeck.length === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const res = allCards.find((c) => c.type === 'RESOURCE');
-                        if (res) adjustDeckCard(res, 10);
-                      }}
-                      className="w-full rounded-md border border-dashed border-white/15 py-2 text-xs text-blue-300 hover:bg-white/[0.04]"
-                    >
-                      + Fill 10 Standard Resource Cards
-                    </button>
-                  ) : (
-                    activeDeck.resourceDeck.map((entry) => {
+                );
+              })}
+
+              {/* Resource Deck */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b border-white/[0.06] pb-1.5 text-xs font-semibold text-slate-300">
+                  <span>RESOURCE DECK</span>
+                  <span className="font-mono tabular-nums text-slate-400">
+                    {analysis.validation.resourceCount} / 10
+                  </span>
+                </div>
+                {activeDeck.resourceDeck.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const res = allCards.find((c) => c.type === 'RESOURCE');
+                      if (res) adjustDeckCard(res, 10);
+                    }}
+                    className="w-full rounded-md border border-dashed border-white/15 py-2.5 text-xs text-blue-300 hover:bg-white/[0.04]"
+                  >
+                    + Fill 10 Standard Resource Cards
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                    {activeDeck.resourceDeck.map((entry) => {
                       const card = byPrintId.get(entry.printId) ?? byCardNo.get(entry.cardNo);
                       if (!card) return null;
                       return (
-                        <div
-                          key={card.cardNo}
-                          className="flex items-center justify-between gap-2.5 rounded-md border border-white/[0.06] bg-[#0B0E14] p-1.5 text-xs"
-                        >
+                        <div key={card.cardNo} className="group flex flex-col">
                           <button
                             type="button"
                             onClick={() => onInspectCard(card.cardNo, card.printId)}
-                            className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                            className="relative aspect-[5/7] w-full overflow-hidden rounded-lg border border-white/10 bg-[#0B0E14] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:border-blue-500/60"
                           >
-                            <div className="h-12 w-9 shrink-0 overflow-hidden rounded border border-white/10">
-                              <CardArtwork card={card} className="h-full w-full" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="truncate font-medium text-slate-200">{card.name}</div>
-                              <div className="font-mono text-[10px] text-slate-400">
-                                {card.cardNo}
-                              </div>
-                            </div>
+                            <CardArtwork card={card} className="h-full w-full" />
+                            <span className="absolute bottom-2 right-2 rounded bg-black/85 px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-white shadow">
+                              ×{entry.qty}
+                            </span>
                           </button>
-                          <div className="flex items-center gap-1 font-mono tabular-nums">
+                          <div className="mt-2 min-w-0">
+                            <div className="truncate text-xs font-semibold text-slate-200">{card.name}</div>
+                            <div className="font-mono text-[11px] text-slate-400">{card.cardNo}</div>
+                          </div>
+                          <div className="mt-2 flex items-center gap-1.5 font-mono tabular-nums">
                             <button
                               type="button"
                               onClick={() => adjustDeckCard(card, -1)}
-                              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 text-slate-300 hover:bg-white/10"
+                              className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/10"
+                              aria-label={`Remove 1 ${card.name}`}
                             >
-                              <Minus className="h-3 w-3" />
+                              <Minus className="h-3.5 w-3.5" />
                             </button>
-                            <span className="w-7 text-center font-semibold text-white">
-                              ×{entry.qty}
-                            </span>
+                            <span className="px-2 text-xs font-semibold text-white">×{entry.qty}</span>
                             <button
                               type="button"
                               onClick={() => adjustDeckCard(card, 1)}
                               disabled={entry.qty >= 10}
-                              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 text-slate-300 hover:bg-white/10 disabled:opacity-30"
+                              className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/10 disabled:opacity-30"
+                              aria-label={`Add 1 ${card.name}`}
                             >
-                              <Plus className="h-3 w-3" />
+                              <Plus className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         </div>
                       );
-                    })
-                  )}
-                </div>
+                    })}
+                  </div>
+                )}
               </div>
             </div>
-          </div>
+          </section>
+
+          {/* Selection Rationale Section */}
+          {selectionRationale && (
+            <section className="rounded-xl border border-white/[0.08] bg-[#131822] p-5 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] pb-3.5">
+                <div className="flex items-start gap-2.5">
+                  <Compass className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-white">
+                      Selection Rationale
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-300">
+                      {selectionRationale.headline}
+                    </p>
+                  </div>
+                </div>
+
+                {selectionRationale.items.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-white/10 bg-[#0B0E14] p-0.5 text-xs">
+                    {(['ALL', 'UNIT', 'PILOT', 'COMMAND', 'BASE'] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setRationaleTypeFilter(t)}
+                        className={`rounded-md px-2.5 py-1 font-medium transition-colors whitespace-nowrap shrink-0 ${
+                          rationaleTypeFilter === t
+                            ? 'bg-blue-600 text-white'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {t === 'ALL' ? `All (${selectionRationale.items.length})` : t}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {selectionRationale.items.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-white/10 py-6 text-center text-xs text-slate-400">
+                  Add cards from the Catalog or generate a deck above to see why each card fits your Strategy Blueprint.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                  {selectionRationale.items
+                    .filter((item) => rationaleTypeFilter === 'ALL' || item.card.type === rationaleTypeFilter)
+                    .map((item) => (
+                      <div
+                        key={item.card.cardNo}
+                        className="flex items-start gap-3 rounded-lg border border-white/[0.06] bg-[#0B0E14] p-3"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => onInspectCard(item.card.cardNo, item.card.printId)}
+                          className="h-20 w-14 shrink-0 overflow-hidden rounded border border-white/10 hover:border-blue-400"
+                        >
+                          <CardArtwork card={item.card} className="h-full w-full" />
+                        </button>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onInspectCard(item.card.cardNo, item.card.printId)}
+                              className="truncate text-left text-xs font-semibold text-white hover:text-blue-300"
+                            >
+                              {item.card.name}
+                            </button>
+                            <span className="font-mono text-xs font-semibold tabular-nums text-slate-200 shrink-0">
+                              ×{item.qty}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums text-slate-400">
+                            <span>{item.card.cardNo}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-sans text-blue-300">{item.role}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-sans text-slate-300">{item.primaryAxisLabel}</span>
+                          </div>
+                          <ul className="space-y-0.5 pt-0.5 text-xs leading-snug text-slate-300">
+                            {item.reasons.map((r, i) => (
+                              <li key={i}>• {r}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Rules-Accurate Chain Preview Section */}
           <div className="rounded-xl border border-white/[0.08] bg-[#131822] p-4 space-y-4">

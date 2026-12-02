@@ -3,7 +3,12 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GundamCardPrint, SavedDeck } from '@/types/gundam';
 import { compileCardEffect, type EffectShardFile } from '@/lib/effect-parser';
-import { buildDeckSynergyGraph, buildStarterDeckFromCatalog, resolveCardMap } from '@/lib/deck-engine';
+import {
+  buildDeckSelectionRationale,
+  buildDeckSynergyGraph,
+  buildStarterDeckFromCatalog,
+  resolveCardMap,
+} from '@/lib/deck-engine';
 
 function makeCard(overrides: Partial<GundamCardPrint>): GundamCardPrint {
   const card: GundamCardPrint = {
@@ -340,6 +345,102 @@ describe('buildDeckSynergyGraph', () => {
     expect(graph.nodes.length).toBeGreaterThan(10);
     expect(graph.edges.some((e) => e.layer === 'LINK_PAIR')).toBe(true);
     expect(graph.edges.some((e) => e.layer === 'DEFENSE_BASE')).toBe(true);
+    expect(graph.summary.podCount).toBeGreaterThan(0);
     expect(graph.summary.errorCount).toBe(0);
   });
+
+  it('arranges connected cards into Synergy Pods left-to-right and isolates unconnected cards below', () => {
+    const gundam = makeCard({
+      cardNo: 'U-100',
+      name: 'Gundam',
+      type: 'UNIT',
+      lv: 4,
+      cost: 3,
+      link: '[Amuro Ray]',
+      traits: ['White Base Team'],
+    });
+    const amuro = makeCard({
+      cardNo: 'P-100',
+      name: 'Amuro Ray',
+      type: 'PILOT',
+      lv: 2,
+      cost: 1,
+      traits: ['White Base Team'],
+    });
+    const solo = makeCard({
+      cardNo: 'U-200',
+      name: 'Solo Scout',
+      type: 'UNIT',
+      lv: 2,
+      cost: 2,
+      traits: ['Independent'],
+    });
+
+    const { deck, byPrintId, byCardNo } = buildTestDeck([gundam, amuro, solo]);
+    const graph = buildDeckSynergyGraph(deck, byPrintId, byCardNo);
+
+    const pilotNode = graph.nodes.find((n) => n.id === 'P-100')!;
+    const unitNode = graph.nodes.find((n) => n.id === 'U-100')!;
+    const soloNode = graph.nodes.find((n) => n.id === 'U-200')!;
+
+    expect(pilotNode.podKind).toBe('LINK_POD');
+    expect(unitNode.podKind).toBe('LINK_POD');
+    expect(pilotNode.podIndex).toBe(unitNode.podIndex);
+    expect(pilotNode.position.x).toBeLessThan(unitNode.position.x);
+
+    expect(soloNode.podKind).toBe('STANDALONE');
+    expect(soloNode.position.y).toBeGreaterThan(unitNode.position.y);
+    expect(graph.summary.podCount).toBe(1);
+    expect(graph.summary.standaloneCount).toBe(1);
+  });
 });
+
+describe('buildDeckSelectionRationale', () => {
+  it('explains why each Main Deck card was selected using blueprint, links, and compiledEffect', () => {
+    const gundam = makeCard({
+      cardNo: 'U-300',
+      name: 'Gundam',
+      type: 'UNIT',
+      lv: 4,
+      cost: 3,
+      link: '[Amuro Ray]',
+      traits: ['White Base Team'],
+    });
+    const amuro = makeCard({
+      cardNo: 'P-300',
+      name: 'Amuro Ray',
+      type: 'PILOT',
+      lv: 2,
+      cost: 1,
+      traits: ['White Base Team'],
+    });
+    const { deck, byPrintId, byCardNo } = buildTestDeck([gundam, amuro]);
+    deck.strategyBlueprint = {
+      colors: ['Blue'],
+      pacing: 'Midrange Tempo',
+      styles: ['Link / Synergy Combo'],
+      effectStyles: [],
+      traitFocus: ['White Base Team'],
+      targetHexagon: { aggro: 50, defense: 50, attack: 50, liquidity: 50, synergy: 80, control: 50 },
+      constraints: {
+        allowedPackageCodes: [],
+        maxCopiesPerCard: 4,
+        maxCost: null,
+        maxLv: null,
+        rarityCap: 'ALL',
+        strictTraitLinkLock: false,
+      },
+    };
+
+    const rationale = buildDeckSelectionRationale(deck, byPrintId, byCardNo);
+    expect(rationale.headline).toContain('Link / Synergy Combo');
+    expect(rationale.items).toHaveLength(2);
+    const unitItem = rationale.items.find((i) => i.card.cardNo === 'U-300')!;
+    const pilotItem = rationale.items.find((i) => i.card.cardNo === 'P-300')!;
+    expect(unitItem.role).toBe('Link Core Unit');
+    expect(unitItem.reasons.some((r) => r.includes('Amuro Ray'))).toBe(true);
+    expect(pilotItem.role).toBe('Link Pilot');
+    expect(pilotItem.reasons.some((r) => r.includes('Gundam'))).toBe(true);
+  });
+});
+

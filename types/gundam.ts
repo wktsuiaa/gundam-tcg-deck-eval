@@ -416,13 +416,14 @@ export interface DeckFlaw {
   suggestedSearchQuery?: string;
 }
 
-export type GraphSwimlane = 'PILOTS_BASES' | 'EARLY' | 'MID_LINK' | 'TOP_END';
+export type SynergyPodKind = 'LINK_POD' | 'ENGINE_POD' | 'DEFENSE_POD' | 'STANDALONE';
 
 export interface SynergyGraphNode {
   id: string;
   card: GundamCardPrint;
   qty: number;
-  lane: GraphSwimlane;
+  podKind: SynergyPodKind;
+  podIndex: number;
   isCommandPilot: boolean;
   flaws: DeckFlaw[];
   degree: number;
@@ -452,9 +453,31 @@ export interface DeckSynergyGraph {
   summary: {
     nodeCount: number;
     edgeCount: number;
+    podCount: number;
+    standaloneCount: number;
     errorCount: number;
     warningCount: number;
     infoCount: number;
   };
 }
+
+export interface CardSelectionRationale {
+  card: GundamCardPrint;
+  qty: number;
+  role: string;
+  primaryAxisLabel: string;
+  matchedEffectStyles: EffectStyleTag[];
+  reasons: string[];
+}
+
+export interface DeckSelectionRationale {
+  headline: string;
+  strategyLabel: string;
+  pacing: PacingTier;
+  colors: CardColor[];
+  traitFocus: string[];
+  effectStyles: EffectStyleTag[];
+  items: CardSelectionRationale[];
+}
+
 

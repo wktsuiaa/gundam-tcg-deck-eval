@@ -43,6 +43,15 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
 
   // Inline action notice
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [catalogJump, setCatalogJump] = useState<{ query: string; nonce: number }>({
+    query: '',
+    nonce: 0,
+  });
+
+  const handleSearchCatalog = (query: string) => {
+    setCatalogJump((prev) => ({ query, nonce: prev.nonce + 1 }));
+    setActiveTab('catalog');
+  };
 
   const { byCardNo } = useMemo(() => resolveCardMap(catalog.cards), [catalog.cards]);
 
@@ -250,11 +259,13 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
 
         {activeTab === 'catalog' && (
           <CatalogWorkspace
+            key={catalogJump.nonce}
             cards={catalog.cards}
             packages={catalog.packages}
             onInspectCard={(cardNo, printId) => setInspected({ cardNo, printId })}
             onAddToDeck={activeDeck ? handleAddToActiveDeck : undefined}
             activeDeckName={activeDeck?.name}
+            initialSearch={catalogJump.query}
           />
         )}
 
@@ -270,6 +281,7 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
             onCreateDeck={handleCreateDeck}
             onDeleteDeck={handleDeleteDeck}
             onInspectCard={(cardNo, printId) => setInspected({ cardNo, printId })}
+            onSearchCatalog={handleSearchCatalog}
           />
         )}
 

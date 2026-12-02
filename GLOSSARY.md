@@ -128,6 +128,14 @@ _Avoid_: Hardcoded card check, raw fallback
 An interactive relationship map of a Main Deck's unique cards showing **Link Requirement** pairings, **Trait Focus** targets, and mechanical **Effect Clause** or **Keyword Ability** interactions alongside structural deck flaws.
 _Avoid_: Combo web, card network
 
+**Synergy Pod**:
+A connected group of Main Deck cards in a **Synergy Graph** arranged left-to-right by functional pairing—such as Pilots beside their matching **Link Requirement** Units, mechanical enabler-to-payoff chains, or Base defense shells—while unconnected cards sit in a separate Standalone group.
+_Avoid_: Swimlane, Lv column
+
+**Selection Rationale**:
+A live-computed explanation of why each card in an assembled deck fits the deck's **Strategy Blueprint** and surrounding cards, summarizing its primary Hexagon axis, **Link Requirement** pairings, **Trait Focus** coherence, **Effect Style** alignment, and curve role.
+_Avoid_: Selection session, card justification log
+
 **Orphan Pilot**:
 A `PILOT` card in a Main Deck that satisfies no **Link Requirement** on any `UNIT` in that deck, distinct from a **Command Pilot** which remains playable as a Command.
 _Avoid_: Dead pilot, unlinked command
@@ -143,4 +151,5 @@ _Avoid_: Dead slot, synergy-less card
 **Unsupported High-Level Payoff**:
 A high-level or high-cost Main Deck card (`Lv. 5+` or `Cost 4+`) whose **Effect Prerequisites** or synergy requirements lack deck support, or that sits in a deck with insufficient early-game enablers (`Cost <= 2` plays or Resource acceleration).
 _Avoid_: Brick card, top-end trap
+
 
