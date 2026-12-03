@@ -48,3 +48,17 @@ Make the smallest complete change. Reuse what the codebase already has. Do not a
 - New non-trivial logic gets a test. A shortcut with a known limit gets a comment: `shortcut: <limit>, <when to upgrade>`.
 - Before commit: `npm test`, `npx tsc --noEmit`, `npx eslint .`.
 - End every reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues (`wktsuiaa/gundam-tcg-deck-eval`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role triage vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` and `docs/adr/` at repo root). See `docs/agents/domain.md`.
