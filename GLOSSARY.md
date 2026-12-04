@@ -124,9 +124,21 @@ _Avoid_: Parse warning, error log
 A versioned, named escape-hatch ability registered for a rare one-of card whose rule falls outside the core **Lowering** grammar, keeping bespoke card semantics explicit rather than misparsed or recorded as a **Lowering Diagnostic**.
 _Avoid_: Hardcoded card check, raw fallback
 
+**Card Synergy**:
+A concrete gameplay interaction between two or more specific cards—such as a Pilot satisfying a Unit's **Link Requirement**, a card satisfying another card's **Effect Prerequisite**, or an **Effect Clause** producing the exact board or zone state another card's **Effect Clause** requires.
+_Avoid_: Coherence, generic stat score
+
+**Deck Coherence**:
+How tightly a Main Deck converges around shared **Trait Focus** clusters, live **Link Requirement** pairs, satisfied **Effect Prerequisites**, and its **Build Deck Strategy**, rather than mixing unrelated card packages.
+_Avoid_: Tag coherence, generic synergy
+
+**Playbook Combo**:
+A verified multi-card interaction inside an assembled Main Deck surfaced as an actionable play line—such as a **Link Requirement** pair that triggers Link-gated abilities or a compatible enabler-to-payoff **Effect Clause** sequence.
+_Avoid_: Raw bucket match, unverified pair
+
 **Synergy Graph**:
 An interactive relationship map of a Main Deck's unique cards showing **Link Requirement** pairings, **Trait Focus** targets, and mechanical **Effect Clause** or **Keyword Ability** interactions alongside structural deck flaws.
-_Avoid_: Combo web, card network
+_Avoid_: Combo web, card network, link graph
 
 **Synergy Pod**:
 A connected group of Main Deck cards in a **Synergy Graph** arranged left-to-right by functional pairing—such as Pilots beside their matching **Link Requirement** Units, mechanical enabler-to-payoff chains, or Base defense shells—while unconnected cards sit in a separate Standalone group.
