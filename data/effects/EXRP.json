@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "setPrefix": "EXRP",
-  "cardCount": 18,
+  "cardCount": 21,
   "effects": {
     "EXRP-001": {
       "cardNo": "EXRP-001",
@@ -261,6 +261,51 @@
     "EXRP-020": {
       "cardNo": "EXRP-020",
       "sourcePrintId": "EXRP-020",
+      "name": "EX Resource",
+      "type": "EX RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "EXRP-026": {
+      "cardNo": "EXRP-026",
+      "sourcePrintId": "EXRP-026",
+      "name": "EX Resource",
+      "type": "EX RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "EXRP-027": {
+      "cardNo": "EXRP-027",
+      "sourcePrintId": "EXRP-027",
+      "name": "EX Resource",
+      "type": "EX RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "EXRP-029": {
+      "cardNo": "EXRP-029",
+      "sourcePrintId": "EXRP-029",
       "name": "EX Resource",
       "type": "EX RESOURCE",
       "color": "Colorless",

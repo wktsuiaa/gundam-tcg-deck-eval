@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "setPrefix": "RP",
-  "cardCount": 77,
+  "cardCount": 92,
   "effects": {
     "RP-001": {
       "cardNo": "RP-001",
@@ -1146,6 +1146,231 @@
     "RP-078": {
       "cardNo": "RP-078",
       "sourcePrintId": "RP-078",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-079": {
+      "cardNo": "RP-079",
+      "sourcePrintId": "RP-079",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-080": {
+      "cardNo": "RP-080",
+      "sourcePrintId": "RP-080",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-081": {
+      "cardNo": "RP-081",
+      "sourcePrintId": "RP-081",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-082": {
+      "cardNo": "RP-082",
+      "sourcePrintId": "RP-082",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-083": {
+      "cardNo": "RP-083",
+      "sourcePrintId": "RP-083",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-084": {
+      "cardNo": "RP-084",
+      "sourcePrintId": "RP-084",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-085": {
+      "cardNo": "RP-085",
+      "sourcePrintId": "RP-085",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-086": {
+      "cardNo": "RP-086",
+      "sourcePrintId": "RP-086",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-087": {
+      "cardNo": "RP-087",
+      "sourcePrintId": "RP-087",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-088": {
+      "cardNo": "RP-088",
+      "sourcePrintId": "RP-088",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-089": {
+      "cardNo": "RP-089",
+      "sourcePrintId": "RP-089",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-090": {
+      "cardNo": "RP-090",
+      "sourcePrintId": "RP-090",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-091": {
+      "cardNo": "RP-091",
+      "sourcePrintId": "RP-091",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-092": {
+      "cardNo": "RP-092",
+      "sourcePrintId": "RP-092",
+      "name": "Resource",
+      "type": "RESOURCE",
+      "color": "Colorless",
+      "keywords": [],
+      "abilities": [],
+      "synergy": {
+        "requires": [],
+        "enables": []
+      },
+      "prerequisites": [],
+      "effectStyles": []
+    },
+    "RP-096": {
+      "cardNo": "RP-096",
+      "sourcePrintId": "RP-096",
       "name": "Resource",
       "type": "RESOURCE",
       "color": "Colorless",
