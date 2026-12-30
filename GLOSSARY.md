@@ -77,7 +77,7 @@ A Pilot trait, color, or level restriction on a pair-gated **Effect Clause** spe
 _Avoid_: Link Requirement, pair condition
 
 **Command Pilot**:
-A Command card carrying a Pilot mode declaration that allows it to pair with a Unit in the Battle Area and satisfy matching **Link Requirements** as a Pilot.
+A Command card carrying a Pilot mode declaration that remains a Command in the Deck, Hand, and Trash, and counts as a Pilot only while paired with a Unit in the Battle Area to grant stats and satisfy **Link Requirements**.
 _Avoid_: Hybrid command, pilot command card
 
 **Keyword Ability**:

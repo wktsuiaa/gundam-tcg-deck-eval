@@ -46,6 +46,7 @@ Open `http://localhost:3000`.
 
 ## Documentation
 
+- [New-Joiner Guide: Gundam TCG & Card Effect Lowering (`v2` → `v3`)](docs/CARD_EFFECT_LOWERING_ONBOARDING.md)
 - [Repository Architecture](docs/architecture.md)
 - [Making Changes](docs/making-changes.md)
 - [Data Maintenance](docs/data-maintenance.md)
