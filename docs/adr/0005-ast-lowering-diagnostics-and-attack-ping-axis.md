@@ -1,6 +1,6 @@
 # 0005. AST Lowering With Explicit Diagnostics, and the Attack / Ping Axis
 
-Status: accepted
+Status: accepted (vocabulary and Attack / Ping axis superseded by ADR-0008)
 
 ## Context
 

@@ -5,20 +5,20 @@ Deck construction, tactical profiling, and matchup evaluation for the Gundam Car
 ## Language
 
 **Strategy Blueprint**:
-The complete set of player preferences and restrictions—target colors, pacing, trait focus, build strategy, effect styles, constraints, and hexagon weights—used to score recommendations and generate a deck.
+The player's deck-building preferences and restrictions—target colors, **Trait Focus**, **Build Deck Strategy**, **Generation Constraints**, and 6-axis Hexagon weights—used to score recommendations and generate a deck (while pacing and **Effect Styles** are system-computed).
 _Avoid_: Filter preset, generator config
 
 **Build Deck Strategy**:
-The single primary tactical identity chosen by the player to guide how a generated deck wins (one of Rush / Aggro, Midrange / Value, Control / Attrition, Ramp / Big Unit, Link / Synergy Combo, or Burn / Ping).
+The single primary tactical identity chosen by the player to guide how a generated deck wins (one of Rush / Aggro, Midrange / Value, Control / Attrition, Ramp / Big Unit, Link / Synergy Combo, Burn / Ping, or Trash / Sacrifice).
 _Avoid_: Tactical style, archetype tag (when referring to the player's generator selection rather than post-build deck analysis)
 
 **Deck Tactical Profile**:
-The one to three emergent tactical identities automatically inferred from the cards inside an assembled deck.
-_Avoid_: Build Deck Strategy
+The one to three ranked tactical identities (with transparent match percentages) and auto-computed pacing tier inferred from an assembled deck's Hexagon radar, **Effect Styles**, and curve.
+_Avoid_: Build Deck Strategy, Tactical Style
 
 **Effect Style**:
-An optional card-effect mechanic category (Attack / Ping, Board / Deploy, Removal / Disrupt, Draw / Recursion, Resource / Ramp, or Link / Synergy; up to two selected) pre-classified onto each **Compiled Card Effect** and used to weight recommendations and generated card picks toward specific gameplay effects.
-_Avoid_: Keyword filter, mechanic tag
+A system-computed card-effect category (22 fine-grained styles across 6 folders separating Payoffs from Setup/Self-Cost mechanics) derived offline onto each **Compiled Card Effect** to describe cards, summarize decks, and drive transparent scoring rather than acting as a manual generator input.
+_Avoid_: Keyword filter, mechanic tag, effect type
 
 **Generation Constraint**:
 A hard rule limiting which cards are eligible for recommendations and deck generation, such as allowed sets, copy limits, cost or level caps, rarity caps, or strict trait/link locking.
@@ -85,7 +85,7 @@ A standardized, angle-bracketed gameplay rule on a card (such as `<Blocker>`, `<
 _Avoid_: Effect Style, mechanic tag
 
 **Effect Prerequisite**:
-A condition or friendly card requirement inside an **Effect Clause**—such as a required friendly `(Trait)` Unit, matching **Link Requirement**, color, card type, or minimum card density in play or in the Trash—that must be supported by the deck or board state for the clause to resolve.
+A composite teammate filter (checking Trait, Card Type, Color, Name, Level, and **Keyword Ability** together on the same teammate) or required mechanical engine inside an **Effect Clause**, evaluated probabilistically in a deck as Dead (`0%`), Shaky (`1–49%`), or Reliable (`50%+`).
 _Avoid_: Generation Constraint, Trait Focus
 
 **Compiled Card Effect**:
@@ -108,9 +108,9 @@ _Avoid_: Replay log, mock RNG, symbolic branch
 A non-destructive dry-run resolution trace of a pending move or multi-card play line showing cost checks, pre-commit **Replacement Effects**, Turn Player-first **Effect Clauses**, **Action Steps**, and required **Chain Witness** assumptions.
 _Avoid_: Stack preview, response queue, live simulation
 
-**Attack / Ping Axis**:
-The Hexagon axis that replaced Tempo. It scores effect-driven damage, evasive or breaching **Keyword Abilities**, attack triggers, and high-AP bodies, read from lowered **Effect Clause** steps and card attributes.
-_Avoid_: Tempo, Aggro (Aggro scores raw curve and combat stats, not effect damage)
+**Firepower / Ping Axis**:
+The Hexagon axis (alongside Early Speed, Defense / Survival, Card & Resource Flow, Synergy / Teamwork, and Control / Disruption) scoring direct effect damage, AP boosts, combat **Keyword Abilities**, attack triggers, and heavy-AP hitters independently of early-turn curve speed.
+_Avoid_: Tempo, Attack / Ping Axis (superseded), Aggro (early-turn speed is scored separately on Early Speed)
 
 **Lowering**:
 The offline pass that parses normalized card prose with a context-free grammar into a concrete syntax tree and lowers every branch directly into typed ability nodes stored in a **Compiled Card Effect**, retaining raw line text for human debugging only.
@@ -125,7 +125,7 @@ A versioned, named escape-hatch ability registered for a rare one-of card whose 
 _Avoid_: Hardcoded card check, raw fallback
 
 **Card Synergy**:
-A concrete gameplay interaction between two or more specific cards—such as a Pilot satisfying a Unit's **Link Requirement**, a card satisfying another card's **Effect Prerequisite**, or an **Effect Clause** producing the exact board or zone state another card's **Effect Clause** requires.
+A rule-verified gameplay interaction between specific cards ranked into three tiers: Tier 1 direct **Link Requirements**, exact-timing paired **Command Pilot** loops, hard engine triggers, and multi-attribute **Effect Prerequisites**; Tier 2 verified Setup-to-Payoff chains and broad Trait support; and Tier 3 passive shared Traits.
 _Avoid_: Coherence, generic stat score
 
 **Deck Coherence**:
@@ -145,7 +145,7 @@ A connected group of Main Deck cards in a **Synergy Graph** arranged left-to-rig
 _Avoid_: Swimlane, Lv column
 
 **Selection Rationale**:
-A live-computed explanation of why each card in an assembled deck fits the deck's **Strategy Blueprint** and surrounding cards, summarizing its primary Hexagon axis, **Link Requirement** pairings, **Trait Focus** coherence, **Effect Style** alignment, and curve role.
+A live-computed explanation (presented as the `Deck Story` view alongside the decklist) showing each card's role, **Effect Styles**, live deck reliability (`Dead` / `Shaky` / `Reliable`), and Tier 1 / Tier 2 **Card Synergy** partners.
 _Avoid_: Selection session, card justification log
 
 **Orphan Pilot**:
