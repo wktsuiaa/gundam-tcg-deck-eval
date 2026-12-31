@@ -1,0 +1,4457 @@
+{
+  "syncedAt": "2026-12-31T08:31:31Z",
+  "source": "https://www.gundam-gcg.com/en/decks/",
+  "decks": [
+    {
+      "id": "deck-001",
+      "slug": "deck-001",
+      "title": "Blue/White Midrange Deck",
+      "publishedAt": "2024-12-20",
+      "format": "standard",
+      "category": "official-proposed",
+      "summary": "Start strong with low-cost units in the early game, enhance your attacks mid-game by linking with pilots, and finish in style with the Aile Strike Gundam!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-001.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-004",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-005",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-009",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-011",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-013",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-018",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-068",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-077",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-088",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-089",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-100",
+          "qty": 1
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-124",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-001",
+          "qty": 1
+        },
+        {
+          "cardNo": "ST01-002",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-005",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-010",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-012",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-013",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-015",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-001",
+          "qty": 1
+        },
+        {
+          "cardNo": "ST04-005",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-010",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-013",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST04-015",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-002",
+      "slug": "deck-002",
+      "title": "Green/White Ramp Deck",
+      "publishedAt": "2024-12-20",
+      "format": "standard",
+      "category": "official-proposed",
+      "summary": "Build up resources to deploy powerful units, dominate the field with efficient moves in the mid-game, and crush your opponent in the late game with Wing Gundam and Gundam Aerial!",
+      "colors": [
+        "Green",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-002.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-028",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-030",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-034",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-040",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-041",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-070",
+          "qty": 1
+        },
+        {
+          "cardNo": "GD01-075",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-076",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-091",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-097",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-107",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-117",
+          "qty": 1
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST01-011",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST02-001",
+          "qty": 1
+        },
+        {
+          "cardNo": "ST02-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST02-005",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST02-010",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST02-012",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST02-013",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST02-015",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST03-008",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-015",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-003",
+      "slug": "deck-003",
+      "title": "Blue-Green Breach Link Unit Deck",
+      "publishedAt": "2024-12-20",
+      "format": "standard",
+      "category": "official-proposed",
+      "summary": "In the early game, use low-cost Units to chip away at your opponent’s shields. In the midgame, break through defenses with Link Unit and Breach effects! Finish the game in style with powerful Link Units in the late game!",
+      "colors": [
+        "Blue",
+        "Green"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-003.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-004",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-015",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-016",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-026",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-030",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-031",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-040",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-099",
+          "qty": 1
+        },
+        {
+          "cardNo": "GD01-100",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-105",
+          "qty": 1
+        },
+        {
+          "cardNo": "ST01-001",
+          "qty": 1
+        },
+        {
+          "cardNo": "ST01-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST01-005",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-010",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST01-013",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-015",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST02-001",
+          "qty": 1
+        },
+        {
+          "cardNo": "ST02-005",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST02-010",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST03-007",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST03-008",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST03-011",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST03-016",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-004",
+      "slug": "deck-004",
+      "title": "ST01 Earth Federation / Academy",
+      "publishedAt": "2025-07-11",
+      "format": "standard",
+      "category": "starter",
+      "setCode": "ST01",
+      "summary": "Amuro and Suletta collaborate for total control of the field!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-004.php",
+      "mainDeck": [
+        {
+          "cardNo": "ST01-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-003",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-004",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-012",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-014",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-015",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-005",
+      "slug": "deck-005",
+      "title": "ST02 Operation Meteor / OZ",
+      "publishedAt": "2025-07-11",
+      "format": "standard",
+      "category": "starter",
+      "setCode": "ST02",
+      "summary": "If you make your timing, it can't be beat! Hammer away with Tallgeese!",
+      "colors": [
+        "Blue",
+        "Green"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-005.php",
+      "mainDeck": [
+        {
+          "cardNo": "ST02-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-012",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-014",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-015",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST02-016",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-006",
+      "slug": "deck-006",
+      "title": "ST03 Zeon / Neo Zeon",
+      "publishedAt": "2025-07-11",
+      "format": "standard",
+      "category": "starter",
+      "setCode": "ST03",
+      "summary": "Quickly assault their Shields, then evade with maneuverability!",
+      "colors": [
+        "Green",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-006.php",
+      "mainDeck": [
+        {
+          "cardNo": "ST03-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-004",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-013",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-014",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST03-015",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-007",
+      "slug": "deck-007",
+      "title": "ST04 Earth Alliance / ZAFT",
+      "publishedAt": "2025-07-11",
+      "format": "standard",
+      "category": "starter",
+      "setCode": "ST04",
+      "summary": "A SEED deck with ZAFT offense and Earth Alliance defense!",
+      "colors": [
+        "Red",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-007.php",
+      "mainDeck": [
+        {
+          "cardNo": "ST04-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-004",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-012",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-013",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-015",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-008",
+      "slug": "deck-008",
+      "title": "GD01 Freedom Gundam",
+      "publishedAt": "2025-07-25",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD01",
+      "summary": "Gain the advantage by taking control of the battlefield!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-008.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-004",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-065",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-066",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-067",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-086",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-100",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-012",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-015",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-009",
+      "slug": "deck-009",
+      "title": "ST03 Enhanced Neo Zeon Mid-Range",
+      "publishedAt": "2025-07-25",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "ST03",
+      "summary": "Punch through with firepower for an early game victory!",
+      "colors": [
+        "Green",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-009.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-035",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-044",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-051",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-052",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-093",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-111",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-128",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-013",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-010",
+      "slug": "deck-010",
+      "title": "ST05 Tekkadan Aggro",
+      "publishedAt": "2025-09-26",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "ST05",
+      "summary": "A Tekkadan deck that damages its own Units to grow stronger!",
+      "colors": [
+        "Purple",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-010.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-060",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-111",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-008",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST05-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-004",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-011",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST05-013",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST05-014",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST05-015",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-011",
+      "slug": "deck-011",
+      "title": "GD02 AEUG / Earth Alliance",
+      "publishedAt": "2025-10-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD02",
+      "summary": "An iron wall of blockers rebuffs all attacks!",
+      "colors": [
+        "Purple",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-011.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-065",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-086",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-059",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-069",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-075",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-079",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-097",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-129",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-014",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST04-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-012",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST04-015",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-014",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-012",
+      "slug": "deck-012",
+      "title": "GD02 Tekkadan × Vagan",
+      "publishedAt": "2025-10-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD02",
+      "summary": "Tekkadan is even stronger when teamed with Vagan!",
+      "colors": [
+        "Purple"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-012.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD02-054",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-055",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-057",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-058",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-066",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-067",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-096",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-110",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-112",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST05-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-014",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST05-015",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-013",
+      "slug": "deck-013",
+      "title": "GD02 Qubeley Control",
+      "publishedAt": "2025-10-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD02",
+      "summary": "Deal damage, deal damage, then deal even more damage!",
+      "colors": [
+        "Green",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-013.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-035",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-044",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-051",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-093",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-036",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-039",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-091",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-107",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-001",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST03-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-010",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST03-015",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-014",
+      "slug": "deck-014",
+      "title": "GD02 AGE × Wing",
+      "publishedAt": "2025-10-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD02",
+      "summary": "Crush with Lv.8 Units after ramping up the power!",
+      "colors": [
+        "Blue",
+        "Green"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-014.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-024",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-100",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-005",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-021",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-023",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-027",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-031",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-035",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-088",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-103",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-124",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-006",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST02-011",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-015",
+      "slug": "deck-015",
+      "title": "GD02 Titans × Cyber-Newtype",
+      "publishedAt": "2025-10-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD02",
+      "summary": "Deal damage while recovering to gain the advantage!",
+      "colors": [
+        "Blue",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-015.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-044",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-051",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-093",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-124",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-007",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-008",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-013",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-015",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-016",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-085",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-086",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-014",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-016",
+      "slug": "deck-016",
+      "title": "ST06×GD02 GQuuuuuuX",
+      "publishedAt": "2025-10-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "ST06",
+      "summary": "The Clan attacks and wins with overwhelming power!",
+      "colors": [
+        "Green",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-016.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-035",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-038",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-041",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-109",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST03-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST06-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST06-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST06-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST06-006",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST06-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST06-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST06-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST06-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST06-014",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-017",
+      "slug": "deck-017",
+      "title": "ST07×GD03 Purple-Green Celestial Being Enhanced Deck",
+      "publishedAt": "2026-01-16",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "ST07",
+      "summary": "This midrange deck uses Gundam Dynames and Gundam Exia to grab control of the battlefield mid game then achieves victory in the last half with Gundam Exia (Trans-Am). A full lineup of big-cost Units early on ensures you show no weaknesses!",
+      "colors": [
+        "Green",
+        "Purple"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-017.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD03-026",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-049",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-057",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-063",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-004",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-014",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST07-015",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-018",
+      "slug": "deck-018",
+      "title": "ST08×GD03 Red-Blue Hathaway Deck",
+      "publishedAt": "2026-01-16",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "ST08",
+      "summary": "Your opponent will feel it when this deck lays on the pressure using super-heavyweight hitters like ST08-006 Penelope and ST08-001 Ξ Gundam. Deploy both of these powerful cards every chance you get and victory will be yours!",
+      "colors": [
+        "Blue",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-018.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD03-006",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-036",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-043",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-103",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-001",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-004",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST08-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST08-006",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-008",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-009",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST08-011",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-012",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST08-013",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-014",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-015",
+          "qty": 1
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-019",
+      "slug": "deck-019",
+      "title": "GD03 Blue-Green Cyclops Team Deck",
+      "publishedAt": "2026-01-30",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD03",
+      "summary": "Cyclops Team overruns your enemy with Unit tokens!",
+      "colors": [
+        "Blue",
+        "Green"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-019.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-030",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-031",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-035",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-017",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-020",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-024",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-027",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-089",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-090",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-107",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-108",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-016",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-008",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-020",
+      "slug": "deck-020",
+      "title": "GD03 The-O Repair Deck",
+      "publishedAt": "2026-01-30",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD03",
+      "summary": "Reach for the stars with The-O & <Repair>!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-020.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD02-079",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-001",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-009",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-012",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-013",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-084",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-087",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-104",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-123",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-001",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST01-010",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST01-014",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-021",
+      "slug": "deck-021",
+      "title": "GD03 Red-White SEED Deck",
+      "publishedAt": "2026-01-30",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD03",
+      "summary": "ZAFT dreams, ZAFT desires, ZAFT destinies!",
+      "colors": [
+        "Red",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-021.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-046",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-050",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-054",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-066",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-127",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-033",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-038",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-042",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-070",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-091",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-127",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-006",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST04-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-010",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST04-011",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-022",
+      "slug": "deck-022",
+      "title": "GD03 Jupitris (Team Battle Version)",
+      "publishedAt": "2026-02-13",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "setCode": "GD03",
+      "summary": "Rest with the best to carve a path for your allies!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-022.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD02-008",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-015",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-004",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-008",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-009",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-012",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-084",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-086",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-087",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-104",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-123",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-014",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST02-014",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-012",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-023",
+      "slug": "deck-023",
+      "title": "Dynames x Altron (Team Battle Version)",
+      "publishedAt": "2026-02-13",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Smash enemy defensive lines with this battle veteran!",
+      "colors": [
+        "Green",
+        "Purple"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-023.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-025",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-030",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-041",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-090",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-091",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-018",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-026",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-105",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-106",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-117",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-126",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST03-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-011",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-024",
+      "slug": "deck-024",
+      "title": "Triple Ship Alliance x AGE 2 (Team Battle Version)",
+      "publishedAt": "2026-02-13",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Shield your allies with this champion defender!",
+      "colors": [
+        "Green",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-024.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-065",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-066",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-068",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-069",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-081",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-129",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-019",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-070",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-072",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-076",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-088",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-105",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-014",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-015",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-025",
+      "slug": "deck-025",
+      "title": "Ξ Gundam x Qubeley (Team Battle Version)",
+      "publishedAt": "2026-02-13",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Be a friendly sword of salvation with the removal master!",
+      "colors": [
+        "Purple",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-025.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-111",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-036",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-091",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-107",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-110",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-126",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-036",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-056",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-109",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-113",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST05-014",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST08-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST08-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST08-013",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-026",
+      "slug": "deck-026",
+      "title": "ST09 Purple-White Minerva Squad",
+      "publishedAt": "2026-03-27",
+      "format": "standard",
+      "category": "starter",
+      "setCode": "ST09",
+      "summary": "Attack, defense—Purple-White Minerva Squad does it all!",
+      "colors": [
+        "Purple",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-026.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-076",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-110",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST04-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST04-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-015",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST09-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-004",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-010",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-027",
+      "slug": "deck-027",
+      "title": "ST09 Red-Purple Minerva Squad",
+      "publishedAt": "2026-03-27",
+      "format": "standard",
+      "category": "starter",
+      "setCode": "ST09",
+      "summary": "Red-Purple Minerva Squad wants to attack! Attack! Attack!",
+      "colors": [
+        "Purple",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-027.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-049",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-054",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-016",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST09-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-009",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST09-010",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-028",
+      "slug": "deck-028",
+      "title": "ST09×GD04 Purple-Red Minerva Squad Deck",
+      "publishedAt": "2026-04-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "ST09",
+      "summary": "Grab hold of your destiny with Destiny Gundam!",
+      "colors": [
+        "Purple",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-028.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD04-050",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-053",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD04-056",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-062",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-093",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD04-095",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-116",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-006",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST09-007",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST09-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-010",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-029",
+      "slug": "deck-029",
+      "title": "GD04 Blue-White Banshee Norn",
+      "publishedAt": "2026-04-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD04",
+      "summary": "Rampaging Banshee Norn smashes everything in its path!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-029.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-018",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-089",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-001",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-101",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD04-065",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-072",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-098",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-122",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-001",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST01-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-010",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-011",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-030",
+      "slug": "deck-030",
+      "title": "GD04 Red-Green CB",
+      "publishedAt": "2026-04-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD04",
+      "summary": "Red-Green CB: deep consideration and reflexes combined!",
+      "colors": [
+        "Green",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-030.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD03-022",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-026",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD04-019",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-023",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-029",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD04-034",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-036",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-037",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-038",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-090",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-125",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST07-012",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST07-014",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-031",
+      "slug": "deck-031",
+      "title": "GD04 Purple-White Vulture",
+      "publishedAt": "2026-04-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD04",
+      "summary": "Purple-White Vulture goes on a trash-fueled rampage!",
+      "colors": [
+        "Purple",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-031.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-053",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-056",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-059",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-060",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-063",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-094",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-110",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-127",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-062",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-096",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-049",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD04-051",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-052",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-060",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-061",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD04-127",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-032",
+      "slug": "deck-032",
+      "title": "Blue-White Hi-Nu",
+      "publishedAt": "2026-06-26",
+      "format": "standard",
+      "category": "official-proposed",
+      "summary": "Blue-white and Hi-Nu Gundam rests—and a lot more!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-032.php",
+      "mainDeck": [
+        {
+          "cardNo": "EB01-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-009",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-054",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-056",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-063",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-074",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-085",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-086",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST10-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST10-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST10-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST10-007",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST10-008",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST10-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST10-012",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST10-014",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-033",
+      "slug": "deck-033",
+      "title": "Green-White Exia",
+      "publishedAt": "2026-06-26",
+      "format": "standard",
+      "category": "official-proposed",
+      "summary": "This well-rounded deck puts a stop to the enemy!",
+      "colors": [
+        "Green",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-033.php",
+      "mainDeck": [
+        {
+          "cardNo": "EB01-022",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-025",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-032",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-040",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-041",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-043",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-048",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-054",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-065",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-072",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-084",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-088",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-089",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST10-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST10-010",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-034",
+      "slug": "deck-034",
+      "title": "Green-White Psycho Haro (Battle Royale Version)",
+      "publishedAt": "2026-06-26",
+      "format": "battle-royale",
+      "category": "official-proposed",
+      "summary": "Exterminate! Exterminate! with big effects in multiplayer!",
+      "colors": [
+        "Green",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-034.php",
+      "mainDeck": [
+        {
+          "cardNo": "EB01-024",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-025",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-029",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-041",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-042",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-043",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-044",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-054",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-055",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-056",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-058",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-065",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-072",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-082",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-088",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-089",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-035-1",
+      "slug": "deck-035-1",
+      "title": "Blue-Green Support Deck",
+      "publishedAt": "2026-06-26",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Superior Units! Multiple attacks! Crushing combos!",
+      "colors": [
+        "Blue",
+        "Green"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-035.php",
+      "mainDeck": [
+        {
+          "cardNo": "EB01-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-021",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-033",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-035",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-039",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-040",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-061",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-066",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-074",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-080",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-085",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST10-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST10-014",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-035-2",
+      "slug": "deck-035-2",
+      "title": "Blue-White Thunderbolt Deck",
+      "publishedAt": "2026-06-26",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Superior Units! Multiple attacks! Crushing combos!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-035.php",
+      "mainDeck": [
+        {
+          "cardNo": "EB01-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-045",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-049",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-054",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-058",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-059",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-063",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-070",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-075",
+          "qty": 2
+        },
+        {
+          "cardNo": "EB01-082",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-090",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST10-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST10-010",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-036",
+      "slug": "deck-036",
+      "title": "Blue-White Orb",
+      "publishedAt": "2026-07-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "summary": "Blue-White Orb—the strength of a unified front!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-036.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-004",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-015",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-016",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-081",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-082",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-123",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-010",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-037",
+      "slug": "deck-037",
+      "title": "Blue-Green Londo Bell",
+      "publishedAt": "2026-07-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "summary": "Nu Gundam is a serious contender with new and old Amuro!",
+      "colors": [
+        "Blue",
+        "Green"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-037.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-100",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-017",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-019",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-020",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-023",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-027",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-028",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-029",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-085",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-125",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-010",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-038",
+      "slug": "deck-038",
+      "title": "Red-Purple Neo Zeon",
+      "publishedAt": "2026-07-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "summary": "The final boss Neo Zeon is here to crush your opponent!",
+      "colors": [
+        "Purple",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-038.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-056",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-036",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD02-047",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-033",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-049",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-052",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-053",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-061",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-062",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-093",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-095",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-110",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-111",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-114",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-129",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-039",
+      "slug": "deck-039",
+      "title": "Red-White G Gundam",
+      "publishedAt": "2026-07-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "summary": "Red-White G Gundam with Special Move screams \"Eat stardust!\"",
+      "colors": [
+        "Red",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-039.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD05-033",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-035",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD05-066",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-069",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-072",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-075",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-089",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-097",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-110",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-112",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD05-120",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-121",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-128",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-040",
+      "slug": "deck-040",
+      "title": "White-Green Wing",
+      "publishedAt": "2026-07-24",
+      "format": "standard",
+      "category": "official-proposed",
+      "summary": "White-Green Wing, costarring Zero System!",
+      "colors": [
+        "Green",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-040.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-024",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-086",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-025",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-079",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-125",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-067",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-070",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-071",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-098",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-100",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-010",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-041-1",
+      "slug": "deck-041-1",
+      "title": "Blue-White Strike Freedom",
+      "publishedAt": "2026-09-25",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Soar to victory with Destiny and Freedom's two heroes!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-041.php",
+      "mainDeck": [
+        {
+          "cardNo": "EB01-041",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-044",
+          "qty": 3
+        },
+        {
+          "cardNo": "EB01-055",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-082",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-100",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-079",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-081",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-015",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-041-2",
+      "slug": "deck-041-2",
+      "title": "Red-Purple Destiny",
+      "publishedAt": "2026-09-25",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Soar to victory with Destiny and Freedom's two heroes!",
+      "colors": [
+        "Purple",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-041.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD03-068",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-113",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD04-050",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-055",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD05-110",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-111",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST09-003",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST09-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST09-010",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-042-1",
+      "slug": "deck-042-1",
+      "title": "Green-White Nu Gundam",
+      "publishedAt": "2026-09-25",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Win with two legends while reliving the counterattack!",
+      "colors": [
+        "Green",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-042.php",
+      "mainDeck": [
+        {
+          "cardNo": "EB01-082",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-067",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-107",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-017",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-018",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-020",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD05-023",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-025",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD05-029",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-085",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-106",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD05-125",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST01-011",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-042-2",
+      "slug": "deck-042-2",
+      "title": "Red-Purple Sazabi",
+      "publishedAt": "2026-09-25",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Win with two legends while reliving the counterattack!",
+      "colors": [
+        "Purple",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-042.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD02-054",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-055",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-035",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-056",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-049",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-053",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-056",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-093",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-110",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-111",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-114",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-129",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-001",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST05-010",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-043-1",
+      "slug": "deck-043-1",
+      "title": "Blue-White Banshee Norn",
+      "publishedAt": "2026-09-25",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Build the strongest Banshee Norn and destroy everything!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-043.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-100",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-003",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-101",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-016",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-065",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD04-066",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD04-098",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-101",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-081",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST08-015",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-043-2",
+      "slug": "deck-043-2",
+      "title": "Green-Red Ξ Gundam",
+      "publishedAt": "2026-09-25",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Build the strongest Banshee Norn and destroy everything!",
+      "colors": [
+        "Green",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-043.php",
+      "mainDeck": [
+        {
+          "cardNo": "EB01-040",
+          "qty": 1
+        },
+        {
+          "cardNo": "GD01-024",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-110",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD03-036",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-109",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-125",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-025",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-110",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-111",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST02-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST08-001",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST08-002",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST08-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST08-012",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-044-1",
+      "slug": "deck-044-1",
+      "title": "Green-Purple Big Zam",
+      "publishedAt": "2026-09-25",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Block the enemy at every turn and annihilate them!",
+      "colors": [
+        "Green",
+        "Purple"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-044.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-026",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD01-027",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-017",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-049",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-050",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-052",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-053",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-056",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-061",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-093",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-129",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST03-011",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-044-2",
+      "slug": "deck-044-2",
+      "title": "Blue-White Psycho Haro",
+      "publishedAt": "2026-09-25",
+      "format": "team-battle",
+      "category": "official-proposed",
+      "summary": "Block the enemy at every turn and annihilate them!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-044.php",
+      "mainDeck": [
+        {
+          "cardNo": "EB01-041",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-042",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-044",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-054",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-055",
+          "qty": 4
+        },
+        {
+          "cardNo": "EB01-082",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-100",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-067",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-097",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST04-015",
+          "qty": 3
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-045",
+      "slug": "deck-045",
+      "title": "ST11 Marine",
+      "publishedAt": "2026-09-25",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "ST11",
+      "summary": "Marine deck—the enemy's defeat lurks in the depths!",
+      "colors": [
+        "Blue",
+        "Purple"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-045.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD05-050",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-015",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST11-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST11-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST11-003",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST11-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST11-007",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST11-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST11-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST11-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST11-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST11-012",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST11-015",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-046",
+      "slug": "deck-046",
+      "title": "ST12 Close Combat",
+      "publishedAt": "2026-09-25",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "ST12",
+      "summary": "Pummel the enemy in a melee with the Close Combat deck!",
+      "colors": [
+        "Purple",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-046.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-044",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-050",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-051",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-093",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD05-111",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST12-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST12-003",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST12-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST12-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST12-009",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST12-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST12-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST12-012",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST12-016",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-047",
+      "slug": "deck-047",
+      "title": "ST13 Bit / Funnel",
+      "publishedAt": "2026-09-25",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "ST13",
+      "summary": "Lock and load long-range weapons with the Bit / Funnel deck!",
+      "colors": [
+        "Green",
+        "Red"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-047.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-112",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-036",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD03-107",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-025",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-111",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-126",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST13-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST13-002",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST13-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST13-008",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST13-009",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST13-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST13-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST13-012",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-048",
+      "slug": "deck-048",
+      "title": "ST14 Heavy Armed",
+      "publishedAt": "2026-09-25",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "ST14",
+      "summary": "Deliver a single massive blow with the Heavy Armed deck!",
+      "colors": [
+        "Green",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-048.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-107",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST14-001",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST14-002",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST14-003",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST14-004",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST14-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST14-006",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST14-007",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST14-009",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST14-011",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST14-012",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST14-013",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST14-014",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST14-016",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-049",
+      "slug": "deck-049",
+      "title": "GD06 Green-White Ghingnham Fleet",
+      "publishedAt": "2026-10-30",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD06",
+      "summary": "Token tactics dominate the battlefield!",
+      "colors": [
+        "Green",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-049.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-079",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD02-129",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-097",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-019",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD06-022",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-069",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-077",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-085",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-105",
+          "qty": 2
+        },
+        {
+          "cardNo": "ST04-001",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST04-012",
+          "qty": 3
+        },
+        {
+          "cardNo": "ST13-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST13-011",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-050",
+      "slug": "deck-050",
+      "title": "GD06 Red-White Gundam Team",
+      "publishedAt": "2026-10-30",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD06",
+      "summary": "Three Units assembled delivers the High Mega Cannon!",
+      "colors": [
+        "Red",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-050.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-079",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-117",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-110",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-111",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-033",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-035",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-039",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-040",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-044",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-045",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-088",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-125",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-051",
+      "slug": "deck-051",
+      "title": "GD06 Blue-White Albion Squad",
+      "publishedAt": "2026-10-30",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD06",
+      "summary": "Bounce the enemy and attack with Albion Squad!",
+      "colors": [
+        "Blue",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-051.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD04-101",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-004",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-009",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-010",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-014",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-080",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-104",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD06-122",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-001",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-005",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST01-010",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-052",
+      "slug": "deck-052",
+      "title": "GD06 Green-Purple Neo Zeon",
+      "publishedAt": "2026-10-30",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD06",
+      "summary": "See your enemy fold before the green-purple Neo Zeon blitz!",
+      "colors": [
+        "Green",
+        "Purple"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-052.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD05-049",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-053",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-056",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-063",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-093",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-095",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-129",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD06-018",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-020",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-023",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-024",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-028",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-029",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-084",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-123",
+          "qty": 2
+        }
+      ],
+      "resourceDeck": []
+    },
+    {
+      "id": "deck-053",
+      "slug": "deck-053",
+      "title": "GD06 Red-White Gjallarhorn",
+      "publishedAt": "2026-10-30",
+      "format": "standard",
+      "category": "official-proposed",
+      "setCode": "GD06",
+      "summary": "Assemble your forces with Bael and the Gjallarhorn deck!",
+      "colors": [
+        "Red",
+        "White"
+      ],
+      "sourceUrl": "https://www.gundam-gcg.com/en/decks/deck-053.php",
+      "mainDeck": [
+        {
+          "cardNo": "GD01-118",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD02-082",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD03-080",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD05-110",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD05-111",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-034",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD06-036",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-037",
+          "qty": 3
+        },
+        {
+          "cardNo": "GD06-048",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-089",
+          "qty": 2
+        },
+        {
+          "cardNo": "GD06-090",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-111",
+          "qty": 4
+        },
+        {
+          "cardNo": "GD06-126",
+          "qty": 4
+        },
+        {
+          "cardNo": "ST05-009",
+          "qty": 4
+        }
+      ],
+      "resourceDeck": []
+    }
+  ]
+}
