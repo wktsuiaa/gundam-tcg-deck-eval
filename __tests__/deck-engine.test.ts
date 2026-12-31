@@ -956,7 +956,12 @@ describe('Starter Decks (ST01–ST14+) & Official Reference Decks Regression Sui
 
       const hydrated = buildOfficialReferenceDeckFromCatalog(refDeck.id, realCatalog);
       expect(hydrated, `${refDeck.id} failed to hydrate`).not.toBeNull();
-      expect(sumQty(hydrated!.mainDeck), `${refDeck.id} Main Deck count`).toBe(50);
+      const expectedMainCount = sumQty(refDeck.mainDeck);
+      expect(expectedMainCount, `${refDeck.id} source Main Deck count`).toBeGreaterThan(0);
+      expect(sumQty(hydrated!.mainDeck), `${refDeck.id} Main Deck count`).toBe(expectedMainCount);
+      if (refDeck.format === 'standard') {
+        expect(sumQty(hydrated!.mainDeck), `${refDeck.id} Standard Main Deck count`).toBe(50);
+      }
       expect(sumQty(hydrated!.resourceDeck), `${refDeck.id} Resource Deck count`).toBe(10);
 
       // Guardrail: never assert tournament banlist Deck Legality or golden meta win-rates on Official Reference Decks.

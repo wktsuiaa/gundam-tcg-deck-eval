@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { OfficialDecksPayload } from '@/types/gundam';
 
 interface JsonSchema {
   $schema?: string;
@@ -443,19 +444,7 @@ describe('JSON Data Contracts (docs/schemas/*.schema.json)', () => {
     const decksSchema = loadJson<JsonSchema>('docs', 'schemas', 'decks.schema.json');
     expect(decksSchema.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
 
-    interface DeckCardEntry {
-      cardNo: string;
-      qty: number;
-    }
-    interface OfficialDeck {
-      id: string;
-      slug: string;
-      format: string;
-      category: string;
-      mainDeck: DeckCardEntry[];
-      resourceDeck: DeckCardEntry[];
-    }
-    const payload = loadJson<{ decks: OfficialDeck[] }>('data', 'decks.json');
+    const payload = loadJson<OfficialDecksPayload>('data', 'decks.json');
 
     expect(validateSchema(payload, decksSchema, decksSchema)).toEqual([]);
     expect(payload.decks.length).toBeGreaterThanOrEqual(1);
@@ -490,17 +479,7 @@ describe('JSON Data Contracts (docs/schemas/*.schema.json)', () => {
     }
     expect(knownCardNos.size).toBeGreaterThan(0);
 
-    interface DeckCardEntry {
-      cardNo: string;
-      qty: number;
-    }
-    interface OfficialDeck {
-      id: string;
-      format: string;
-      mainDeck: DeckCardEntry[];
-      resourceDeck: DeckCardEntry[];
-    }
-    const payload = loadJson<{ decks: OfficialDeck[] }>('data', 'decks.json');
+    const payload = loadJson<OfficialDecksPayload>('data', 'decks.json');
 
     const missingRefs: string[] = [];
     let standardCount = 0;
