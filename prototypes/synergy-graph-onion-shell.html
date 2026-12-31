@@ -1,0 +1,1781 @@
+<!-- Prototype (throwaway — approved O2 Onion-Shell spec for issue #8; never merged to main) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synergy Graph — Approved O2 Onion-Shell Prototype</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-size: 14px;
+      line-height: 1.35;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body { padding-bottom: 24px; }
+    body.strip-open { padding-bottom: 270px; }
+    button { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden { display: none !important; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .app-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    /* Shell 0 Top Chrome: 1 row + conditional warning bar */
+    .top-bar {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .tab-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      flex: 1 1 auto;
+      min-width: 0;
+      scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+    .tab-strip::-webkit-scrollbar { display: none; }
+    .top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .warning-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.35;
+      min-width: 0;
+    }
+    .warning-text { min-width: 0; flex: 1 1 220px; }
+
+    @media (max-width: 639px) {
+      .app-shell { padding: 8px 10px; gap: 8px; }
+      .top-row { flex-wrap: wrap; gap: 6px; }
+      .tab-strip { flex: 1 1 100%; }
+      .top-actions { width: 100%; justify-content: flex-end; }
+    }
+
+    /* Pills & Buttons */
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .pill-btn:hover { border-color: var(--primary); }
+    .pill-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .pill-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+    .pill-sm { padding: 3px 8px; font-size: 12px; font-weight: 600; border-radius: 999px; border: 1px solid var(--border); background: var(--content); white-space: nowrap; flex-shrink: 0; }
+    .pill-sm:hover { border-color: var(--primary); }
+    .tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border); font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+    .soft-primary { background: color-mix(in srgb, var(--primary) 16%, transparent); border-color: color-mix(in srgb, var(--primary) 50%, transparent); color: var(--foreground); }
+    .soft-link { background: color-mix(in srgb, var(--chart-1) 15%, transparent); border-color: color-mix(in srgb, var(--chart-1) 48%, transparent); color: var(--foreground); }
+    .soft-combo { background: color-mix(in srgb, var(--chart-4) 15%, transparent); border-color: color-mix(in srgb, var(--chart-4) 48%, transparent); color: var(--foreground); }
+    .soft-setup { background: color-mix(in srgb, var(--chart-2) 15%, transparent); border-color: color-mix(in srgb, var(--chart-2) 50%, transparent); color: var(--foreground); }
+    .soft-success { background: color-mix(in srgb, var(--success) 15%, transparent); border-color: color-mix(in srgb, var(--success) 48%, transparent); color: var(--foreground); }
+    .soft-warning { background: color-mix(in srgb, var(--warning) 16%, transparent); border-color: color-mix(in srgb, var(--warning) 52%, transparent); color: var(--foreground); }
+    .soft-error { background: color-mix(in srgb, var(--error) 16%, transparent); border-color: color-mix(in srgb, var(--error) 52%, transparent); color: var(--foreground); }
+    .soft-muted { background: color-mix(in srgb, var(--muted-foreground) 10%, transparent); border-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent); color: var(--foreground); }
+
+    .dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
+    .dot-err { background: var(--error); }
+    .dot-warn { background: var(--warning); }
+    .dot-info { background: var(--muted-foreground); }
+
+    /* On-demand ? Key popover */
+    .key-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 45;
+      width: min(330px, calc(100vw - 24px));
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .key-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: var(--content);
+      text-align: left;
+      width: 100%;
+    }
+    .key-item:hover, .key-item:focus-visible, .key-item[aria-expanded="true"] { border-color: var(--primary); outline: none; }
+    .key-tip {
+      display: none;
+      margin-top: 3px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--muted-foreground);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .key-row[data-open="true"] .key-tip,
+    .key-row:hover .key-tip,
+    .key-row:focus-within .key-tip { display: block; }
+
+    /* Pods */
+    .pods-stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .pod-band {
+      position: relative;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      background: var(--card);
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .pod-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--foreground);
+      letter-spacing: -0.01em;
+    }
+    .pod-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      min-width: 0;
+    }
+    .pod-corridor { display: none; }
+    .pod-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; position: relative; z-index: 2; }
+    .pod-svg { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: visible; }
+
+    @media (min-width: 640px) {
+      .pod-grid {
+        grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+        gap: 0;
+        padding: 0 28px;
+        align-items: start;
+      }
+      .pod-corridor { display: block; min-height: 40px; }
+      .pod-svg { display: block; }
+    }
+
+    .standalone-box {
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .standalone-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 6px;
+    }
+    @media (min-width: 640px) {
+      .standalone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 28px; gap: 8px 84px; }
+    }
+
+    /* Card Tiles — 5:7 thumbnail + 2 fixed-height lines for 0px click shift */
+    .card-tile {
+      position: relative;
+      width: 100%;
+      text-align: left;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--content);
+      padding: 6px 10px 6px 8px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      transition: opacity 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
+    }
+    .card-tile:hover { border-color: var(--primary); }
+    .card-tile:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .card-thumb {
+      width: 34px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .card-thumb svg { width: 100%; height: 100%; display: block; }
+    .card-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .card-dim { opacity: 0.22; }
+    .card-focus { border-color: var(--primary) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 34%, transparent); }
+    .card-partner { border-color: var(--link) !important; }
+    .card-partner-best { border-color: var(--success) !important; }
+    .card-err { border-color: color-mix(in srgb, var(--error) 65%, var(--border)); }
+    .card-warn { border-color: color-mix(in srgb, var(--warning) 65%, var(--border)); }
+
+    .card-l1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; height: 20px; flex-shrink: 0; }
+    .card-l1-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
+    .card-name { font-size: 13px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-qty { font-size: 12px; font-weight: 600; color: var(--muted-foreground); flex-shrink: 0; }
+    .card-l2 { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; height: 20px; flex-shrink: 0; font-size: 12px; color: var(--muted-foreground); }
+    .card-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .card-l1 .tag, .card-l2 .tag { padding: 0 6px; line-height: 16px; }
+
+
+    /* O2 Docked Play-Line Strip (Shell 1) */
+    .play-strip {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 38;
+      width: min(960px, calc(100vw - 20px));
+      max-height: 248px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .play-strip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--content);
+      border-bottom: 1px solid var(--card-border);
+      flex-shrink: 0;
+    }
+    .play-strip-body {
+      padding: 8px 12px 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .partner-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: var(--content);
+      text-align: left;
+      width: 100%;
+      font-size: 12px;
+      transition: border-color 120ms ease;
+    }
+    .partner-row:hover { border-color: var(--primary); }
+    .partner-row-left { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; flex: 1 1 auto; }
+    .partner-benefit { color: var(--muted-foreground); font-size: 12px; }
+    @media (max-width: 639px) {
+      .play-strip { max-height: 260px; }
+      .partner-row { flex-direction: column; align-items: flex-start; gap: 3px; }
+    }
+
+    /* Shell 2 Slide-Over Drawer (hidden at rest) */
+    .drawer-root { position: fixed; inset: 0; z-index: 60; }
+    .drawer-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.52); }
+    .drawer-sheet {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(410px, 94vw);
+      background: var(--card);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--content);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    .drawer-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+    .info-box {
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--card-border);
+      background: var(--content);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    /* Toast */
+    .toast-bar {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 70;
+      max-width: min(360px, calc(100vw - 28px));
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-row">
+        <nav id="deck-tabs" class="tab-strip" role="tablist" aria-label="Sample decks"></nav>
+        <div class="top-actions">
+          <button id="reset-btn" type="button" class="pill-btn hidden">Reset</button>
+          <button id="key-btn" type="button" class="pill-btn" aria-expanded="false" aria-controls="key-popover">? Key</button>
+        </div>
+      </div>
+      <div id="key-popover" class="key-popover hidden" role="dialog" aria-label="Visual key">
+        <div style="font-weight:700;font-size:13px;">Reading this map</div>
+        <div style="color:var(--muted-foreground);line-height:1.35;">Click any card to see partners and why they work together. Click <strong>Details</strong> for full card text, odds, and fixes.</div>
+        <div class="key-row" data-key-row="link">
+          <button type="button" class="key-item" aria-expanded="false">
+            <span style="display:inline-flex;align-items:center;gap:7px;">
+              <svg width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--chart-1)" stroke-width="2.2"/><polygon points="20,1.5 27,5 20,8.5" fill="var(--chart-1)"/></svg>
+              <span>Solid line: Pilot Link</span>
+            </span>
+            <span class="mono" style="color:var(--muted-foreground);">?</span>
+          </button>
+          <div class="key-tip">A Pilot or Command Pilot matches this Unit so it attacks right away and turns on its link bonus.</div>
+        </div>
+        <div class="key-row" data-key-row="combo">
+          <button type="button" class="key-item" aria-expanded="false">
+            <span style="display:inline-flex;align-items:center;gap:7px;">
+              <svg width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--chart-4)" stroke-width="2" stroke-dasharray="6 2 2 2"/><polygon points="20,1.5 27,5 20,8.5" fill="var(--chart-4)"/></svg>
+              <span>Dash-dot: Card Combo</span>
+            </span>
+            <span class="mono" style="color:var(--muted-foreground);">?</span>
+          </button>
+          <div class="key-tip">One card directly fetches, deploys, or boosts another card outside a Pilot Link.</div>
+        </div>
+        <div class="key-row" data-key-row="setup">
+          <button type="button" class="key-item" aria-expanded="false">
+            <span style="display:inline-flex;align-items:center;gap:7px;">
+              <svg width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--chart-2)" stroke-width="1.8" stroke-dasharray="4 3"/><polygon points="20,1.8 27,5 20,8.2" fill="var(--card)" stroke="var(--chart-2)" stroke-width="1.4"/></svg>
+              <span>Dashed: Support (on click)</span>
+            </span>
+            <span class="mono" style="color:var(--muted-foreground);">?</span>
+          </button>
+          <div class="key-tip">Hidden at rest to keep the map calm. Click a card to reveal sacrifice, Base, and buff chains.</div>
+        </div>
+        <div class="key-row" data-key-row="issue">
+          <button type="button" class="key-item" aria-expanded="false">
+            <span style="display:inline-flex;align-items:center;gap:7px;">
+              <span class="dot dot-err"></span><span class="dot dot-warn"></span>
+              <span>Colored dot: Deck Issue</span>
+            </span>
+            <span class="mono" style="color:var(--muted-foreground);">?</span>
+          </button>
+          <div class="key-tip">Red marks a Pilot with no matching Unit. Amber marks missing link partners or weak odds.</div>
+        </div>
+      </div>
+    </header>
+
+    <div id="warning-bar" class="warning-bar hidden" role="status"></div>
+
+    <main id="pods-host" class="pods-stack"></main>
+  </div>
+
+  <!-- O2 Shell 1 Docked Play-Line Strip -->
+  <section id="play-strip" class="play-strip hidden" aria-label="Selected card synergies"></section>
+
+  <!-- Shell 2 On-Demand Slide-Over Drawer -->
+  <div id="drawer-root" class="drawer-root hidden" role="dialog" aria-modal="true" aria-label="Card details and deck fixes">
+    <div id="drawer-backdrop" class="drawer-backdrop"></div>
+    <div class="drawer-sheet">
+      <div class="drawer-head">
+        <strong id="drawer-title" style="font-size:14px;">Details</strong>
+        <button id="drawer-close" type="button" class="pill-sm">Close</button>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-bar" class="toast-bar hidden" role="status">
+    <span id="toast-text"></span>
+    <button id="toast-close" type="button" class="pill-sm">OK</button>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ============================================================
+  // 1. CONSTANTS, REAL 5-DECK CORPUS & AST-BASED RECORDS
+  // ============================================================
+  const COLOR_VAR = {
+    Blue: 'var(--chart-1)',
+    White: 'var(--muted-foreground)',
+    Red: 'var(--error)',
+    Green: 'var(--success)',
+    Purple: 'var(--chart-4)',
+  };
+
+  const FAMILY_STYLE = {
+    LINK:   { color: 'var(--chart-1)', dash: '',           width: 2.1 },
+    COMBO:  { color: 'var(--chart-4)', dash: '8 3 2 3',    width: 2.0 },
+    SETUP:  { color: 'var(--chart-2)', dash: '5 3',        width: 1.8 },
+  };
+
+  const KIND_PRIORITY = {
+    LINK: 10,
+    PAIR_FILTER: 9,
+    SPECIAL_MOVE_TRIGGER: 8,
+    DISCARD_CAST: 8,
+    DEPLOY_FROM_TRASH: 8,
+    DEPLOY_FROM_HAND: 8,
+    TOP_DEPLOY: 8,
+    READY_BLOCKER: 8,
+    RECUR: 7,
+    TUTOR: 7,
+    NAME_BUFF: 7,
+    SACRIFICE_DEATH: 6,
+    SACRIFICE_DRAW: 6,
+    SACRIFICE_UNLOCK: 6,
+    REST_PING: 5,
+    MILL_FUEL: 4,
+    BASE_BUFF: 3,
+    BROAD_BUFF: 2,
+    GUARD_BASE: 1,
+  };
+
+  // Kinds surfaced immediately in Shell 1 primary list (so sacrifice/death cards never hide their main engine behind an expand click)
+  const PRIMARY_ON_FOCUS = new Set([
+    'LINK', 'PAIR_FILTER', 'SPECIAL_MOVE_TRIGGER', 'DISCARD_CAST', 'RECUR',
+    'DEPLOY_FROM_TRASH', 'DEPLOY_FROM_HAND', 'TOP_DEPLOY', 'TUTOR',
+    'READY_BLOCKER', 'NAME_BUFF', 'SACRIFICE_DEATH', 'SACRIFICE_DRAW', 'SACRIFICE_UNLOCK',
+  ]);
+
+  // Real corpus decks modeled directly from data/effects/*.json lowered actions.
+  const DECKS = {
+    mf: {
+      id: 'mf',
+      label: 'Red/White MF',
+      pods: [
+        { id: 'pod-domon', title: 'Domon & Shining' },
+        { id: 'pod-cmd', title: 'Command Pilots' },
+        { id: 'pod-sup', title: 'Support & Base' },
+      ],
+      combos: [
+        { id: 'special-move', label: 'Special Move Loop' },
+        { id: 'gf-links', label: 'Gundam Fighter Links' },
+      ],
+      cards: [
+        { id: 'GD05-097', name: 'Domon Kasshu', color: 'White', lv: 4, cost: 1, stats: '+2/+1', qty: 4, traits: ['Gundam Fighter', 'Shuffle Alliance'], pod: 'pod-domon', side: 'left',
+          ast: { role: 'Pilot', link: '', linkBenefit: 'draws 1 & casts Special Move free' },
+          eff: '【When Paired】Draw 1, discard 1; if (Special Move) Command, activate its 【Main】.' },
+        { id: 'GD05-068', name: 'Shining Gundam (Super Mode)', color: 'White', lv: 6, cost: 5, stats: '4/5', qty: 3, traits: ['MF', 'Shuffle Alliance'], pod: 'pod-domon', side: 'right',
+          // shortcut: data/effects/GD05.json currently lowers GD05-068 Special Move trigger as WHEN_ATTACKED; upgrade when Lowering adds COMMAND_ACTIVATED trigger.
+          ast: { role: 'Unit', link: '[Domon Kasshu]', linkBenefit: 'gains +2 AP on attack', onSpecialMove: 'grant_suppression' },
+          eff: 'When you activate a (Special Move) Command, gains <Suppression>. 【During Link】【Attack】AP+2.' },
+        { id: 'GD06-071', name: 'Shining Gundam (Meikyo Shisui)', color: 'White', lv: 6, cost: 5, stats: '4/4', qty: 3, traits: ['MF', 'Shuffle Alliance'], pod: 'pod-domon', side: 'right',
+          // shortcut: data/effects/GD06.json currently lowers GD06-071 Special Move trigger as WHEN_ATTACKED; upgrade when Lowering adds COMMAND_ACTIVATED trigger.
+          ast: { role: 'Unit', link: '[Domon Kasshu]', onSpecialMove: 'ap_swing_2' },
+          eff: 'When you activate a (Special Move) Command, enemy Unit AP-2 & this Unit AP+2.' },
+        { id: 'GD05-066', name: 'Shining Gundam', color: 'White', lv: 4, cost: 3, stats: '3/4', qty: 4, traits: ['MF', 'Shuffle Alliance'], pod: 'pod-domon', side: 'right',
+          ast: { role: 'Unit', link: '[Domon Kasshu]', linkBenefit: 'readies 1 Resource on attack', recurEffect: 'exiles 2 MF Units to return' },
+          eff: '【Deploy】Exile 2 (MF) Units from trash to recur 1 (Special Move) Command. 【Attack】Ready 1 Resource.' },
+
+        { id: 'GD05-113', name: 'Rose Screamer', color: 'Red', lv: 3, cost: 1, stats: '+1/+1', qty: 3, traits: ['Gundam Fighter', 'Shuffle Alliance', 'Special Move'], pod: 'pod-cmd', side: 'left',
+          ast: { role: 'Command Pilot', link: '', cmdTiming: 'MAIN', mainBenefit: '+2 AP' },
+          eff: '【Main】Friendly (MF) Unit AP≤4 gets AP+2; may pair from trash with a (MF) Unit. 【Pilot】[George de Sand]' },
+        { id: 'GD05-122', name: 'Graviton Hammer', color: 'White', lv: 4, cost: 1, stats: '+0/+2', qty: 3, traits: ['Gundam Fighter', 'Shuffle Alliance', 'Special Move'], pod: 'pod-cmd', side: 'left',
+          ast: { role: 'Command Pilot', link: '', cmdTiming: 'MAIN', mainBenefit: 'Rest enemy Lv≤4' },
+          eff: '【Main】Rest 1 enemy Unit Lv≤4; may pair from trash with a (MF) Unit. 【Pilot】[Argo Gulskii]' },
+        { id: 'GD06-119', name: 'Sturm und Drang', color: 'White', lv: 5, cost: 1, stats: '+1/+2', qty: 3, traits: ['Gundam Fighter', 'Special Move', 'DG Cells'], pod: 'pod-cmd', side: 'left',
+          ast: { role: 'Command Pilot', link: '', cmdTiming: 'ACTION', mainBenefit: 'Rest enemy HP≤3' },
+          eff: '【Action】Rest 1 enemy Unit HP≤3; may pair from trash with a (MF) Unit. 【Pilot】[Schwarz Bruder]' },
+        { id: 'GD05-112', name: 'Hoka Kyoten Juzetsujin', color: 'Red', lv: 4, cost: 1, stats: '+2/+0', qty: 3, traits: ['Gundam Fighter', 'Shuffle Alliance', 'Special Move'], pod: 'pod-cmd', side: 'left',
+          ast: { role: 'Command Pilot', link: '', cmdTiming: 'MAIN', mainBenefit: '<Breach 3>' },
+          eff: '【Main】Friendly (MF) Unit without <Breach> gains <Breach 3>; may pair from trash. 【Pilot】[Sai Saici]' },
+        { id: 'GD05-044', name: 'Gundam Rose', color: 'Red', lv: 3, cost: 2, stats: '3/3', qty: 3, traits: ['MF', 'Shuffle Alliance'], pod: 'pod-cmd', side: 'right',
+          ast: { role: 'Unit', link: '[George de Sand]', refireTiming: 'MAIN' },
+          eff: '【During Link】【Attack】Activate 【Main】 on paired card.' },
+        { id: 'GD05-076', name: 'Bolt Gundam', color: 'White', lv: 4, cost: 2, stats: '4/3', qty: 3, traits: ['MF', 'Shuffle Alliance'], pod: 'pod-cmd', side: 'right',
+          ast: { role: 'Unit', link: '[Argo Gulskii]', refireTiming: 'MAIN' },
+          eff: '【During Link】【Attack】Activate 【Main】 on paired card.' },
+        { id: 'GD06-066', name: 'Shadow Gundam', color: 'White', lv: 6, cost: 4, stats: '5/4', qty: 3, traits: ['MF'], pod: 'pod-cmd', side: 'right',
+          // shortcut: data/effects/GD06.json currently lowers GD06-066 as ACTIVATE_MAIN_EFFECT; upgrade when Lowering distinguishes ACTIVATE_ACTION_EFFECT.
+          ast: { role: 'Unit', link: '(Gundam Fighter) Trait', refireTiming: 'ACTION', keywords: ['Blocker'] },
+          eff: '<Blocker>. 【During Link】【Attack】Activate 【Action】 on paired card.' },
+        { id: 'GD05-072', name: 'Rising Gundam', color: 'White', lv: 4, cost: 3, stats: '4/3', qty: 3, traits: ['MF'], pod: 'pod-cmd', side: 'right',
+          ast: { role: 'Unit', link: '(Gundam Fighter) Trait', linkBenefit: 'rests enemy HP≤4' },
+          eff: '【When Linked】Rest 1 enemy Unit HP≤4.' },
+
+        { id: 'GD05-120', name: 'Shining Finger', color: 'White', lv: 4, cost: 1, stats: '-/-', qty: 3, traits: ['Shuffle Alliance', 'Special Move'], pod: 'pod-sup', side: 'left',
+          ast: { role: 'Command', link: '', cmdTiming: 'MAIN/ACTION', mainBenefit: 'Rest HP≤4 & <First Strike>' },
+          eff: '【Main】/【Action】Rest enemy Unit HP≤4; friendly "Shining Gundam" gains <First Strike>.' },
+        { id: 'GD05-075', name: 'Royal Gundam', color: 'White', lv: 2, cost: 2, stats: '3/2', qty: 3, traits: ['MF'], pod: 'pod-sup', side: 'right',
+          ast: { role: 'Unit', link: '', keywords: ['Blocker'] },
+          eff: '<Blocker>. Can\'t attack enemy player.' },
+        { id: 'GD05-042', name: 'Shining Gundam', color: 'Red', lv: 2, cost: 1, stats: '2/2', qty: 3, traits: ['MF', 'Shuffle Alliance'], pod: 'pod-sup', side: 'right',
+          ast: { role: 'Unit', link: '' },
+          eff: 'Stats only (early curve & Shining Finger target).' },
+        { id: 'GD05-128', name: 'Gundam Fight', color: 'Red', lv: 3, cost: 1, stats: '-/5', qty: 3, traits: ['Stronghold'], pod: 'pod-sup', side: 'right',
+          ast: { role: 'Base', link: '', baseEffect: 'Rests Base to grant +2 AP.' },
+          eff: '【Activate･Main】Rest: if friendly (MF) Link Unit in play, friendly Unit AP+2.' },
+      ],
+      rawEdges: [
+        { source: 'GD05-097', target: 'GD05-068', kind: 'LINK', primary: true },
+        { source: 'GD05-097', target: 'GD06-071', kind: 'LINK', primary: true },
+        { source: 'GD05-097', target: 'GD05-066', kind: 'LINK', primary: true },
+        { source: 'GD05-113', target: 'GD05-044', kind: 'LINK', primary: true },
+        { source: 'GD05-113', target: 'GD05-044', kind: 'BROAD_BUFF', primary: false },
+        { source: 'GD05-122', target: 'GD05-076', kind: 'LINK', primary: true },
+        { source: 'GD06-119', target: 'GD06-066', kind: 'LINK', primary: true },
+        { source: 'GD05-113', target: 'GD06-066', kind: 'LINK', primary: true },
+        { source: 'GD05-122', target: 'GD06-066', kind: 'LINK', primary: true },
+        { source: 'GD05-112', target: 'GD06-066', kind: 'LINK', primary: true },
+        { source: 'GD05-112', target: 'GD06-066', kind: 'BROAD_BUFF', primary: false },
+        { source: 'GD06-119', target: 'GD05-072', kind: 'LINK', primary: true },
+        { source: 'GD05-113', target: 'GD05-072', kind: 'LINK', primary: true },
+        { source: 'GD05-113', target: 'GD05-072', kind: 'BROAD_BUFF', primary: false },
+        { source: 'GD05-097', target: 'GD06-066', kind: 'LINK', primary: true, comboId: 'gf-links' },
+        { source: 'GD05-097', target: 'GD05-072', kind: 'LINK', primary: true, comboId: 'gf-links' },
+        { source: 'GD05-113', target: 'GD05-097', kind: 'DISCARD_CAST', primary: true, comboId: 'special-move' },
+        { source: 'GD05-122', target: 'GD05-097', kind: 'DISCARD_CAST', primary: true, comboId: 'special-move' },
+        { source: 'GD05-112', target: 'GD05-097', kind: 'DISCARD_CAST', primary: true, comboId: 'special-move' },
+        { source: 'GD05-120', target: 'GD05-097', kind: 'DISCARD_CAST', primary: true, comboId: 'special-move' },
+        { source: 'GD05-113', target: 'GD05-068', kind: 'SPECIAL_MOVE_TRIGGER', primary: true, comboId: 'special-move' },
+        { source: 'GD05-113', target: 'GD05-068', kind: 'BROAD_BUFF', primary: false, comboId: 'special-move' },
+        { source: 'GD06-119', target: 'GD05-068', kind: 'SPECIAL_MOVE_TRIGGER', primary: true, comboId: 'special-move' },
+        { source: 'GD05-120', target: 'GD05-068', kind: 'SPECIAL_MOVE_TRIGGER', primary: true, comboId: 'special-move' },
+        { source: 'GD05-112', target: 'GD06-071', kind: 'SPECIAL_MOVE_TRIGGER', primary: true, comboId: 'special-move' },
+        { source: 'GD05-120', target: 'GD06-071', kind: 'SPECIAL_MOVE_TRIGGER', primary: true, comboId: 'special-move' },
+        { source: 'GD05-066', target: 'GD05-120', kind: 'RECUR', primary: true, comboId: 'special-move' },
+        { source: 'GD05-120', target: 'GD05-066', kind: 'NAME_BUFF', primary: true, comboId: 'special-move' },
+        { source: 'GD05-120', target: 'GD05-042', kind: 'NAME_BUFF', primary: true },
+        { source: 'GD05-128', target: 'GD05-068', kind: 'BASE_BUFF', primary: false },
+        { source: 'GD05-128', target: 'GD05-044', kind: 'BASE_BUFF', primary: false },
+        { source: 'GD05-128', target: 'GD05-076', kind: 'BASE_BUFF', primary: false },
+        { source: 'GD05-075', target: 'GD05-128', kind: 'GUARD_BASE', primary: false },
+        { source: 'GD05-113', target: 'GD05-066', kind: 'BROAD_BUFF', primary: false },
+        { source: 'GD05-113', target: 'GD05-042', kind: 'BROAD_BUFF', primary: false },
+        { source: 'GD05-112', target: 'GD05-044', kind: 'BROAD_BUFF', primary: false },
+        { source: 'GD05-112', target: 'GD05-076', kind: 'BROAD_BUFF', primary: false },
+      ],
+      prereqs: {
+        'GD05-128': { status: 'reliable', text: 'Reliable · 99% (22 MF Link matches)' },
+        'GD05-066': { status: 'reliable', text: 'Reliable · 98% (12 Special Move targets)' },
+      },
+      flaws: [],
+    },
+
+    sazabi: {
+      id: 'sazabi',
+      label: 'Purple Sazabi',
+      pods: [
+        { id: 'pod-char', title: 'Char & Sazabi' },
+        { id: 'pod-quess', title: 'Quess & Death Triggers' },
+        { id: 'pod-gyunei', title: 'Gyunei, Fodder & Axis' },
+      ],
+      combos: [
+        { id: 'sac-loop', label: 'Self-Sacrifice Loop' },
+        { id: 'trash-rec', label: 'Trash Recursion' },
+      ],
+      cards: [
+        { id: 'GD05-093', name: 'Char Aznable', color: 'Purple', lv: 5, cost: 1, stats: '+2/+2', qty: 4, traits: ['Neo Zeon', 'Newtype'], pod: 'pod-char', side: 'left',
+          ast: { role: 'Pilot', link: '', linkBenefit: 'deploys Axis from trash' },
+          eff: '【When Linked】Deploy 1 (Neo Zeon) Base from trash.' },
+        { id: 'GD05-115', name: 'Newtype Labs Director', color: 'Purple', lv: 6, cost: 2, stats: '-/-', qty: 2, traits: [], pod: 'pod-char', side: 'left',
+          ast: { role: 'Command', link: '', recurEffect: 'returns Pilot from trash' },
+          eff: '【Main】Add 1 (Neo Zeon) Pilot from trash to hand.' },
+        { id: 'GD05-049', name: 'Sazabi (Lv7)', color: 'Purple', lv: 7, cost: 5, stats: '5/5', qty: 3, traits: ['Neo Zeon'], pod: 'pod-char', side: 'right',
+          ast: { role: 'Unit', link: '[Char Aznable]', selfSacrifice: 'enemy_destroy', keywords: ['Suppression'] },
+          eff: '<Suppression>. 【Attack】Destroy 1 friendly Unit → opponents destroy 1 non-battling Unit.' },
+        { id: 'GD05-052', name: 'Sazabi (Lv5)', color: 'Purple', lv: 5, cost: 4, stats: '5/4', qty: 4, traits: ['Neo Zeon'], pod: 'pod-char', side: 'right',
+          ast: { role: 'Unit', link: '[Char Aznable]', selfSacrifice: 'mill_and_add' },
+          eff: '【Deploy】Destroy 1 other friendly Unit → mill 3, add 1 milled (Neo Zeon) Unit to hand.' },
+
+        { id: 'GD05-094', name: 'Quess Paraya', color: 'Purple', lv: 3, cost: 1, stats: '+1/+1', qty: 4, traits: ['Neo Zeon', 'Newtype'], pod: 'pod-quess', side: 'left',
+          ast: { role: 'Pilot', link: '', onDestroyed: 'shield_2', linkBenefit: 'cuts battle dmg by 2 if destroyed' },
+          eff: '【Destroyed】Friendly (Neo Zeon) Unit reduces enemy battle damage by 2.' },
+        { id: 'GD05-053', name: "Quess's Jagd Doga", color: 'Purple', lv: 3, cost: 2, stats: '3/2', qty: 4, traits: ['Neo Zeon'], pod: 'pod-quess', side: 'right',
+          ast: { role: 'Unit', link: '[Quess Paraya]', onDestroyed: 'return_to_hand' },
+          eff: '【Destroyed】If destroyed by your (Neo Zeon) card effect, return to hand from trash.' },
+        { id: 'GD05-054', name: 'Alpha Azieru', color: 'Purple', lv: 8, cost: 7, stats: '6/5', qty: 3, traits: ['Neo Zeon'], pod: 'pod-quess', side: 'right',
+          ast: { role: 'Unit', link: '[Quess Paraya]', onFriendlyDestroyed: 'draw_1', keywords: ['Blocker'] },
+          eff: '<Blocker>. 【Once per Turn】When your Unit is destroyed by an effect, draw 1.' },
+
+        { id: 'GD05-095', name: 'Gyunei Guss', color: 'Purple', lv: 4, cost: 1, stats: '+2/+1', qty: 3, traits: ['Neo Zeon', 'Cyber-Newtype'], pod: 'pod-gyunei', side: 'left',
+          ast: { role: 'Pilot', link: '', linkBenefit: 'grants <Blocker>' },
+          eff: 'While paired Unit is (Neo Zeon), gains <Blocker>.' },
+        { id: 'GD05-116', name: "Veteran's Pride", color: 'Purple', lv: 2, cost: 1, stats: '+1/+0', qty: 3, traits: ['Neo Zeon'], pod: 'pod-gyunei', side: 'left',
+          ast: { role: 'Command Pilot', link: '', cmdTiming: 'MAIN/ACTION', mainBenefit: 'Destroy enemy Lv≤2' },
+          eff: '【Main】/【Action】Destroy enemy Unit Lv≤2. 【Pilot】[Rezin Schnyder] (no friendly Death Trigger edge).' },
+        { id: 'GD05-057', name: "Gyunei's Jagd Doga (Lv4)", color: 'Purple', lv: 4, cost: 3, stats: '4/3', qty: 3, traits: ['Neo Zeon'], pod: 'pod-gyunei', side: 'right',
+          ast: { role: 'Unit', link: '[Gyunei Guss]', selfSacrifice: 'ready_self' },
+          eff: '【Activate･Main】Destroy 1 other friendly Unit → ready this Unit.' },
+        { id: 'GD05-056', name: "Rezin's Geara Doga", color: 'Purple', lv: 4, cost: 2, stats: '3/4', qty: 3, traits: ['Neo Zeon'], pod: 'pod-gyunei', side: 'right',
+          ast: { role: 'Unit', link: '(Neo Zeon) Trait' },
+          eff: 'Stats only.' },
+        { id: 'GD05-063', name: "Gyunei's Jagd Doga (Lv3)", color: 'Purple', lv: 3, cost: 2, stats: '3/2', qty: 3, traits: ['Neo Zeon'], pod: 'pod-gyunei', side: 'right',
+          ast: { role: 'Unit', link: '(Neo Zeon) Trait' },
+          eff: 'Stats only.' },
+        { id: 'GD05-061', name: 'Geara Doga', color: 'Purple', lv: 2, cost: 2, stats: '3/1', qty: 4, traits: ['Neo Zeon'], pod: 'pod-gyunei', side: 'right',
+          ast: { role: 'Unit', link: '', keywords: ['Blocker'] },
+          eff: 'While another (Neo Zeon) Unit is in play, gains <Blocker>.' },
+        { id: 'GD05-062', name: 'Hobby Hizack', color: 'Purple', lv: 2, cost: 1, stats: '2/2', qty: 4, traits: ['Neo Zeon'], pod: 'pod-gyunei', side: 'right',
+          ast: { role: 'Unit', link: '' },
+          eff: 'Stats only (early sacrifice fodder).' },
+        { id: 'GD05-129', name: 'Axis', color: 'Purple', lv: 4, cost: 1, stats: '-/6', qty: 3, traits: ['Neo Zeon', 'Stronghold'], pod: 'pod-gyunei', side: 'right',
+          ast: { role: 'Base', link: '', onFriendlyDestroyed: 'deploy_lv3_nz' },
+          eff: '【Activate･Main】Rest: if friendly Unit destroyed by your (Neo Zeon) effect this turn, deploy Lv≤3 (Neo Zeon) Unit from hand.' },
+      ],
+      rawEdges: [
+        { source: 'GD05-093', target: 'GD05-049', kind: 'LINK', primary: true },
+        { source: 'GD05-093', target: 'GD05-052', kind: 'LINK', primary: true },
+        { source: 'GD05-094', target: 'GD05-053', kind: 'LINK', primary: true },
+        { source: 'GD05-094', target: 'GD05-054', kind: 'LINK', primary: true },
+        { source: 'GD05-095', target: 'GD05-057', kind: 'LINK', primary: true },
+        { source: 'GD05-116', target: 'GD05-056', kind: 'LINK', primary: true },
+        { source: 'GD05-116', target: 'GD05-063', kind: 'LINK', primary: true },
+        { source: 'GD05-093', target: 'GD05-056', kind: 'LINK', primary: true, comboId: 'trash-rec' },
+        { source: 'GD05-093', target: 'GD05-129', kind: 'DEPLOY_FROM_TRASH', primary: true, comboId: 'trash-rec' },
+        { source: 'GD05-115', target: 'GD05-093', kind: 'RECUR', primary: true, comboId: 'trash-rec' },
+        { source: 'GD05-115', target: 'GD05-094', kind: 'RECUR', primary: true, comboId: 'trash-rec' },
+        { source: 'GD05-115', target: 'GD05-095', kind: 'RECUR', primary: true, comboId: 'trash-rec' },
+        { source: 'GD05-129', target: 'GD05-053', kind: 'DEPLOY_FROM_HAND', primary: true, comboId: 'sac-loop' },
+        { source: 'GD05-129', target: 'GD05-062', kind: 'DEPLOY_FROM_HAND', primary: true },
+        { source: 'GD05-129', target: 'GD05-061', kind: 'DEPLOY_FROM_HAND', primary: true },
+        { source: 'GD05-061', target: 'GD05-129', kind: 'GUARD_BASE', primary: false },
+        { source: 'GD05-049', target: 'GD05-053', kind: 'SACRIFICE_DEATH', primary: false, comboId: 'sac-loop' },
+        { source: 'GD05-052', target: 'GD05-053', kind: 'SACRIFICE_DEATH', primary: false, comboId: 'sac-loop' },
+        { source: 'GD05-057', target: 'GD05-053', kind: 'SACRIFICE_DEATH', primary: false, comboId: 'sac-loop' },
+        { source: 'GD05-049', target: 'GD05-054', kind: 'SACRIFICE_DRAW', primary: false, comboId: 'sac-loop' },
+        { source: 'GD05-052', target: 'GD05-054', kind: 'SACRIFICE_DRAW', primary: false, comboId: 'sac-loop' },
+        { source: 'GD05-057', target: 'GD05-054', kind: 'SACRIFICE_DRAW', primary: false, comboId: 'sac-loop' },
+        { source: 'GD05-049', target: 'GD05-129', kind: 'SACRIFICE_UNLOCK', primary: false, comboId: 'sac-loop' },
+        { source: 'GD05-052', target: 'GD05-129', kind: 'SACRIFICE_UNLOCK', primary: false, comboId: 'sac-loop' },
+        { source: 'GD05-052', target: 'GD05-115', kind: 'MILL_FUEL', primary: false },
+        { source: 'GD05-054', target: 'GD05-129', kind: 'GUARD_BASE', primary: false },
+      ],
+      prereqs: {
+        'GD05-129': { status: 'reliable', text: 'Reliable · 97% (15 Lv≤3 Neo Zeon Units)' },
+        'GD05-093': { status: 'shaky', text: 'Shaky · 45% (3 Axis Bases in deck)' },
+      },
+      flaws: [],
+    },
+
+    st06: {
+      id: 'st06',
+      label: 'ST06 Clan',
+      pods: [
+        { id: 'pod-red', title: 'Machu & Gaia' },
+        { id: 'pod-green', title: 'Shuji & Ortega' },
+      ],
+      combos: [
+        { id: 'clan-links', label: 'Clan Links' },
+        { id: 'clan-tutor', label: 'Clan Search & Bases' },
+      ],
+      cards: [
+        { id: 'ST06-009', name: 'Amate Yuzuriha (Machu)', color: 'Red', lv: 4, cost: 1, stats: '+2/+1', qty: 4, traits: ['Clan', 'Newtype'], pod: 'pod-red', side: 'left',
+          ast: { role: 'Pilot', link: '', linkBenefit: 'checks top card for Clan' },
+          eff: '【When Linked】Look top card; if (Clan), reveal and add to hand.' },
+        { id: 'ST06-011', name: 'Ruthless Tactics', color: 'Red', lv: 3, cost: 1, stats: '+1/+0', qty: 4, traits: ['Clan'], pod: 'pod-red', side: 'left',
+          ast: { role: 'Command Pilot', link: '', cmdTiming: 'MAIN/ACTION', mainBenefit: '+2 AP to Clan Units' },
+          eff: '【Main】/【Action】1–2 friendly (Clan) Units get AP+2. 【Pilot】[Gaia (GQ)]' },
+        { id: 'ST06-001', name: 'GQuuuuuuX (Lv5)', color: 'Red', lv: 5, cost: 3, stats: '4/4', qty: 2, traits: ['Clan'], pod: 'pod-red', side: 'right',
+          ast: { role: 'Unit', link: '[Amate Yuzuriha (Machu)]', linkBenefit: 'gains <First Strike>' },
+          eff: '【When Linked】If another (Clan) Unit in play, gains <First Strike>.' },
+        { id: 'ST06-002', name: 'GQuuuuuuX (Lv4)', color: 'Red', lv: 4, cost: 3, stats: '4/2', qty: 4, traits: ['Clan'], pod: 'pod-red', side: 'right',
+          ast: { role: 'Unit', link: '[Amate Yuzuriha (Machu)]' },
+          eff: '【Deploy】If another (Clan) Unit in play, deal 1 dmg to enemy Unit.' },
+        { id: 'ST06-003', name: "Gaia's Rick Dom (GQ)", color: 'Red', lv: 2, cost: 2, stats: '2/2', qty: 3, traits: ['Clan'], pod: 'pod-red', side: 'right',
+          ast: { role: 'Unit', link: '[Gaia]' },
+          eff: '【Activate･Main】<Support 1>.' },
+        { id: 'ST06-014', name: 'Clan Battle', color: 'Red', lv: 3, cost: 1, stats: '-/5', qty: 3, traits: ['Clan', 'Stronghold'], pod: 'pod-red', side: 'right',
+          ast: { role: 'Base', link: '', baseEffect: 'Rests Base to grant +2 AP.' },
+          eff: '【Activate･Main】Rest: if friendly (Clan) Link Unit, Unit gets AP+2.' },
+
+        { id: 'ST06-010', name: 'Shuji Itō', color: 'Green', lv: 4, cost: 1, stats: '+1/+2', qty: 4, traits: ['Clan', 'Newtype'], pod: 'pod-green', side: 'left',
+          ast: { role: 'Pilot', link: '', linkBenefit: 'checks top card on attack' },
+          eff: '【During Link】【Attack】If (Clan) Unit in play, look top card.' },
+        { id: 'ST06-013', name: 'Fierce Unity', color: 'Green', lv: 3, cost: 1, stats: '+1/+0', qty: 4, traits: ['Clan'], pod: 'pod-green', side: 'left',
+          ast: { role: 'Command Pilot', link: '', cmdTiming: 'ACTION', mainBenefit: 'Prevent Lv≤2 battle dmg' },
+          eff: '【Action】1–2 (Clan) Units prevent Lv≤2 battle dmg. 【Pilot】[Ortega (GQ)]' },
+        { id: 'ST06-012', name: 'Schoolgirl and Smuggler', color: 'Green', lv: 1, cost: 1, stats: '-/-', qty: 3, traits: [], pod: 'pod-green', side: 'left',
+          ast: { role: 'Command', link: '', tutorEffect: 'top 3 Clan cards' },
+          eff: '【Main】Look top 3; reveal 1 (Clan) Unit/Pilot card to hand.' },
+        { id: 'ST06-005', name: 'Red Gundam (Breach)', color: 'Green', lv: 4, cost: 3, stats: '4/3', qty: 2, traits: ['Clan'], pod: 'pod-green', side: 'right',
+          ast: { role: 'Unit', link: '[Shuji Itō]', keywords: ['Breach 1'] },
+          eff: '<Breach 1>.' },
+        { id: 'ST06-006', name: 'Red Gundam', color: 'Green', lv: 4, cost: 2, stats: '3/4', qty: 4, traits: ['Clan'], pod: 'pod-green', side: 'right',
+          ast: { role: 'Unit', link: '[Shuji Itō]' },
+          eff: 'Stats only.' },
+        { id: 'ST06-007', name: "Ortega's Rick Dom (GQ)", color: 'Green', lv: 3, cost: 2, stats: '3/2', qty: 3, traits: ['Clan'], pod: 'pod-green', side: 'right',
+          ast: { role: 'Unit', link: '[Ortega]' },
+          eff: '【Deploy】Other (Clan) Unit may attack active enemy Unit AP≤3.' },
+        { id: 'ST06-008', name: "Sugai's Gelgoog (GQ)", color: 'Green', lv: 3, cost: 2, stats: '3/3', qty: 4, traits: ['Clan'], pod: 'pod-green', side: 'right',
+          ast: { role: 'Unit', link: '(Clan) Trait' },
+          eff: 'Stats only.' },
+        { id: 'ST06-015', name: 'Kaneban Co., Ltd.', color: 'Green', lv: 4, cost: 2, stats: '-/5', qty: 3, traits: ['Clan', 'Stronghold'], pod: 'pod-green', side: 'right',
+          ast: { role: 'Base', link: '', baseEffect: 'Grants <Breach 3> when a Clan Unit links.' },
+          eff: '【Once per Turn】When friendly (Clan) Unit links, gains <Breach 3>.' },
+        { id: 'ST06-004', name: 'Gelgoog (GQ)', color: 'Red', lv: 2, cost: 1, stats: '2/2', qty: 3, traits: ['Zeon'], pod: null, side: 'right',
+          ast: { role: 'Unit', link: '' },
+          eff: 'Stats only ((Zeon) only — zero (Clan) synergy).' },
+      ],
+      rawEdges: [
+        { source: 'ST06-009', target: 'ST06-001', kind: 'LINK', primary: true },
+        { source: 'ST06-009', target: 'ST06-002', kind: 'LINK', primary: true },
+        { source: 'ST06-011', target: 'ST06-003', kind: 'LINK', primary: true },
+        { source: 'ST06-010', target: 'ST06-005', kind: 'LINK', primary: true },
+        { source: 'ST06-010', target: 'ST06-006', kind: 'LINK', primary: true },
+        { source: 'ST06-013', target: 'ST06-007', kind: 'LINK', primary: true },
+        { source: 'ST06-010', target: 'ST06-008', kind: 'LINK', primary: true },
+        { source: 'ST06-013', target: 'ST06-008', kind: 'LINK', primary: true },
+        { source: 'ST06-009', target: 'ST06-008', kind: 'LINK', primary: true, comboId: 'clan-links' },
+        { source: 'ST06-011', target: 'ST06-008', kind: 'LINK', primary: true, comboId: 'clan-links' },
+        { source: 'ST06-012', target: 'ST06-001', kind: 'TUTOR', primary: true, comboId: 'clan-tutor' },
+        { source: 'ST06-012', target: 'ST06-009', kind: 'TUTOR', primary: true, comboId: 'clan-tutor' },
+        { source: 'ST06-014', target: 'ST06-005', kind: 'BASE_BUFF', primary: false, comboId: 'clan-tutor' },
+        { source: 'ST06-015', target: 'ST06-001', kind: 'BASE_BUFF', primary: false, comboId: 'clan-tutor' },
+        { source: 'ST06-015', target: 'ST06-005', kind: 'BASE_BUFF', primary: false },
+      ],
+      prereqs: {
+        'ST06-012': { status: 'reliable', text: 'Reliable · 99% (44 Clan matches in top 3)' },
+      },
+      flaws: [
+        { id: 'f-st06-004', severity: 'info', cardNo: 'ST06-004', title: 'Isolated Tech Card', short: 'No deck synergy', detail: 'Gelgoog (GQ) carries (Zeon) only — zero (Clan) Link or combo edges.' },
+      ],
+    },
+
+    st01: {
+      id: 'st01',
+      label: 'ST01',
+      pods: [
+        { id: 'pod-wbt', title: 'White Base Team' },
+        { id: 'pod-acad', title: 'Academy' },
+      ],
+      combos: [],
+      cards: [
+        { id: 'ST01-010', name: 'Amuro Ray', color: 'Blue', lv: 4, cost: 1, stats: '+2/+1', qty: 4, traits: ['Earth Federation', 'White Base Team', 'Newtype'], pod: 'pod-wbt', side: 'left',
+          ast: { role: 'Pilot', link: '', linkBenefit: 'rests enemy HP≤5' },
+          eff: '【When Paired】Rest enemy Unit HP≤5.' },
+        { id: 'ST01-013', name: "Kai's Resolve", color: 'Blue', lv: 3, cost: 1, stats: '+1/+0', qty: 3, traits: ['Earth Federation', 'White Base Team'], pod: 'pod-wbt', side: 'left',
+          ast: { role: 'Command Pilot', link: '', cmdTiming: 'MAIN', mainBenefit: 'Heal 3 HP' },
+          eff: '【Main】Friendly Unit recovers 3 HP. 【Pilot】[Kai Shiden]' },
+        { id: 'ST01-012', name: 'Thoroughly Damaged', color: 'Blue', lv: 2, cost: 1, stats: '+0/+1', qty: 3, traits: ['Earth Federation', 'White Base Team'], pod: 'pod-wbt', side: 'left',
+          ast: { role: 'Command Pilot', link: '', cmdTiming: 'MAIN', mainBenefit: 'Ping rested enemy for 1' },
+          eff: '【Main】Rested enemy Unit takes 1 dmg. 【Pilot】[Hayato Kobayashi]' },
+        { id: 'ST01-001', name: 'Gundam', color: 'Blue', lv: 4, cost: 3, stats: '3/4', qty: 2, traits: ['Earth Federation', 'White Base Team'], pod: 'pod-wbt', side: 'right',
+          ast: { role: 'Unit', link: '[Amuro Ray]', keywords: ['Repair 2'], linkBenefit: 'all Units get +1 AP' },
+          eff: '<Repair 2>. 【During Pair】Your turn, all Units AP+1.' },
+        { id: 'ST01-002', name: 'Gundam (MA Form)', color: 'Blue', lv: 5, cost: 3, stats: '4/3', qty: 3, traits: ['Earth Federation', 'White Base Team'], pod: 'pod-wbt', side: 'right',
+          ast: { role: 'Unit', link: '[Amuro Ray]' },
+          eff: '【When Paired・(White Base Team) Pilot】Draw 1.' },
+        { id: 'ST01-003', name: 'Guncannon', color: 'Blue', lv: 3, cost: 2, stats: '2/4', qty: 3, traits: ['Earth Federation', 'White Base Team'], pod: 'pod-wbt', side: 'right',
+          ast: { role: 'Unit', link: '[Kai Shiden]' },
+          eff: 'Stats only.' },
+        { id: 'ST01-004', name: 'Guntank', color: 'Blue', lv: 3, cost: 2, stats: '2/3', qty: 3, traits: ['Earth Federation', 'White Base Team'], pod: 'pod-wbt', side: 'right',
+          ast: { role: 'Unit', link: '[Hayato Kobayashi]' },
+          eff: '【Deploy】Rest enemy Unit HP≤2.' },
+        { id: 'ST01-005', name: 'GM', color: 'Blue', lv: 2, cost: 1, stats: '2/2', qty: 4, traits: ['Earth Federation'], pod: 'pod-wbt', side: 'right',
+          ast: { role: 'Unit', link: '' },
+          eff: 'Stats only.' },
+        { id: 'ST01-015', name: 'White Base', color: 'Blue', lv: 3, cost: 2, stats: '-/5', qty: 3, traits: ['Earth Federation', 'White Base Team', 'Warship'], pod: 'pod-wbt', side: 'right',
+          ast: { role: 'Base', link: '', baseEffect: 'Deploys White Base Team tokens.' },
+          eff: '【Activate･Main】②: Deploy Gundam/Guncannon/Guntank token.' },
+
+        { id: 'ST01-011', name: 'Suletta Mercury', color: 'White', lv: 4, cost: 1, stats: '+1/+2', qty: 4, traits: ['Academy'], pod: 'pod-acad', side: 'left',
+          ast: { role: 'Pilot', link: '', linkBenefit: 'readies 1 Resource on attack' },
+          eff: '【Attack】【Once per Turn】Ready 1 Resource.' },
+        { id: 'ST01-006', name: 'Gundam Aerial (Permet Score Six)', color: 'White', lv: 5, cost: 4, stats: '4/4', qty: 2, traits: ['Academy'], pod: 'pod-acad', side: 'right',
+          ast: { role: 'Unit', link: '[Suletta Mercury]', linkBenefit: 'gives enemy AP -3' },
+          eff: '【When Paired】Enemy Unit Lv≤5 gets AP-3.' },
+        { id: 'ST01-007', name: 'Gundam Aerial (Bit on Form)', color: 'White', lv: 4, cost: 2, stats: '3/4', qty: 3, traits: ['Academy'], pod: 'pod-acad', side: 'right',
+          ast: { role: 'Unit', link: '[Suletta Mercury]' },
+          eff: 'Stats only.' },
+        { id: 'ST01-008', name: 'Demi Trainer', color: 'White', lv: 1, cost: 1, stats: '1/1', qty: 4, traits: ['Academy'], pod: 'pod-acad', side: 'right',
+          ast: { role: 'Unit', link: '', keywords: ['Blocker'] },
+          eff: '<Blocker>.' },
+        { id: 'ST01-009', name: 'Zowort', color: 'White', lv: 2, cost: 2, stats: '3/2', qty: 4, traits: ['Academy'], pod: 'pod-acad', side: 'right',
+          ast: { role: 'Unit', link: '', keywords: ['Blocker'] },
+          eff: '<Blocker>. Can\'t attack enemy player.' },
+        { id: 'ST01-016', name: 'Asticassia School of Technology', color: 'White', lv: 2, cost: 1, stats: '-/5', qty: 3, traits: ['Academy', 'Stronghold'], pod: 'pod-acad', side: 'right',
+          ast: { role: 'Base', link: '', baseEffect: 'Rests Base to give Link Units +1 AP.' },
+          eff: '【Activate･Main】Rest: friendly Link Units get AP+1.' },
+        { id: 'ST01-014', name: 'Unforeseen Incident', color: 'White', lv: 3, cost: 1, stats: '-/-', qty: 2, traits: [], pod: null, side: 'right',
+          ast: { role: 'Command', link: '', mainBenefit: 'Enemy AP -3' },
+          eff: '【Main】/【Action】Enemy Unit gets AP-3 this turn.' },
+      ],
+      rawEdges: [
+        { source: 'ST01-010', target: 'ST01-001', kind: 'LINK', primary: true },
+        { source: 'ST01-010', target: 'ST01-002', kind: 'LINK', primary: true },
+        { source: 'ST01-010', target: 'ST01-002', kind: 'PAIR_FILTER', primary: true },
+        { source: 'ST01-013', target: 'ST01-003', kind: 'LINK', primary: true },
+        { source: 'ST01-013', target: 'ST01-002', kind: 'PAIR_FILTER', primary: true },
+        { source: 'ST01-012', target: 'ST01-004', kind: 'LINK', primary: true },
+        { source: 'ST01-012', target: 'ST01-004', kind: 'REST_PING', primary: false },
+        { source: 'ST01-012', target: 'ST01-002', kind: 'PAIR_FILTER', primary: true },
+        { source: 'ST01-011', target: 'ST01-006', kind: 'LINK', primary: true },
+        { source: 'ST01-011', target: 'ST01-007', kind: 'LINK', primary: true },
+        { source: 'ST01-010', target: 'ST01-012', kind: 'REST_PING', primary: false },
+        { source: 'ST01-001', target: 'ST01-015', kind: 'GUARD_BASE', primary: false },
+        { source: 'ST01-008', target: 'ST01-016', kind: 'GUARD_BASE', primary: false },
+        { source: 'ST01-009', target: 'ST01-016', kind: 'GUARD_BASE', primary: false },
+        { source: 'ST01-016', target: 'ST01-006', kind: 'BASE_BUFF', primary: false },
+        { source: 'ST01-016', target: 'ST01-001', kind: 'BASE_BUFF', primary: false },
+      ],
+      prereqs: {},
+      flaws: [
+        { id: 'f-st01-014', severity: 'info', cardNo: 'ST01-014', title: 'Isolated Tech Card', short: 'No deck synergy', detail: 'Unforeseen Incident has zero Link or combo connections in this deck.' },
+      ],
+    },
+
+    flawed: {
+      id: 'flawed',
+      label: 'Flawed ZAFT/Orb',
+      pods: [
+        { id: 'pod-zaft', title: 'ZAFT Core' },
+        { id: 'pod-white', title: 'White Blockers' },
+      ],
+      combos: [],
+      cards: [
+        { id: 'ST04-011', name: 'Athrun Zala', color: 'Red', lv: 4, cost: 1, stats: '+1/+2', qty: 4, traits: ['ZAFT', 'Coordinator'], pod: 'pod-zaft', side: 'left',
+          ast: { role: 'Pilot', link: '', linkBenefit: 'attacks active enemy Lv≤5' },
+          eff: '【When Linked】May attack active enemy Unit Lv≤5.' },
+        { id: 'GD01-045', name: 'Duel Gundam (Assault Shroud)', color: 'Red', lv: 5, cost: 4, stats: '4/4', qty: 4, traits: ['ZAFT'], pod: 'pod-zaft', side: 'left',
+          ast: { role: 'Unit', link: '[Yzak Jule]' },
+          eff: '【When Paired】Look top 3; deploy 1 (ZAFT) Unit Lv≤4.' },
+        { id: 'ST04-006', name: 'Aegis Gundam', color: 'Red', lv: 4, cost: 3, stats: '4/3', qty: 3, traits: ['ZAFT'], pod: 'pod-zaft', side: 'right',
+          ast: { role: 'Unit', link: '[Athrun Zala]' },
+          eff: '【Attack】If AP≥5, deal 3 dmg to enemy Unit Lv≥5.' },
+        { id: 'ST04-007', name: 'Aegis Gundam (MA Mode)', color: 'Red', lv: 4, cost: 3, stats: '3/4', qty: 3, traits: ['ZAFT'], pod: 'pod-zaft', side: 'right',
+          ast: { role: 'Unit', link: '[Athrun Zala]', keywords: ['Breach 3'] },
+          eff: '<Breach 3>.' },
+        { id: 'ST04-008', name: 'Ginn', color: 'Red', lv: 2, cost: 1, stats: '2/2', qty: 2, traits: ['ZAFT'], pod: 'pod-zaft', side: 'right',
+          ast: { role: 'Unit', link: '' },
+          eff: 'Stats only.' },
+        { id: 'ST04-016', name: 'Vesalius', color: 'Red', lv: 3, cost: 1, stats: '-/5', qty: 4, traits: ['ZAFT', 'Warship'], pod: 'pod-zaft', side: 'right',
+          ast: { role: 'Base', link: '', baseEffect: 'Lifts Unit AP by +1 (hits 5 AP).' },
+          eff: '【Activate･Main】Rest: friendly Unit gets AP+1.' },
+        { id: 'ST04-014', name: 'The Magic Bullet of Dusk', color: 'Red', lv: 3, cost: 1, stats: '-/-', qty: 4, traits: ['ZAFT', 'Coordinator'], pod: 'pod-zaft', side: 'right',
+          ast: { role: 'Command', link: '', mainBenefit: 'Grants <First Strike>' },
+          eff: '【Main】/【Action】Give a Unit <First Strike>.' },
+
+        { id: 'GD01-069', name: 'Strike Rouge', color: 'White', lv: 3, cost: 2, stats: '3/2', qty: 4, traits: ['Triple Ship Alliance'], pod: 'pod-white', side: 'left',
+          ast: { role: 'Unit', link: '(Orb) Trait' },
+          eff: '【Activate･Main】①: Ready rested White Unit with <Blocker> (can\'t attack).' },
+        { id: 'ST01-009', name: 'Zowort', color: 'White', lv: 2, cost: 2, stats: '3/2', qty: 3, traits: ['Academy'], pod: 'pod-white', side: 'right',
+          ast: { role: 'Unit', link: '', keywords: ['Blocker'] },
+          eff: '<Blocker>. Can\'t attack enemy player.' },
+        { id: 'ST01-016', name: 'Asticassia School of Technology', color: 'White', lv: 2, cost: 1, stats: '-/5', qty: 3, traits: ['Academy', 'Stronghold'], pod: 'pod-white', side: 'right',
+          ast: { role: 'Base', link: '', baseEffect: 'Rests Base to give Link Units +1 AP.' },
+          eff: '【Activate･Main】Rest: friendly Link Units get AP+1.' },
+
+        { id: 'ST04-010', name: 'Kira Yamato', color: 'White', lv: 4, cost: 1, stats: '+2/+1', qty: 4, traits: ['Earth Alliance', 'Coordinator'], pod: null, side: 'left',
+          ast: { role: 'Pilot', link: '' },
+          eff: '【Attack】Enemy Unit gets AP-2 during battle.' },
+        { id: 'GD03-062', name: 'GX-Bit', color: 'Purple', lv: 4, cost: 2, stats: '3/3', qty: 4, traits: ['Old UNE', 'Vulture'], pod: null, side: 'right',
+          ast: { role: 'Unit', link: '' },
+          eff: '【Deploy】If deployed from trash, deal 2 dmg to enemy Unit AP≤4.' },
+        { id: 'ST01-014', name: 'Unforeseen Incident', color: 'White', lv: 3, cost: 1, stats: '-/-', qty: 4, traits: [], pod: null, side: 'right',
+          ast: { role: 'Command', link: '', mainBenefit: 'Enemy AP -3' },
+          eff: '【Main】/【Action】Enemy Unit gets AP-3.' },
+        { id: 'GD02-018', name: 'Taurus', color: 'Blue', lv: 2, cost: 2, stats: '3/3', qty: 4, traits: ['OZ'], pod: null, side: 'right',
+          ast: { role: 'Unit', link: '' },
+          eff: 'Can\'t choose enemy player as attack target.' },
+      ],
+      rawEdges: [
+        { source: 'ST04-011', target: 'ST04-006', kind: 'LINK', primary: true },
+        { source: 'ST04-011', target: 'ST04-007', kind: 'LINK', primary: true },
+        { source: 'GD01-045', target: 'ST04-006', kind: 'TOP_DEPLOY', primary: true },
+        { source: 'GD01-045', target: 'ST04-007', kind: 'TOP_DEPLOY', primary: true },
+        { source: 'GD01-045', target: 'ST04-008', kind: 'TOP_DEPLOY', primary: true },
+        { source: 'GD01-069', target: 'ST01-009', kind: 'READY_BLOCKER', primary: true },
+        { source: 'GD01-069', target: 'ST01-016', kind: 'BASE_BUFF', primary: false },
+        { source: 'ST04-016', target: 'ST04-006', kind: 'BASE_BUFF', primary: false },
+        { source: 'ST01-009', target: 'ST01-016', kind: 'GUARD_BASE', primary: false },
+      ],
+      prereqs: {
+        'GD01-045': { status: 'shaky', text: 'Shaky · 42% (8 ZAFT matches in top 3)' },
+        'GD01-069': { status: 'shaky', text: 'Shaky · 46% (3 White Blocker matches)' },
+        'GD03-062': { status: 'dead', text: 'Dead · 0% (0 deploy-from-trash cards)' },
+      },
+      flaws: [
+        { id: 'f-kira', severity: 'error', cardNo: 'ST04-010', title: 'Orphan Pilot', short: 'No matching Unit', detail: 'Kira Yamato satisfies zero Link Requirements in this deck.', searchHint: 'Strike' },
+        { id: 'f-duel', severity: 'warning', cardNo: 'GD01-045', title: 'Unpaired Link Unit', short: 'Missing Yzak Jule · 42%', detail: 'Requires [Yzak Jule], missing from deck.', searchHint: 'Yzak Jule' },
+        { id: 'f-duel-sup', severity: 'warning', cardNo: 'GD01-045', title: 'Unsupported High-Level Payoff', short: 'Missing Yzak Jule · 42%', detail: 'High-cost card has only Shaky · 42% top-3 odds for a ZAFT Unit Lv≤4.' },
+        { id: 'f-rouge', severity: 'warning', cardNo: 'GD01-069', title: 'Unpaired Link Unit', short: 'Missing Orb Pilot · 46%', detail: 'Requires (Orb) Trait Pilot, missing from deck.', searchHint: 'Orb' },
+        { id: 'f-gxbit', severity: 'warning', cardNo: 'GD03-062', title: 'Unsupported High-Level Payoff', short: '0% trigger · No synergy', detail: 'Deploy-from-trash ability is Dead · 0% (zero deploy-from-trash cards in deck).' },
+        { id: 'f-gxbit-iso', severity: 'info', cardNo: 'GD03-062', title: 'Isolated Tech Card', short: '0% trigger · No synergy', detail: 'GX-Bit has zero active card synergies.' },
+        { id: 'f-unfor', severity: 'info', cardNo: 'ST01-014', title: 'Isolated Tech Card', short: 'No deck synergy', detail: 'Unforeseen Incident has zero active card synergies.' },
+        { id: 'f-taurus', severity: 'info', cardNo: 'GD02-018', title: 'Isolated Tech Card', short: 'No deck synergy', detail: 'Taurus has zero active card synergies.' },
+      ],
+    },
+  };
+
+  // ============================================================
+  // 2. DETERMINISTIC AST -> PLAIN GAMEPLAY BENEFIT MAPPER
+  // ============================================================
+  function timingMatches(cmdTiming, refireTiming) {
+    if (!cmdTiming || !refireTiming) return false;
+    return cmdTiming === refireTiming || cmdTiming === 'MAIN/ACTION';
+  }
+
+  function edgeFamily(kind) {
+    if (kind === 'LINK' || kind === 'PAIR_FILTER') return 'LINK';
+    if (['SPECIAL_MOVE_TRIGGER', 'DISCARD_CAST', 'RECUR', 'DEPLOY_FROM_TRASH', 'DEPLOY_FROM_HAND', 'TOP_DEPLOY', 'TUTOR', 'READY_BLOCKER', 'NAME_BUFF'].includes(kind)) return 'COMBO';
+    return 'SETUP';
+  }
+
+  function summarizeKindBenefit(kind, src, tgt) {
+    const sa = src.ast || {};
+    const ta = tgt.ast || {};
+    switch (kind) {
+      case 'LINK':
+        if (sa.cmdTiming && ta.refireTiming) {
+          if (timingMatches(sa.cmdTiming, ta.refireTiming)) {
+            return { text: `Attacks now & re-casts: ${sa.mainBenefit}.`, bestLink: true };
+          }
+          const tName = sa.cmdTiming === 'MAIN' ? 'Main' : 'Action';
+          return { text: `Links to attack now (${tName} won't re-cast).`, bestLink: false };
+        }
+        if (sa.linkBenefit && ta.linkBenefit) {
+          return { text: `Attacks now; ${sa.linkBenefit} & ${ta.linkBenefit}.`, bestLink: false };
+        }
+        if (sa.linkBenefit || ta.linkBenefit) {
+          return { text: `Attacks now; ${sa.linkBenefit || ta.linkBenefit}.`, bestLink: false };
+        }
+        return { text: 'Links so this Unit can attack right away.', bestLink: false };
+      case 'PAIR_FILTER':
+        return { text: 'Pairs to draw 1 card (White Base Team).', bestLink: false };
+      case 'SPECIAL_MOVE_TRIGGER':
+        return {
+          text: ta.onSpecialMove === 'grant_suppression'
+            ? 'Casting this Command grants <Suppression>.'
+            : 'Casting this Command triggers -2/+2 AP swing.',
+          bestLink: false,
+        };
+      case 'DISCARD_CAST':
+        return { text: 'Discard when pairing to cast Main free.', bestLink: false };
+      case 'RECUR':
+        return {
+          text: ta.recurEffect
+            ? `Returns ${tgt.name} from trash (${ta.recurEffect}).`
+            : `Returns ${ta.role} from trash to hand.`,
+          bestLink: false,
+        };
+      case 'DEPLOY_FROM_TRASH':
+        return { text: `Deploys ${tgt.name} directly from trash when linked.`, bestLink: false };
+      case 'DEPLOY_FROM_HAND':
+        return { text: 'Deploys free from hand after friendly sacrifice.', bestLink: false };
+      case 'TOP_DEPLOY':
+        return { text: 'Checks top 3 to deploy this ZAFT Unit free.', bestLink: false };
+      case 'TUTOR':
+        return { text: 'Checks top 3 to add this Clan card.', bestLink: false };
+      case 'READY_BLOCKER':
+        return { text: 'Readies this rested White Blocker to defend again.', bestLink: false };
+      case 'NAME_BUFF':
+        return { text: 'Rests enemy HP≤4 & grants <First Strike>.', bestLink: false };
+      case 'SACRIFICE_DEATH': {
+        const map = {
+          enemy_destroy: 'Destroys it to pop enemy; bounces to hand.',
+          mill_and_add: 'Destroys it to mill 3; bounces to hand.',
+          ready_self: 'Destroys it to ready self; bounces to hand.',
+        };
+        return { text: map[sa.selfSacrifice] || 'Sacrifices it to trigger death bounce.', bestLink: false };
+      }
+      case 'SACRIFICE_DRAW':
+        return { text: 'Destroying a friendly Unit draws 1 card.', bestLink: false };
+      case 'SACRIFICE_UNLOCK':
+        return { text: 'Friendly sacrifice unlocks free Base Unit deploys.', bestLink: false };
+      case 'REST_PING':
+        return { text: 'Rests an enemy so this Command deals 1 damage.', bestLink: false };
+      case 'MILL_FUEL':
+        return { text: 'Mills top 3 cards to fill trash.', bestLink: false };
+      case 'BASE_BUFF':
+        return { text: sa.baseEffect || 'Base boosts this Unit on board.', bestLink: false };
+      case 'GUARD_BASE':
+        return { text: `${(sa.keywords && sa.keywords[0]) || 'Unit'} protects this Base from attacks.`, bestLink: false };
+      case 'BROAD_BUFF':
+        return { text: `Also buffs this MF Unit (${sa.mainBenefit}).`, bestLink: false };
+      default:
+        return { text: 'Works directly with this card.', bestLink: false };
+    }
+  }
+
+  function trimToMaxWords(s, max = 12) {
+    const words = String(s).trim().split(/\s+/).filter(Boolean);
+    if (words.length <= max) return s;
+    return words.slice(0, max).join(' ').replace(/[,;:\s]+$/, '') + '.';
+  }
+
+  function summarizePairBenefit(edge, src, tgt) {
+    const primary = summarizeKindBenefit(edge.kind, src, tgt);
+    return { text: trimToMaxWords(primary.text, 12), bestLink: primary.bestLink };
+  }
+
+
+  // Merge duplicate (a, b) pairs and precompute deterministic summaries
+  for (const deck of Object.values(DECKS)) {
+    const byId = new Map(deck.cards.map((c) => [c.id, c]));
+    const groups = new Map();
+    for (const e of deck.rawEdges) {
+      const key = e.source < e.target ? `${e.source}__${e.target}` : `${e.target}__${e.source}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(e);
+    }
+    deck.edges = [];
+    for (const [key, list] of groups.entries()) {
+      const sorted = [...list].sort((x, y) => (KIND_PRIORITY[y.kind] || 0) - (KIND_PRIORITY[x.kind] || 0));
+      const top = sorted[0];
+      const src = byId.get(top.source);
+      const tgt = byId.get(top.target);
+      const summary = summarizePairBenefit(top, src, tgt);
+      const reasons = sorted.map((r) => summarizeKindBenefit(r.kind, byId.get(r.source), byId.get(r.target)).text);
+      const comboIds = [...new Set(sorted.map((r) => r.comboId).filter(Boolean))];
+      deck.edges.push({
+        id: `E:${key}`,
+        source: top.source,
+        target: top.target,
+        kind: top.kind,
+        family: edgeFamily(top.kind),
+        primary: sorted.some((r) => r.primary),
+        primaryOnFocus: sorted.some((r) => PRIMARY_ON_FOCUS.has(r.kind)),
+        benefit: summary.text,
+        bestLink: summary.bestLink,
+        reasons: [...new Set(reasons)],
+        comboIds,
+      });
+    }
+    deck.podOf = new Map(deck.cards.map((c) => [c.id, c.pod]));
+    deck.cardById = byId;
+  }
+
+  // Runtime self-check: ensure every pair summary is non-empty, <= 12 words, jargon-free
+  const BANNED = ['enabler', 'payoff', 'hard engine', 'shared engine', 'merged pair', 'layer isolation', 'both roles', 'cmd-pilot', 'pod 1', 'pod 2', 'pod 3'];
+  for (const deck of Object.values(DECKS)) {
+    for (const e of deck.edges) {
+      const wc = e.benefit.split(/\s+/).filter(Boolean).length;
+      if (!wc || wc > 12) throw new Error(`Benefit length violation (${wc}): ${e.benefit}`);
+      const low = e.benefit.toLowerCase();
+      if (BANNED.some((b) => low.includes(b))) throw new Error(`Jargon violation: ${e.benefit}`);
+    }
+  }
+
+  // ============================================================
+  // 3. STATE & HELPERS
+  // ============================================================
+  const state = {
+    deckId: 'mf',
+    selectedCardId: null,
+    showSecondary: false,
+    keyOpen: false,
+    drawerMode: null, // null | 'card' | 'issues'
+    drawerCardId: null,
+    qtyOverrides: {},
+    toast: null,
+  };
+
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const cssId = (s) => (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(s) : String(s).replace(/[^a-zA-Z0-9_-]/g, '\\$&');
+  const getDeck = () => DECKS[state.deckId];
+  const getQty = (deck, c) => {
+    const ov = state.qtyOverrides[deck.id];
+    return ov && Object.prototype.hasOwnProperty.call(ov, c.id) ? ov[c.id] : c.qty;
+  };
+
+  function getCardIssueInfo(deck, cardId) {
+    const flaws = deck.flaws.filter((f) => f.cardNo === cardId);
+    const prereq = deck.prereqs[cardId];
+    if (flaws.some((f) => f.severity === 'error')) {
+      return { level: 'error', dot: 'dot-err', short: flaws.find((f) => f.severity === 'error').short, color: 'var(--error)' };
+    }
+    if (flaws.some((f) => f.severity === 'warning')) {
+      return { level: 'warning', dot: 'dot-warn', short: flaws.find((f) => f.severity === 'warning').short, color: 'var(--warning)' };
+    }
+    if (prereq && prereq.status === 'dead') {
+      return { level: 'warning', dot: 'dot-warn', short: '0% trigger odds', color: 'var(--warning)' };
+    }
+    if (prereq && prereq.status === 'shaky') {
+      const pct = prereq.text.match(/\d+%/);
+      return { level: 'warning', dot: 'dot-warn', short: `${pct ? pct[0] : 'Low'} odds`, color: 'var(--warning)' };
+    }
+    if (flaws.length) {
+      return { level: 'info', dot: 'dot-info', short: flaws[0].short, color: 'var(--muted-foreground)' };
+    }
+    return null;
+  }
+
+  function orderPodSides(pod, deck) {
+    const members = deck.cards.filter((c) => c.pod === pod.id);
+    const left = members.filter((c) => c.side === 'left');
+    const right = members.filter((c) => c.side !== 'left');
+    const rIdx = new Map(right.map((c, i) => [c.id, i]));
+    left.sort((a, b) => {
+      const avg = (id) => {
+        const hits = deck.edges
+          .filter((e) => (e.source === id && rIdx.has(e.target)) || (e.target === id && rIdx.has(e.source)))
+          .map((e) => rIdx.get(e.source === id ? e.target : e.source));
+        return hits.length ? hits.reduce((s, v) => s + v, 0) / hits.length : 99;
+      };
+      return avg(a.id) - avg(b.id);
+    });
+    const lIdx = new Map(left.map((c, i) => [c.id, i]));
+    right.sort((a, b) => {
+      const avg = (id) => {
+        const hits = deck.edges
+          .filter((e) => (e.source === id && lIdx.has(e.target)) || (e.target === id && lIdx.has(e.source)))
+          .map((e) => lIdx.get(e.source === id ? e.target : e.source));
+        return hits.length ? hits.reduce((s, v) => s + v, 0) / hits.length : 99;
+      };
+      return avg(a.id) - avg(b.id);
+    });
+    return { left, right };
+  }
+
+  function showToast(msg) {
+    state.toast = msg;
+    renderChrome();
+  }
+
+  // ============================================================
+  // 4. SHELL 0 CHROME
+  // ============================================================
+  function renderChrome() {
+    const deck = getDeck();
+    const tabsEl = document.getElementById('deck-tabs');
+    tabsEl.innerHTML = Object.values(DECKS).map((d) => {
+      const active = d.id === deck.id;
+      const hasErr = d.flaws.some((f) => f.severity === 'error');
+      const hasWarn = d.flaws.some((f) => f.severity === 'warning');
+      const dot = hasErr ? '<span class="dot dot-err" aria-hidden="true"></span>'
+        : hasWarn ? '<span class="dot dot-warn" aria-hidden="true"></span>'
+        : d.flaws.length ? '<span class="dot dot-info" aria-hidden="true"></span>' : '';
+      return `<button type="button" role="tab" aria-selected="${active}" data-deck="${d.id}" class="pill-btn ${active ? 'pill-active' : ''}">${dot}${esc(d.label)}</button>`;
+    }).join('');
+    tabsEl.querySelectorAll('[data-deck]').forEach((b) => b.addEventListener('click', () => {
+      state.deckId = b.dataset.deck;
+      state.selectedCardId = null;
+      state.showSecondary = false;
+      state.drawerMode = null;
+      render();
+    }));
+
+    const resetBtn = document.getElementById('reset-btn');
+    resetBtn.classList.toggle('hidden', !state.selectedCardId);
+
+    const keyBtn = document.getElementById('key-btn');
+    keyBtn.setAttribute('aria-expanded', state.keyOpen ? 'true' : 'false');
+    document.getElementById('key-popover').classList.toggle('hidden', !state.keyOpen);
+
+    const warnBar = document.getElementById('warning-bar');
+    if (deck.flaws.length > 0) {
+      const hasErr = deck.flaws.some((f) => f.severity === 'error');
+      const hasWarn = deck.flaws.some((f) => f.severity === 'warning');
+      const cardCount = new Set(deck.flaws.map((f) => f.cardNo)).size;
+      let msg;
+      if (cardCount === 1) {
+        const f = deck.flaws[0];
+        const cardName = deck.cardById.get(f.cardNo)?.name || f.cardNo;
+        msg = `1 card note: <strong>${esc(cardName)}</strong> is an ${esc(f.title)} (${esc(f.short.toLowerCase())}).`;
+      } else {
+        const order = [
+          ['Orphan Pilot', 'Orphan Pilots'],
+          ['Unpaired Link Unit', 'Unpaired Link Units'],
+          ['Unsupported High-Level Payoff', 'Unsupported High-Level Payoffs'],
+          ['Isolated Tech Card', 'Isolated Tech Cards'],
+        ];
+        const counts = new Map();
+        for (const f of deck.flaws) counts.set(f.title, (counts.get(f.title) || 0) + 1);
+        const parts = order
+          .filter(([k]) => counts.get(k))
+          .map(([k, pl]) => `${counts.get(k)} ${counts.get(k) === 1 ? k : pl}`);
+        msg = `<strong>${cardCount} cards need attention:</strong> ${esc(parts.join(', '))}.`;
+      }
+      warnBar.className = `warning-bar ${hasErr ? 'soft-error' : hasWarn ? 'soft-warning' : 'soft-muted'}`;
+      warnBar.innerHTML = `<span class="warning-text">${msg}</span><button type="button" id="warning-review-btn" class="pill-sm">Review &amp; fix →</button>`;
+      document.getElementById('warning-review-btn').addEventListener('click', openIssuesDrawer);
+    } else {
+      warnBar.className = 'warning-bar hidden';
+      warnBar.innerHTML = '';
+    }
+
+    // Toast
+    const tb = document.getElementById('toast-bar');
+    if (state.toast) {
+      document.getElementById('toast-text').textContent = state.toast;
+      tb.classList.remove('hidden');
+    } else tb.classList.add('hidden');
+  }
+
+  // ============================================================
+  // 5. CARD TILES & PODS (SHELL 0 + SHELL 1)
+  // ============================================================
+  function buildFocusContext(deck) {
+    if (!state.selectedCardId) return { mode: 'rest', ids: null, edges: [], partnerInfo: new Map() };
+
+    const focusId = state.selectedCardId;
+    const focusPod = deck.podOf.get(focusId);
+    const incident = deck.edges.filter((e) => e.source === focusId || e.target === focusId);
+    const ids = new Set([focusId]);
+    const partnerInfo = new Map();
+    for (const e of incident) {
+      const otherId = e.source === focusId ? e.target : e.source;
+      ids.add(otherId);
+      const crossPod = deck.podOf.get(otherId) !== focusPod;
+      partnerInfo.set(otherId, {
+        edge: e,
+        crossPod,
+        bestLink: e.bestLink,
+        label: e.bestLink ? 'Best link' : (e.kind === 'LINK' ? 'Links' : (e.primaryOnFocus ? 'Combo' : 'Supports')),
+        tagCls: e.bestLink ? 'soft-success' : (e.family === 'LINK' ? 'soft-link' : (e.family === 'COMBO' ? 'soft-combo' : 'soft-setup')),
+      });
+    }
+    return { mode: 'card', focusId, ids, edges: incident, partnerInfo };
+  }
+
+  // Production replaces this CSP-safe inline frame with <CardArtwork card={card} className="w-[34px] h-[48px] shrink-0" />.
+  function renderCardThumb(card) {
+    const col = COLOR_VAR[card.color] || 'var(--border)';
+    const role = card.ast.role;
+    let icon;
+    if (role === 'Pilot') {
+      icon = `<circle cx="17" cy="24" r="9" fill="none" stroke="${col}" stroke-width="1.8"/><path d="M10 23h14M13 28h8" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`;
+    } else if (role === 'Command Pilot') {
+      icon = `<circle cx="17" cy="25" r="8" fill="none" stroke="${col}" stroke-width="1.8"/><path d="M11 24h12M17 11l2.5 5H14.5z" fill="${col}" stroke="${col}" stroke-width="0.6"/>`;
+    } else if (role === 'Base') {
+      icon = `<path d="M17 13l10 5v8c0 5-4.3 8.8-10 10.5C11.3 34.8 7 31 7 26v-8z" fill="none" stroke="${col}" stroke-width="1.8"/><path d="M17 19v11M12 24h10" stroke="${col}" stroke-width="1.4" stroke-linecap="round"/>`;
+    } else if (role === 'Command') {
+      icon = `<path d="M19 11l-8 14h7l-2 12 9-15h-7z" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>`;
+    } else {
+      icon = `<path d="M9 17l8 6 8-6M11 24h12l-2 10h-8zM17 23v-9" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    return `<span class="card-thumb" aria-hidden="true" style="border:1px solid color-mix(in srgb, ${col} 55%, var(--border));background:color-mix(in srgb, ${col} 14%, var(--card));"><svg viewBox="0 0 34 48" width="34" height="48"><rect x="0" y="0" width="34" height="5" fill="${col}" opacity="0.85"/>${icon}</svg></span>`;
+  }
+
+  function renderCardTile(deck, card, ctx) {
+    const issue = getCardIssueInfo(deck, card.id);
+    const focused = ctx.mode === 'card' && ctx.focusId === card.id;
+    const dimmed = ctx.ids && !ctx.ids.has(card.id);
+    const partner = ctx.mode === 'card' && ctx.partnerInfo.get(card.id);
+
+    const cls = [
+      'card-tile',
+      issue?.level === 'error' ? 'card-err' : issue?.level === 'warning' ? 'card-warn' : '',
+      focused ? 'card-focus' : '',
+      partner ? (partner.bestLink ? 'card-partner-best' : 'card-partner') : '',
+      dimmed ? 'card-dim' : '',
+    ].filter(Boolean).join(' ');
+
+    const qty = getQty(deck, card);
+    const rightTop = focused
+      ? `<span class="tag soft-primary" data-open-details="${esc(card.id)}" role="button" tabindex="0">Details</span>`
+      : `<span class="card-qty mono">×${qty}</span>`;
+
+    const dotHtml = issue && !focused
+      ? `<span class="dot ${issue.dot}" aria-hidden="true"></span>`
+      : '';
+
+    const lvCost = `Lv.${card.lv} / Cost ${card.cost}`;
+    const line2Text = issue
+      ? `<span class="card-role" style="color:${issue.color};font-weight:600;">${esc(lvCost)} · ${esc(issue.short)}</span>`
+      : `<span class="card-role">${esc(card.ast.role)} · ${esc(lvCost)}</span>`;
+
+    let line2Right = '';
+    if (partner) {
+      line2Right = `<span class="tag ${partner.tagCls}">${esc(partner.label)}</span>`;
+    } else if (focused) {
+      line2Right = `<span class="card-qty mono">×${qty}</span>`;
+    }
+
+    return `
+      <button type="button" data-card-id="${esc(card.id)}" data-anchor="${esc(card.id)}" class="${cls}">
+        ${renderCardThumb(card)}
+        <div class="card-main">
+          <div class="card-l1">
+            <span class="card-l1-left">
+              ${dotHtml}
+              <span class="card-name" title="${esc(card.name)}">${esc(card.name)}</span>
+            </span>
+            ${rightTop}
+          </div>
+          <div class="card-l2">${line2Text}${line2Right}</div>
+        </div>
+      </button>
+    `;
+  }
+
+  function renderPods(deck, ctx) {
+    const host = document.getElementById('pods-host');
+    const podBands = deck.pods.map((pod) => {
+      const { left, right } = orderPodSides(pod, deck);
+      return `
+        <section class="pod-band" data-pod-band="${esc(pod.id)}">
+          <div class="pod-title">${esc(pod.title)}</div>
+          <div class="pod-grid" data-pod-grid="${esc(pod.id)}">
+            <svg class="pod-svg" data-pod-svg="${esc(pod.id)}" aria-hidden="true"></svg>
+            <div class="pod-col">${left.map((c) => renderCardTile(deck, c, ctx)).join('')}</div>
+            <div class="pod-corridor" aria-hidden="true"></div>
+            <div class="pod-col">${right.map((c) => renderCardTile(deck, c, ctx)).join('')}</div>
+          </div>
+        </section>
+      `;
+    }).join('');
+
+    const solo = deck.cards.filter((c) => !c.pod);
+    const soloHtml = solo.length ? `
+      <section class="standalone-box">
+        <div class="pod-title" style="color:var(--muted-foreground);">Standalone</div>
+        <div class="standalone-grid">${solo.map((c) => renderCardTile(deck, c, ctx)).join('')}</div>
+      </section>
+    ` : '';
+
+    host.innerHTML = podBands + soloHtml;
+
+    host.querySelectorAll('[data-card-id]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-open-details]')) {
+          openCardDrawer(btn.dataset.cardId);
+          return;
+        }
+        const id = btn.dataset.cardId;
+        if (state.selectedCardId === id) {
+          // 2nd click on already-focused card peels Shell 2
+          openCardDrawer(id);
+          return;
+        }
+        state.selectedCardId = id;
+        state.showSecondary = false;
+        render();
+      });
+    });
+
+    requestAnimationFrame(() => drawIntraPodEdges(deck, ctx));
+  }
+
+  function svgDefs(prefix) {
+    return `<defs>
+      <marker id="${prefix}-LINK" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0,0.8 7.6,4 0,7.2" fill="var(--chart-1)"/></marker>
+      <marker id="${prefix}-COMBO" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0,0.8 7.6,4 0,7.2" fill="var(--chart-4)"/></marker>
+      <marker id="${prefix}-SETUP" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><polygon points="0.8,1.2 8.2,4.5 0.8,7.8" fill="var(--card)" stroke="var(--chart-2)" stroke-width="1.4"/></marker>
+    </defs>`;
+  }
+
+  function drawIntraPodEdges(deck, ctx) {
+    const sideOf = new Map(deck.cards.map((c) => [c.id, c.side]));
+    for (const pod of deck.pods) {
+      const grid = document.querySelector(`[data-pod-grid="${cssId(pod.id)}"]`);
+      const svg = document.querySelector(`[data-pod-svg="${cssId(pod.id)}"]`);
+      if (!grid || !svg) continue;
+      if (window.innerWidth < 640) { svg.innerHTML = ''; continue; }
+
+      const gr = grid.getBoundingClientRect();
+      const W = Math.max(1, Math.round(gr.width));
+      const H = Math.max(1, Math.round(gr.height));
+      svg.setAttribute('width', String(W));
+      svg.setAttribute('height', String(H));
+
+      const cr = grid.querySelector('.pod-corridor').getBoundingClientRect();
+      const cxMid = (cr.left - gr.left) + cr.width / 2;
+
+      const intra = deck.edges.filter((e) => {
+        if (deck.podOf.get(e.source) !== pod.id || deck.podOf.get(e.target) !== pod.id) return false;
+        const focusHit = ctx.mode === 'card' && (e.source === ctx.focusId || e.target === ctx.focusId);
+        return e.primary || focusHit;
+      });
+
+      const paths = [];
+      let leftLane = 0;
+      let rightLane = 0;
+      intra.forEach((e, idx) => {
+        const sEl = grid.querySelector(`[data-anchor="${cssId(e.source)}"]`);
+        const tEl = grid.querySelector(`[data-anchor="${cssId(e.target)}"]`);
+        if (!sEl || !tEl) return;
+        const sr = sEl.getBoundingClientRect();
+        const tr = tEl.getBoundingClientRect();
+        const fs = FAMILY_STYLE[e.family];
+
+        const active = ctx.mode === 'rest'
+          ? true
+          : (e.source === ctx.focusId || e.target === ctx.focusId);
+        const op = ctx.mode === 'rest' ? 0.42 : (active ? 0.95 : 0.08);
+        const sw = active && ctx.mode !== 'rest' ? fs.width + 0.5 : fs.width;
+        const marker = `url(#p-${pod.id}-${e.family})`;
+
+        const sSide = sideOf.get(e.source);
+        const tSide = sideOf.get(e.target);
+        let d;
+        if (sSide === tSide) {
+          const isLeft = sSide === 'left';
+          const sy = sr.top - gr.top + sr.height / 2;
+          const ty = tr.top - gr.top + tr.height / 2;
+          if (isLeft) {
+            const off = (leftLane++ % 3) * 5;
+            const sx = sr.left - gr.left - 1;
+            const tx = tr.left - gr.left - 1;
+            const mx = Math.max(4, sx - 16 - off);
+            d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${mx.toFixed(1)} ${sy.toFixed(1)}, ${mx.toFixed(1)} ${ty.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+          } else {
+            const off = (rightLane++ % 3) * 5;
+            const sx = sr.right - gr.left + 1;
+            const tx = tr.right - gr.left + 1;
+            const mx = Math.min(W - 4, sx + 16 + off);
+            d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${mx.toFixed(1)} ${sy.toFixed(1)}, ${mx.toFixed(1)} ${ty.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+          }
+        } else {
+          const ltr = tr.left > sr.left;
+          const sx = ltr ? sr.right - gr.left : sr.left - gr.left;
+          const tx = ltr ? tr.left - gr.left : tr.right - gr.left;
+          const off = ((idx % 3) - 1) * 4;
+          const sy = sr.top - gr.top + sr.height / 2 + off;
+          const ty = tr.top - gr.top + tr.height / 2 + off;
+          d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${cxMid.toFixed(1)} ${sy.toFixed(1)}, ${cxMid.toFixed(1)} ${ty.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+        }
+        paths.push(`<path class="intra-edge" data-src="${esc(e.source)}" data-tgt="${esc(e.target)}" d="${d}" fill="none" stroke="${fs.color}" stroke-width="${sw}" stroke-dasharray="${fs.dash}" stroke-opacity="${op}" marker-end="${marker}" />`);
+      });
+
+      svg.innerHTML = svgDefs(`p-${pod.id}`) + paths.join('');
+    }
+  }
+
+  // ============================================================
+  // 6. O2 DOCKED PLAY-LINE STRIP (SHELL 1)
+  // ============================================================
+  function renderPlayStrip(deck, ctx) {
+    const strip = document.getElementById('play-strip');
+    const active = ctx.mode === 'card';
+    document.body.classList.toggle('strip-open', active);
+    if (!active) {
+      strip.classList.add('hidden');
+      strip.innerHTML = '';
+      return;
+    }
+
+    const card = deck.cardById.get(ctx.focusId);
+    const issue = getCardIssueInfo(deck, card.id);
+    const prereq = deck.prereqs[card.id];
+    const items = [...ctx.edges].map((e) => {
+      const otherId = e.source === card.id ? e.target : e.source;
+      const other = deck.cardById.get(otherId);
+      const pInfo = ctx.partnerInfo.get(otherId);
+      return { e, other, pInfo };
+    });
+    const primaryItems = items.filter((it) => it.e.primaryOnFocus);
+    const secondaryItems = items.filter((it) => !it.e.primaryOnFocus);
+    const autoExpandSec = primaryItems.length === 0;
+    const showSec = autoExpandSec || state.showSecondary;
+
+    const rowHtml = (it) => `
+      <button type="button" class="partner-row" data-jump-card="${esc(it.other.id)}">
+        <span class="partner-row-left">
+          <strong style="white-space:nowrap;">${esc(it.other.name)}</strong>
+          <span class="tag ${it.pInfo.tagCls}">${esc(it.pInfo.label)}</span>
+          ${it.pInfo.crossPod ? `<span class="tag soft-muted">Other group</span>` : ''}
+        </span>
+        <span class="partner-benefit">${esc(it.e.benefit)}</span>
+      </button>
+    `;
+
+    const warnLine = (issue && issue.level !== 'info')
+      ? `<div class="tag ${issue.level === 'error' ? 'soft-error' : 'soft-warning'}" style="width:100%;justify-content:space-between;padding:5px 9px;white-space:normal;">
+          <span>${esc(prereq ? `${issue.short} · ${prereq.text}` : issue.short)}</span>
+          <button type="button" data-strip-details="1" style="text-decoration:underline;font-weight:700;flex-shrink:0;">Fix →</button>
+        </div>`
+      : '';
+
+    const secHtml = secondaryItems.length
+      ? (showSec
+          ? `<div style="display:flex;flex-direction:column;gap:5px;">
+              ${primaryItems.length ? `<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;color:var(--muted-foreground);"><span>Also supports</span><button type="button" id="toggle-sec-btn" style="text-decoration:underline;">Hide</button></div>` : ''}
+              ${secondaryItems.map(rowHtml).join('')}
+            </div>`
+          : `<button type="button" id="toggle-sec-btn" class="pill-sm" style="align-self:flex-start;">Show ${secondaryItems.length} supporting play${secondaryItems.length === 1 ? '' : 's'}</button>`)
+      : '';
+
+    strip.innerHTML = `
+      <div class="play-strip-head">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <strong class="truncate" style="font-size:14px;">${esc(card.name)}</strong>
+          <span style="font-size:12px;color:var(--muted-foreground);white-space:nowrap;">${esc(card.ast.role)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" data-strip-details="1" class="pill-sm soft-primary">Details &amp; odds</button>
+          <button type="button" id="strip-close-btn" class="pill-sm">Close</button>
+        </div>
+      </div>
+      <div class="play-strip-body">
+        ${warnLine}
+        ${primaryItems.length ? `<div style="display:flex;flex-direction:column;gap:5px;">${primaryItems.map(rowHtml).join('')}</div>` : ''}
+        ${!items.length ? `<div style="font-size:12px;color:var(--muted-foreground);">No direct card synergies in this deck.</div>` : ''}
+        ${secHtml}
+      </div>
+    `;
+    strip.classList.remove('hidden');
+
+    strip.querySelectorAll('[data-jump-card]').forEach((b) => b.addEventListener('click', () => {
+      state.selectedCardId = b.dataset.jumpCard;
+      state.showSecondary = false;
+      render();
+      const el = document.querySelector(`[data-anchor="${cssId(b.dataset.jumpCard)}"]`);
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+    strip.querySelectorAll('[data-strip-details]').forEach((b) => b.addEventListener('click', () => openCardDrawer(card.id)));
+    const sc = document.getElementById('strip-close-btn');
+    if (sc) sc.addEventListener('click', () => { state.selectedCardId = null; render(); });
+    const ts = document.getElementById('toggle-sec-btn');
+    if (ts) ts.addEventListener('click', () => { state.showSecondary = !state.showSecondary; renderPlayStrip(deck, ctx); });
+  }
+
+  // ============================================================
+  // 7. SHELL 2 SLIDE-OVER DRAWER (HIDDEN AT REST)
+  // ============================================================
+  function openCardDrawer(cardId) {
+    state.drawerMode = 'card';
+    state.drawerCardId = cardId;
+    renderDrawer();
+  }
+
+  function openIssuesDrawer() {
+    state.drawerMode = 'issues';
+    renderDrawer();
+  }
+
+  function renderDrawer() {
+    const root = document.getElementById('drawer-root');
+    if (!state.drawerMode) {
+      root.classList.add('hidden');
+      return;
+    }
+    const deck = getDeck();
+    const titleEl = document.getElementById('drawer-title');
+    const bodyEl = document.getElementById('drawer-body');
+
+    if (state.drawerMode === 'issues') {
+      titleEl.textContent = `Deck Issues (${deck.flaws.length})`;
+      bodyEl.innerHTML = deck.flaws.length ? deck.flaws.map((f) => {
+        const card = deck.cardById.get(f.cardNo);
+        const cls = f.severity === 'error' ? 'soft-error' : f.severity === 'warning' ? 'soft-warning' : 'soft-muted';
+        return `
+          <div class="info-box" style="display:flex;flex-direction:column;gap:5px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <button type="button" data-pick-card="${esc(f.cardNo)}" style="font-weight:700;text-align:left;text-decoration:underline;">${esc(card?.name || f.cardNo)}</button>
+              <span class="tag ${cls}">${esc(f.title)}</span>
+            </div>
+            <div style="color:var(--muted-foreground);">${esc(f.detail)}</div>
+            ${f.searchHint ? `<button type="button" data-search-stub="${esc(f.searchHint)}" class="pill-sm soft-primary" style="align-self:flex-start;">Find "${esc(f.searchHint)}"</button>` : ''}
+          </div>
+        `;
+      }).join('') : `<div class="info-box" style="color:var(--success);">Zero deck flaws detected.</div>`;
+    } else {
+      const card = deck.cardById.get(state.drawerCardId);
+      if (!card) { root.classList.add('hidden'); return; }
+      titleEl.textContent = card.name;
+      const qty = getQty(deck, card);
+      const prereq = deck.prereqs[card.id];
+      const flaws = deck.flaws.filter((f) => f.cardNo === card.id);
+      const partners = deck.edges.filter((e) => e.source === card.id || e.target === card.id);
+
+      bodyEl.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span class="mono" style="font-size:12px;color:var(--muted-foreground);">${esc(card.id)} · ${esc(card.ast.role)} · ${esc(card.color)} · Lv.${card.lv} Cost ${card.cost} · ${esc(card.stats)}</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;" class="mono">
+            <button type="button" data-qty-delta="-1" class="pill-sm" aria-label="Remove one copy">-</button>
+            <strong>×${qty}</strong>
+            <button type="button" data-qty-delta="1" class="pill-sm" aria-label="Add one copy">+</button>
+          </span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">
+          ${(card.traits || []).map((t) => `<span class="tag soft-muted">(${esc(t)})</span>`).join('')}
+          ${card.ast.link ? `<span class="tag soft-link">Link: ${esc(card.ast.link)}</span>` : ''}
+        </div>
+        <div class="info-box">${esc(card.eff)}</div>
+        ${prereq ? `<div class="tag ${prereq.status === 'dead' ? 'soft-error' : prereq.status === 'shaky' ? 'soft-warning' : 'soft-success'}" style="width:100%;padding:7px 9px;white-space:normal;">Effect Prerequisite: ${esc(prereq.text)}</div>` : ''}
+        ${flaws.map((f) => `
+          <div class="info-box" style="display:flex;flex-direction:column;gap:4px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <strong>${esc(f.title)}</strong>
+              ${f.searchHint ? `<button type="button" data-search-stub="${esc(f.searchHint)}" class="pill-sm soft-primary">Find Match</button>` : ''}
+            </div>
+            <span style="color:var(--muted-foreground);">${esc(f.detail)}</span>
+          </div>
+        `).join('')}
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <strong style="font-size:12px;color:var(--muted-foreground);">All card synergies (${partners.length})</strong>
+          ${partners.length ? partners.map((e) => {
+            const otherId = e.source === card.id ? e.target : e.source;
+            const other = deck.cardById.get(otherId);
+            return `
+              <button type="button" data-pick-card="${esc(otherId)}" class="info-box" style="text-align:left;width:100%;display:flex;flex-direction:column;gap:3px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                  <strong>${esc(other?.name || otherId)}</strong>
+                  ${e.bestLink ? `<span class="tag soft-success">Best link</span>` : ''}
+                </div>
+                ${e.reasons.map((r) => `<span style="color:var(--muted-foreground);">• ${esc(r)}</span>`).join('')}
+              </button>
+            `;
+          }).join('') : `<div style="font-size:12px;color:var(--muted-foreground);">Zero synergies in this deck.</div>`}
+        </div>
+      `;
+    }
+
+    root.classList.remove('hidden');
+
+    bodyEl.querySelectorAll('[data-pick-card]').forEach((b) => b.addEventListener('click', () => {
+      state.selectedCardId = b.dataset.pickCard;
+      state.drawerMode = null;
+      render();
+      const el = document.querySelector(`[data-anchor="${cssId(b.dataset.pickCard)}"]`);
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+    bodyEl.querySelectorAll('[data-qty-delta]').forEach((b) => b.addEventListener('click', () => {
+      if (!state.qtyOverrides[deck.id]) state.qtyOverrides[deck.id] = {};
+      const next = Math.max(0, Math.min(4, getQty(deck, deck.cardById.get(state.drawerCardId)) + Number(b.dataset.qtyDelta)));
+      state.qtyOverrides[deck.id][state.drawerCardId] = next;
+      render();
+    }));
+    bodyEl.querySelectorAll('[data-search-stub]').forEach((b) => b.addEventListener('click', () => {
+      showToast(`Prototype stub: production searches Card Catalog for "${b.dataset.searchStub}".`);
+    }));
+  }
+
+  // ============================================================
+  // 8. FULL RENDER & EVENT WIRING
+  // ============================================================
+  function render() {
+    const deck = getDeck();
+    const ctx = buildFocusContext(deck);
+    renderChrome();
+    renderPods(deck, ctx);
+    renderPlayStrip(deck, ctx);
+    renderDrawer();
+  }
+
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    state.selectedCardId = null;
+    state.showSecondary = false;
+    render();
+  });
+  document.getElementById('key-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.keyOpen = !state.keyOpen;
+    renderChrome();
+  });
+  document.querySelectorAll('[data-key-row] .key-item').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const row = btn.closest('[data-key-row]');
+      const open = row.dataset.open !== 'true';
+      document.querySelectorAll('[data-key-row]').forEach((r) => {
+        r.dataset.open = 'false';
+        r.querySelector('.key-item').setAttribute('aria-expanded', 'false');
+      });
+      row.dataset.open = open ? 'true' : 'false';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (state.keyOpen && !e.target.closest('#key-popover') && !e.target.closest('#key-btn')) {
+      state.keyOpen = false;
+      renderChrome();
+    }
+  });
+  document.getElementById('drawer-backdrop').addEventListener('click', () => { state.drawerMode = null; renderDrawer(); });
+  document.getElementById('drawer-close').addEventListener('click', () => { state.drawerMode = null; renderDrawer(); });
+  document.getElementById('toast-close').addEventListener('click', () => { state.toast = null; renderChrome(); });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (state.drawerMode) { state.drawerMode = null; renderDrawer(); }
+      else if (state.keyOpen) { state.keyOpen = false; renderChrome(); }
+      else if (state.selectedCardId) { state.selectedCardId = null; render(); }
+    }
+  });
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const deck = getDeck();
+      drawIntraPodEdges(deck, buildFocusContext(deck));
+    }, 80);
+  });
+
+  window.__ONION_DECKS__ = DECKS;
+  render();
+})();
+</script>
+</body>
+</html>
