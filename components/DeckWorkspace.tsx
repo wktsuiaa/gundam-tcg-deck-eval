@@ -73,6 +73,41 @@ const MULTIPLAYER_OFFICIAL_REF_DECKS = OFFICIAL_REFERENCE_DECKS.filter(
   (d) => d.format !== 'standard'
 );
 
+function OfficialReferenceDeckSelect({
+  onSelect,
+  className,
+}: {
+  onSelect: (deckId: string) => void;
+  className: string;
+}) {
+  return (
+    <select
+      value=""
+      onChange={(e) => {
+        if (e.target.value) onSelect(e.target.value);
+      }}
+      aria-label="Load official reference deck"
+      className={className}
+    >
+      <option value="">Official Reference Decks...</option>
+      <optgroup label="Standard — Official Reference Decks">
+        {STANDARD_OFFICIAL_REF_DECKS.map((d) => (
+          <option key={d.id} value={d.id}>
+            {d.title} ({d.colors.join('/')})
+          </option>
+        ))}
+      </optgroup>
+      <optgroup label="Multiplayer — Official Reference Decks">
+        {MULTIPLAYER_OFFICIAL_REF_DECKS.map((d) => (
+          <option key={d.id} value={d.id}>
+            [{d.format === 'battle-royale' ? 'Battle Royale' : 'Team Battle'}] {d.title}
+          </option>
+        ))}
+      </optgroup>
+    </select>
+  );
+}
+
 interface DeckWorkspaceProps {
   allCards: GundamCardPrint[];
   packages: GundamPackage[];
@@ -563,30 +598,10 @@ export function DeckWorkspace({
               </option>
             ))}
           </select>
-          <select
-            value=""
-            onChange={(e) => {
-              if (e.target.value) handleLoadOfficialReferenceDeck(e.target.value);
-            }}
-            aria-label="Load official reference deck"
+          <OfficialReferenceDeckSelect
+            onSelect={handleLoadOfficialReferenceDeck}
             className="max-w-[260px] rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 text-xs text-slate-200"
-          >
-            <option value="">Official Reference Decks...</option>
-            <optgroup label="Standard — Official Reference Decks">
-              {STANDARD_OFFICIAL_REF_DECKS.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.title} ({d.colors.join('/')})
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Multiplayer — Official Reference Decks">
-              {MULTIPLAYER_OFFICIAL_REF_DECKS.map((d) => (
-                <option key={d.id} value={d.id}>
-                  [{d.format === 'battle-royale' ? 'Battle Royale' : 'Team Battle'}] {d.title}
-                </option>
-              ))}
-            </optgroup>
-          </select>
+          />
         </div>
       </div>
     );
@@ -651,30 +666,10 @@ export function DeckWorkspace({
             ))}
           </select>
 
-          <select
-            value=""
-            onChange={(e) => {
-              if (e.target.value) handleLoadOfficialReferenceDeck(e.target.value);
-            }}
-            aria-label="Load official reference deck"
+          <OfficialReferenceDeckSelect
+            onSelect={handleLoadOfficialReferenceDeck}
             className="max-w-[230px] rounded-lg border border-white/10 bg-[#0B0E14] px-2.5 py-2 text-xs text-slate-300"
-          >
-            <option value="">Official Reference Decks...</option>
-            <optgroup label="Standard — Official Reference Decks">
-              {STANDARD_OFFICIAL_REF_DECKS.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.title} ({d.colors.join('/')})
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Multiplayer — Official Reference Decks">
-              {MULTIPLAYER_OFFICIAL_REF_DECKS.map((d) => (
-                <option key={d.id} value={d.id}>
-                  [{d.format === 'battle-royale' ? 'Battle Royale' : 'Team Battle'}] {d.title}
-                </option>
-              ))}
-            </optgroup>
-          </select>
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

@@ -48,23 +48,24 @@ function sumQty(entries: { qty: number }[]): number {
 }
 
 describe('STARTER_PRESETS & dynamic ST* derivation', () => {
-  it('covers all 14 ST01–ST14 Starter Decks in numeric order with accurate names and colors', () => {
-    expect(STARTER_PRESETS.map((p) => p.code)).toEqual([
-      'ST01',
-      'ST02',
-      'ST03',
-      'ST04',
-      'ST05',
-      'ST06',
-      'ST07',
-      'ST08',
-      'ST09',
-      'ST10',
-      'ST11',
-      'ST12',
-      'ST13',
-      'ST14',
-    ]);
+  it('covers all curated ST01–ST14 Starter Decks in ascending numeric order with accurate names and colors', () => {
+    const expectedCuratedCodes = Array.from(
+      { length: 14 },
+      (_, i) => `ST${String(i + 1).padStart(2, '0')}`
+    );
+    const actualCodes = STARTER_PRESETS.map((p) => p.code);
+
+    for (const code of expectedCuratedCodes) {
+      expect(actualCodes, `Missing starter preset ${code}`).toContain(code);
+    }
+
+    const numericCodes = actualCodes.map((code) => {
+      expect(code).toMatch(/^ST\d+$/);
+      return Number(code.slice(2));
+    });
+    for (let i = 1; i < numericCodes.length; i += 1) {
+      expect(numericCodes[i]).toBeGreaterThan(numericCodes[i - 1]);
+    }
 
     const byCode = new Map(STARTER_PRESETS.map((p) => [p.code, p]));
     expect(byCode.get('ST01')?.name).toBe('ST01 Heroic Beginnings');
@@ -75,8 +76,15 @@ describe('STARTER_PRESETS & dynamic ST* derivation', () => {
     expect(byCode.get('ST14')?.name).toBe('ST14 Heavy Dominion');
     expect(byCode.get('ST14')?.colors).toEqual(['White', 'Green']);
 
+    for (const code of expectedCuratedCodes) {
+      const preset = byCode.get(code)!;
+      expect(preset.name.startsWith(`${code} `)).toBe(true);
+      expect(preset.colors).toHaveLength(2);
+      expect(preset.subtitle.trim().length).toBeGreaterThan(0);
+    }
+
     for (const preset of STARTER_PRESETS) {
-      expect(preset.colors.length).toBe(2);
+      expect(preset.name.trim().length).toBeGreaterThan(0);
       expect(preset.subtitle.trim().length).toBeGreaterThan(0);
     }
   });
@@ -244,8 +252,8 @@ describe('OFFICIAL_REFERENCE_DECKS & buildOfficialReferenceDeckFromCatalog', () 
   const decksPayload = loadOfficialDecksJson();
   const { byPrintId } = resolveCardMap(fullCatalog);
 
-  it('exposes all 58 official decks and looks up by ID cleanly', () => {
-    expect(OFFICIAL_REFERENCE_DECKS.length).toBe(58);
+  it('exposes all ingested official reference decks (>= 58) and looks up by ID cleanly', () => {
+    expect(OFFICIAL_REFERENCE_DECKS.length).toBeGreaterThanOrEqual(58);
     expect(OFFICIAL_REFERENCE_DECKS.length).toBe(decksPayload.decks.length);
 
     expect(getOfficialReferenceDeckById('deck-001')?.title).toBe('Blue/White Midrange Deck');
@@ -253,16 +261,21 @@ describe('OFFICIAL_REFERENCE_DECKS & buildOfficialReferenceDeckFromCatalog', () 
     expect(getOfficialReferenceDeckById('deck-does-not-exist')).toBeUndefined();
   });
 
-  it('hydrates all 58 official reference decks cleanly and returns null for unknown IDs', () => {
+  it('hydrates all ingested official reference decks cleanly and returns null for unknown IDs', () => {
     expect(buildOfficialReferenceDeckFromCatalog('unknown-deck-id', fullCatalog)).toBeNull();
 
-    for (const official of OFFICIAL_REFERENCE_DECKS) {
-      const hydrated = buildOfficialReferenceDeckFromCatalog(official.id, fullCatalog);
+    for (const refDeck of OFFICIAL_REFERENCE_DECKS) {
+      const hydrated = buildOfficialReferenceDeckFromCatalog(refDeck.id, fullCatalog);
       expect(hydrated).not.toBeNull();
-      expect(sumQty(hydrated!.mainDeck)).toBe(50);
+      const expectedMainCount = sumQty(refDeck.mainDeck);
+      expect(expectedMainCount).toBeGreaterThan(0);
+      expect(sumQty(hydrated!.mainDeck)).toBe(expectedMainCount);
+      if (refDeck.format === 'standard') {
+        expect(sumQty(hydrated!.mainDeck)).toBe(50);
+      }
       expect(sumQty(hydrated!.resourceDeck)).toBe(10);
       expect(hydrated!.mainDeck.map((e) => ({ cardNo: e.cardNo, qty: e.qty }))).toEqual(
-        official.mainDeck
+        refDeck.mainDeck
       );
       expect(hydrated!.name).toContain('Official Ref');
       expect(hydrated!.notes).toContain('Official Reference Deck');

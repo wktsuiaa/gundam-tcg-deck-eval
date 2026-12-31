@@ -139,6 +139,7 @@ export interface CatalogPayload {
 }
 
 export type {
+  DeckColor,
   OfficialDeckFormat,
   OfficialDeckCategory,
   OfficialDeckCardEntry,

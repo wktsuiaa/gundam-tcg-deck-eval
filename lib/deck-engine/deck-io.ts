@@ -10,6 +10,7 @@ import type {
 } from '@/types/gundam';
 import packagesData from '@/data/packages.json';
 import officialDecksData from '@/data/decks.json';
+import { resolveCardMap } from './deck-validation';
 import { MAIN_DECK_TYPES } from './shared';
 import { DEFAULT_BLUEPRINT } from './strategy-meta';
 
@@ -158,6 +159,7 @@ const OFFICIAL_DECKS_PAYLOAD = officialDecksData as OfficialDecksPayload;
  */
 export const OFFICIAL_REFERENCE_DECKS: OfficialReferenceDeck[] = OFFICIAL_DECKS_PAYLOAD.decks;
 
+// shortcut: curated metadata covers ST01-ST14 only, so uncurated ST15+ packages without a synced official starter list start with empty colors; upgrade by inferring colors from package cards or syncing official starter lists when new sets release.
 const STARTER_PRESET_CURATED_META: Record<string, { colors: CardColor[]; subtitle: string }> = {
   ST01: { colors: ['Blue', 'White'], subtitle: 'White Base Repair & Link Control' },
   ST02: { colors: ['Green', 'Blue'], subtitle: 'Operation Meteor Ramp & Tempo' },
@@ -218,17 +220,6 @@ export const STARTER_PRESETS: StarterPresetMeta[] = deriveStarterPresetsFromPack
   CATALOG_PACKAGES,
   OFFICIAL_REFERENCE_DECKS
 );
-
-function buildCanonicalCardByNo(allCards: GundamCardPrint[]): Map<string, GundamCardPrint> {
-  const map = new Map<string, GundamCardPrint>();
-  for (const card of allCards) {
-    const existing = map.get(card.cardNo);
-    if (!existing || (existing.isParallel && !card.isParallel)) {
-      map.set(card.cardNo, card);
-    }
-  }
-  return map;
-}
 
 function pickResourceCard(
   allCards: GundamCardPrint[],
@@ -301,7 +292,7 @@ export function buildStarterDeckFromCatalog(
   allCards: GundamCardPrint[]
 ): SavedDeck {
   const preset = STARTER_PRESETS.find((p) => p.code === presetCode) ?? STARTER_PRESETS[0];
-  const cardByNo = buildCanonicalCardByNo(allCards);
+  const { byCardNo: cardByNo } = resolveCardMap(allCards);
 
   const officialStarter = OFFICIAL_REFERENCE_DECKS.find(
     (d) => d.category === 'starter' && d.setCode === preset.code
@@ -334,17 +325,16 @@ export function buildStarterDeckFromCatalog(
   }
 
   const prefix = `${preset.code}-`;
-  const candidateByNo = new Map<string, GundamCardPrint>();
-  for (const card of allCards) {
-    if (!MAIN_DECK_TYPES.has(card.type)) continue;
-    if (!card.cardNo.startsWith(prefix) && !card.packageCodes.includes(preset.code)) continue;
-    const existing = candidateByNo.get(card.cardNo);
-    if (!existing || (existing.isParallel && !card.isParallel)) {
-      candidateByNo.set(card.cardNo, card);
-    }
-  }
+  const { byCardNo: candidateByNo } = resolveCardMap(
+    allCards.filter(
+      (card) =>
+        MAIN_DECK_TYPES.has(card.type) &&
+        (card.cardNo.startsWith(prefix) || card.packageCodes.includes(preset.code))
+    )
+  );
   const stCards = capCardsToTwoColors([...candidateByNo.values()], preset.colors);
 
+  // shortcut: rarity-weighted copy counts (LR=2, R=3, others=4) with round-robin top-up approximate unshipped starter decklists rather than exact retail ratios; upgrade when official starter decklists for ST05-ST08 and ST10-ST14+ are published and synced into data/decks.json.
   const mainDeck: DeckEntry[] = [];
   let total = 0;
 
@@ -387,7 +377,7 @@ export function buildOfficialReferenceDeckFromCatalog(
   const refDeck = getOfficialReferenceDeckById(deckId);
   if (!refDeck) return null;
 
-  const cardByNo = buildCanonicalCardByNo(allCards);
+  const { byCardNo: cardByNo } = resolveCardMap(allCards);
   const mainDeck: DeckEntry[] = [];
   for (const entry of refDeck.mainDeck) {
     const card = cardByNo.get(entry.cardNo);
