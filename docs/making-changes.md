@@ -20,12 +20,12 @@ npm test
 
 ## Compare evaluation output before and after a scoring change
 
-`scripts/eval_snapshot.ts` prints hexagon, pacing, strategy, matchup scores for the six starter decks plus a generated deck as JSON.
+`scripts/eval_snapshot.ts` prints Hexagon, pacing, Deck Tactical Profile, and matchup scores for all available Starter Decks (`ST01`–`ST14` and future `ST*` sets), a curated sample of `standard`-format Official Reference Decks, and a generated deck as JSON.
 
 ```bash
-npx vite-node -c vitest.config.mts scripts/eval_snapshot.ts > before.json
+JITI_ALIAS="{\"@\":\"$PWD\"}" npx jiti scripts/eval_snapshot.ts > before.json
 # change scoring
-npx vite-node -c vitest.config.mts scripts/eval_snapshot.ts > after.json
+JITI_ALIAS="{\"@\":\"$PWD\"}" npx jiti scripts/eval_snapshot.ts > after.json
 diff before.json after.json
 ```
 
