@@ -54,25 +54,28 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Amuro Ray"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Amuro Ray]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "COLOR",
-          "color": "Blue",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires Blue PILOT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "color": "Blue",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Pair Utility",
+        "Link Payoff"
       ]
     },
     "GD04-002": {
@@ -182,16 +185,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Earth Federation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Earth Federation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Earth Federation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "AP Boost",
+        "Rest & Disrupt"
       ]
     },
     "GD04-003": {
@@ -233,16 +242,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "League Militaire",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (League Militaire)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "League Militaire"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 3,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw"
       ]
     },
     "GD04-004": {
@@ -296,25 +310,34 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Cyber-Newtype",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires (Cyber-Newtype) PILOT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "Cyber-Newtype"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "COLOR",
-          "color": "Blue",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires Blue UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "color": "Blue",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy",
-        "Draw / Recursion"
+        "Repair & Heal",
+        "Card Draw",
+        "Pair Utility"
       ]
     },
     "GD04-005": {
@@ -396,17 +419,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "League Militaire",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (League Militaire) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "League Militaire"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Removal / Disrupt"
+        "Combat Keywords",
+        "Rest & Disrupt"
       ]
     },
     "GD04-007": {
@@ -445,12 +473,14 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy",
-        "Board / Deploy"
+        "Token & Deploy",
+        "Pair Utility"
       ]
     },
     "GD04-008": {
@@ -498,17 +528,17 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Amuro Ray"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Amuro Ray]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Combat Keywords",
+        "Link Payoff"
       ]
     },
     "GD04-009": {
@@ -574,25 +604,32 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Kai Shiden",
             "Hayato Kobayashi"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Kai Shiden] / [Hayato Kobayashi]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "White Base Team",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (White Base Team) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "White Base Team"
+            ],
+            "lvMin": 4,
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Combat Mobility",
+        "Link Payoff"
       ]
     },
     "GD04-010": {
@@ -654,21 +691,31 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "League Militaire",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (League Militaire)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "League Militaire"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy",
+        "Death Trigger"
       ]
     },
     "GD04-012": {
@@ -726,15 +773,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "League Militaire",
-          "minCopies": 4,
-          "reason": "Requires (League Militaire) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "League Militaire"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "GD04-014": {
@@ -821,16 +874,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "League Militaire",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (League Militaire) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "League Militaire"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt"
       ]
     },
     "GD04-016": {
@@ -870,7 +928,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "GD04-017": {
@@ -932,22 +990,32 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Newtype",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires (Newtype) Pilot",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "Newtype"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Board / Deploy"
+        "Token & Deploy",
+        "Pair Utility",
+        "Death Trigger"
       ]
     },
     "GD04-018": {
@@ -1008,17 +1076,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Academy",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Academy) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Academy"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Resource / Ramp"
+        "Combat Keywords",
+        "Ramp & Cost"
       ]
     },
     "GD04-019": {
@@ -1065,22 +1138,33 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 8,
-          "reason": "Requires (CB) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "lvMax": 5,
+            "zone": "DECK"
+          },
+          "drawWindow": 3,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Draw / Recursion"
+        "Combat Keywords",
+        "Deck Search",
+        "Death Trigger"
       ]
     },
     "GD04-020": {
@@ -1128,16 +1212,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Dawn of Fold",
-          "cardType": "COMMAND",
-          "minCopies": 4,
-          "reason": "Requires (Dawn of Fold) COMMAND target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "COMMAND",
+            "traits": [
+              "Dawn of Fold"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw",
+        "Ramp & Cost"
       ]
     },
     "GD04-021": {
@@ -1196,32 +1286,57 @@
       ],
       "synergy": {
         "requires": [
-          "RESOURCE_RAMP",
-          "TRASH_COUNT_FUEL"
+          "TRASH_COUNT_FUEL",
+          "RESOURCE_RAMP"
         ],
         "enables": []
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Dawn of Fold",
-          "cardType": "COMMAND",
-          "minCopies": 4,
-          "reason": "Requires (Dawn of Fold) COMMAND target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "COMMAND",
+            "traits": [
+              "Dawn of Fold"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "NAME",
-          "nameContains": "Gundam Lfrith",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires \"Gundam Lfrith\" UNIT",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "names": [
+              "Gundam Lfrith"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": false
+        },
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "COMMAND",
+            "traits": [
+              "Dawn of Fold"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Link / Synergy"
+        "Combat Keywords",
+        "Trash Payoff",
+        "Ramp & Cost",
+        "Pair Utility"
       ]
     },
     "GD04-022": {
@@ -1289,18 +1404,17 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Challia Bull"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Challia Bull]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Link / Synergy",
-        "Board / Deploy"
+        "Combat Keywords",
+        "Link Payoff"
       ]
     },
     "GD04-023": {
@@ -1360,15 +1474,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Super Soldier",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Super Soldier) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Super Soldier"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "Combat Mobility"
+      ]
     },
     "GD04-024": {
       "cardNo": "GD04-024",
@@ -1416,15 +1537,24 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Academy",
-          "minCopies": 8,
-          "reason": "Requires (Academy) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardTypes": [
+              "UNIT",
+              "COMMAND"
+            ],
+            "traits": [
+              "Academy"
+            ],
+            "zone": "DECK"
+          },
+          "drawWindow": 3,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search"
       ]
     },
     "GD04-025": {
@@ -1471,23 +1601,32 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
         "enables": [
+          "SELF_SACRIFICE_FODDER",
           "RESOURCE_RAMP"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Dawn of Fold",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Dawn of Fold)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Dawn of Fold"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Resource / Ramp"
+        "Ramp & Cost",
+        "Death Trigger"
       ]
     },
     "GD04-026": {
@@ -1518,11 +1657,14 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "TRASH_COUNT_FUEL"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search",
+        "Trash Fuel"
       ]
     },
     "GD04-027": {
@@ -1592,9 +1734,7 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": [
-        "Board / Deploy"
-      ]
+      "effectStyles": []
     },
     "GD04-029": {
       "cardNo": "GD04-029",
@@ -1644,16 +1784,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires (CB)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "GD04-030": {
@@ -1713,15 +1858,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Academy",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Academy) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Academy"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "Combat Mobility"
+      ]
     },
     "GD04-031": {
       "cardNo": "GD04-031",
@@ -1840,27 +1992,32 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Neo Zeon",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Neo Zeon) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Neo Zeon"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Full Frontal"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Full Frontal]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Link / Synergy"
+        "Direct Damage",
+        "Link Payoff"
       ]
     },
     "GD04-034": {
@@ -1915,33 +2072,38 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": [
-          "AP_THRESHOLD_5"
-        ]
+        "enables": []
       },
       "prerequisites": [
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Allelujah Haptism",
             "Hallelujah Haptism"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Allelujah Haptism] / [Hallelujah Haptism]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "minCopies": 8,
-          "reason": "Scales damage/effect with (CB) density",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Link / Synergy"
+        "AP Boost",
+        "Combat Keywords",
+        "Link Payoff"
       ]
     },
     "GD04-035": {
@@ -2027,16 +2189,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Mafty",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Mafty) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Mafty"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw"
       ]
     },
     "GD04-036": {
@@ -2117,17 +2284,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (CB) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt",
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "GD04-037": {
@@ -2205,16 +2376,36 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Super Soldier",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires (Super Soldier)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "Super Soldier"
+            ],
+            "color": "Red",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": true
+        },
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "Super Soldier"
+            ],
+            "color": "Green",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "GD04-038": {
@@ -2273,7 +2464,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "GD04-039": {
@@ -2372,16 +2563,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Neo Zeon",
-          "minCopies": 8,
-          "reason": "Requires 8+ (Neo Zeon) cards in trash",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "Neo Zeon"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Resource / Ramp",
-        "Attack / Ping"
+        "Direct Damage",
+        "Trash Payoff",
+        "Ramp & Cost"
       ]
     },
     "GD04-040": {
@@ -2437,7 +2634,9 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "Combat Mobility"
+      ]
     },
     "GD04-042": {
       "cardNo": "GD04-042",
@@ -2516,25 +2715,30 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Deux Murasame"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Deux Murasame]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "Cyber-Newtype",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Cyber-Newtype) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Cyber-Newtype"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Direct Damage",
+        "Link Payoff"
       ]
     },
     "GD04-043": {
@@ -2586,7 +2790,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "GD04-044": {
@@ -2632,7 +2836,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "GD04-045": {
@@ -2701,27 +2905,33 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Ali al-Saachez"
           ],
-          "anyTraits": [
+          "traits": [
             "Trinity"
           ],
-          "minCopies": 4,
-          "reason": "Link requires (Trinity) Trait / [Ali al-Saachez]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (CB) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Combat Mobility",
+        "Link Payoff"
       ]
     },
     "GD04-046": {
@@ -2788,8 +2998,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt",
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "GD04-047": {
@@ -2903,17 +3112,23 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Vulture",
-          "minCopies": 4,
-          "reason": "Requires (Vulture) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "Vulture"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Combat Keywords",
+        "Enemy Destroy",
+        "Trash Payoff",
+        "Pair Utility"
       ]
     },
     "GD04-050": {
@@ -2963,18 +3178,23 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Minerva Squad",
-          "cardType": "UNIT",
-          "minCopies": 8,
-          "reason": "Requires (Minerva Squad) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Minerva Squad"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Combat Keywords",
+        "Trash Payoff",
+        "Pair Utility"
       ]
     },
     "GD04-051": {
@@ -3023,16 +3243,23 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Vulture",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires (Vulture) Pilot",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "Vulture"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Combat Mobility",
+        "Trash Payoff",
+        "Pair Utility"
       ]
     },
     "GD04-052": {
@@ -3085,8 +3312,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Pair Utility",
+        "Self-Damage"
       ]
     },
     "GD04-053": {
@@ -3150,17 +3377,17 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyTraits": [
+          "traits": [
             "Minerva Squad"
           ],
-          "minCopies": 4,
-          "reason": "Link requires (Minerva Squad) Trait",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Board / Deploy"
+        "Damage Shield",
+        "Link Payoff"
       ]
     },
     "GD04-054": {
@@ -3208,7 +3435,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Enemy Destroy"
       ]
     },
     "GD04-055": {
@@ -3293,8 +3520,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping",
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "Self-Damage"
       ]
     },
     "GD04-057": {
@@ -3357,7 +3584,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "AP Shrink",
+        "Trash Payoff"
       ]
     },
     "GD04-058": {
@@ -3396,22 +3624,31 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Vulture",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires (Vulture) Pilot",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "Vulture"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Pair Utility",
+        "Death Trigger"
       ]
     },
     "GD04-059": {
@@ -3463,9 +3700,18 @@
         ],
         "enables": []
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "ENGINE",
+          "engine": "DEPLOY_FROM_TRASH",
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": true
+        }
+      ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw",
+        "Trash Payoff"
       ]
     },
     "GD04-061": {
@@ -3512,7 +3758,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "GD04-062": {
@@ -3582,7 +3828,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Enemy Destroy"
       ]
     },
     "GD04-064": {
@@ -3687,26 +3933,31 @@
       },
       "prerequisites": [
         {
-          "kind": "COLOR",
-          "color": "Blue",
-          "minCopies": 8,
-          "reason": "Requires Blue target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "color": "Blue",
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         },
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Riddhe Marcenas"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Riddhe Marcenas]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Combat Mobility",
+        "AP Shrink",
+        "Trash Payoff",
+        "Link Payoff"
       ]
     },
     "GD04-066": {
@@ -3774,8 +4025,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping",
-        "Removal / Disrupt"
+        "Combat Keywords",
+        "AP Shrink"
       ]
     },
     "GD04-067": {
@@ -3923,9 +4174,10 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy",
-        "Attack / Ping",
-        "Link / Synergy"
+        "AP Boost",
+        "Combat Keywords",
+        "Blocker & Ready",
+        "Repair & Heal"
       ]
     },
     "GD04-068": {
@@ -3983,7 +4235,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready",
+        "Damage Shield"
       ]
     },
     "GD04-069": {
@@ -4060,36 +4313,43 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Loran Cehack"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Loran Cehack]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "Militia",
-          "anyTraits": [
-            "Militia",
-            "Dianna Counter"
-          ],
-          "minCopies": 4,
-          "reason": "Requires (Militia)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "Militia",
+              "Dianna Counter"
+            ]
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "Militia",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Militia) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Militia"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy",
-        "Link / Synergy"
+        "Combat Mobility",
+        "Blocker & Ready",
+        "Link Payoff"
       ]
     },
     "GD04-070": {
@@ -4133,16 +4393,21 @@
       },
       "prerequisites": [
         {
-          "kind": "NAME",
-          "nameContains": "Ali al-Saachez",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires \"Ali al-Saachez\" PILOT",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "names": [
+              "Ali al-Saachez"
+            ],
+            "zone": "HAND"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Pair Utility"
       ]
     },
     "GD04-071": {
@@ -4261,21 +4526,34 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Superpower Bloc",
-          "minCopies": 4,
-          "reason": "Requires (Superpower Bloc) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "Superpower Bloc"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "UN",
-          "minCopies": 4,
-          "reason": "Requires (UN) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "UN"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "Blocker & Ready",
+        "Trash Payoff"
+      ]
     },
     "GD04-072": {
       "cardNo": "GD04-072",
@@ -4335,17 +4613,17 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Riddhe Marcenas"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Riddhe Marcenas]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Bounce & Deck",
+        "Link Payoff"
       ]
     },
     "GD04-073": {
@@ -4383,12 +4661,12 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": [
-          "AP_THRESHOLD_5"
-        ]
+        "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "GD04-074": {
       "cardNo": "GD04-074",
@@ -4437,7 +4715,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw",
+        "Trash Fuel"
       ]
     },
     "GD04-075": {
@@ -4482,19 +4761,23 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "UN",
-          "anyTraits": [
-            "UN",
-            "Superpower Bloc"
-          ],
-          "minCopies": 8,
-          "reason": "Scales cost reduction with (UN) density",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "COMMAND",
+            "traits": [
+              "UN",
+              "Superpower Bloc"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Resource / Ramp"
+        "Trash Payoff",
+        "Ramp & Cost"
       ]
     },
     "GD04-076": {
@@ -4531,7 +4814,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "GD04-078": {
@@ -4607,25 +4890,32 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "UN",
-          "anyTraits": [
-            "UN",
-            "Superpower Bloc"
-          ],
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (UN)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "UN",
+              "Superpower Bloc"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy",
+        "Death Trigger"
       ]
     },
     "GD04-081": {
@@ -4681,21 +4971,28 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "League Militaire",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (League Militaire) Unit",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "League Militaire"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Board / Deploy"
+        "Token & Deploy",
+        "Pair Utility"
       ]
     },
     "GD04-082": {
@@ -4768,27 +5065,29 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "DAMAGED_ENEMY_TARGET"
+        ]
       },
       "prerequisites": [
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Rosamia Badam"
           ],
-          "anyTraits": [
+          "traits": [
             "Titans",
             "Cyber-Newtype"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Rosamia Badam]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Direct Damage",
+        "Link Payoff"
       ]
     },
     "GD04-083": {
@@ -4842,14 +5141,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "League Militaire",
-          "minCopies": 4,
-          "reason": "Requires (League Militaire) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "League Militaire"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "GD04-084": {
       "cardNo": "GD04-084",
@@ -4917,15 +5224,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "White Base Team",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (White Base Team) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "White Base Team"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "GD04-085": {
       "cardNo": "GD04-085",
@@ -5007,28 +5321,33 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Suletta Mercury"
           ],
-          "anyTraits": [
+          "traits": [
             "Academy"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Suletta Mercury]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "Academy",
-          "cardType": "COMMAND",
-          "minCopies": 4,
-          "reason": "Requires (Academy) COMMAND target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "COMMAND",
+            "traits": [
+              "Academy"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Resource / Ramp"
+        "Ramp & Cost",
+        "Link Payoff"
       ]
     },
     "GD04-086": {
@@ -5089,7 +5408,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
         "enables": [
           "RESOURCE_RAMP"
         ]
@@ -5098,20 +5419,21 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Garma Zabi"
           ],
-          "anyTraits": [
+          "traits": [
             "Zeon"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Garma Zabi]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Resource / Ramp"
+        "Ramp & Cost",
+        "Link Payoff",
+        "Death Trigger"
       ]
     },
     "GD04-087": {
@@ -5196,27 +5518,33 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Elan Ceres (Enhanced Person Number 5)"
           ],
-          "anyTraits": [
+          "traits": [
             "Academy"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Elan Ceres (Enhanced Person Number 5)]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "Academy",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Academy) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Academy"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Damage Shield",
+        "Link Payoff"
       ]
     },
     "GD04-088": {
@@ -5279,7 +5607,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "GD04-089": {
@@ -5343,7 +5671,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy"
+        "AP Boost"
       ]
     },
     "GD04-090": {
@@ -5430,28 +5758,33 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Hallelujah Haptism"
           ],
-          "anyTraits": [
+          "traits": [
             "CB",
             "Super Soldier"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Hallelujah Haptism]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "minCopies": 8,
-          "reason": "Requires (CB) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "CB"
+            ],
+            "zone": "DECK"
+          },
+          "drawWindow": 1,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Deck Search",
+        "Link Payoff"
       ]
     },
     "GD04-091": {
@@ -5512,14 +5845,17 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
         "enables": [
           "DAMAGED_ENEMY_TARGET"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage",
+        "Death Trigger"
       ]
     },
     "GD04-092": {
@@ -5602,21 +5938,21 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Michael Trinity"
           ],
-          "anyTraits": [
+          "traits": [
             "CB",
             "Trinity"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Michael Trinity]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Direct Damage",
+        "Link Payoff"
       ]
     },
     "GD04-093": {
@@ -5699,29 +6035,34 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Rey Za Burrel"
           ],
-          "anyTraits": [
+          "traits": [
             "ZAFT",
             "Minerva Squad"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Rey Za Burrel]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "ZAFT",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (ZAFT) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "ZAFT"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Board / Deploy"
+        "Damage Shield",
+        "Link Payoff"
       ]
     },
     "GD04-094": {
@@ -5788,29 +6129,33 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Pala Sys"
           ],
-          "anyTraits": [
+          "traits": [
             "Satyricon",
             "Vulture"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Pala Sys]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "COLOR",
-          "color": "Purple",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires Purple UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "color": "Purple",
+            "keyword": "Suppression",
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Trash Payoff",
+        "Link Payoff"
       ]
     },
     "GD04-095": {
@@ -5895,29 +6240,35 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Lunamaria Hawke"
           ],
-          "anyTraits": [
+          "traits": [
             "ZAFT",
             "Minerva Squad",
             "Coordinator"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Lunamaria Hawke]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "Minerva Squad",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Minerva Squad) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Minerva Squad"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Damage Shield",
+        "Link Payoff"
       ]
     },
     "GD04-096": {
@@ -5993,20 +6344,20 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Ennil El"
           ],
-          "anyTraits": [
+          "traits": [
             "Vulture"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Ennil El]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Enemy Destroy",
+        "Link Payoff"
       ]
     },
     "GD04-097": {
@@ -6084,21 +6435,21 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Loran Cehack"
           ],
-          "anyTraits": [
+          "traits": [
             "Militia",
             "Moonrace"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Loran Cehack]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Bounce & Deck",
+        "Link Payoff"
       ]
     },
     "GD04-098": {
@@ -6179,21 +6530,21 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Riddhe Marcenas"
           ],
-          "anyTraits": [
+          "traits": [
             "Earth Federation",
             "Newtype"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Riddhe Marcenas]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Board / Deploy"
+        "Damage Shield",
+        "Link Payoff"
       ]
     },
     "GD04-099": {
@@ -6271,21 +6622,21 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Ali al-Saachez"
           ],
-          "anyTraits": [
+          "traits": [
             "Superpower Bloc",
             "UN"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Ali al-Saachez]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Bounce & Deck",
+        "Link Payoff"
       ]
     },
     "GD04-100": {
@@ -6347,7 +6698,9 @@
         ]
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "GD04-101": {
       "cardNo": "GD04-101",
@@ -6404,8 +6757,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy",
-        "Draw / Recursion"
+        "Damage Shield",
+        "Card Draw"
       ]
     },
     "GD04-102": {
@@ -6471,12 +6824,14 @@
         "requires": [
           "RESTED_ENEMY_TARGET"
         ],
-        "enables": []
+        "enables": [
+          "RESTED_ENEMY_TARGET"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion",
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "Card Draw"
       ]
     },
     "GD04-103": {
@@ -6530,7 +6885,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal"
       ]
     },
     "GD04-104": {
@@ -6592,12 +6947,14 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION",
           "RESTED_ENEMY_TARGET"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt"
       ]
     },
     "GD04-105": {
@@ -6641,15 +6998,18 @@
       },
       "prerequisites": [
         {
-          "kind": "CARD_TYPE",
-          "cardType": "PILOT",
-          "minCopies": 8,
-          "reason": "Searches PILOT cards",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "zone": "DECK"
+          },
+          "drawWindow": 5,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search"
       ]
     },
     "GD04-106": {
@@ -6754,22 +7114,32 @@
       ],
       "synergy": {
         "requires": [
-          "RESOURCE_RAMP",
-          "AP_REDUCTION"
+          "AP_REDUCTION",
+          "RESOURCE_RAMP"
         ],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_MAIN"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Academy",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Academy) UNIT target",
-          "primaryClause": false
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Academy"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": true
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "Combat Mobility",
+        "Ramp & Cost"
+      ]
     },
     "GD04-107": {
       "cardNo": "GD04-107",
@@ -6839,7 +7209,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt"
       ]
     },
     "GD04-108": {
@@ -6924,20 +7294,29 @@
         "requires": [
           "RESOURCE_RAMP"
         ],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Academy",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Academy) UNIT target",
-          "primaryClause": false
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Academy"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield",
+        "Ramp & Cost"
       ]
     },
     "GD04-109": {
@@ -6992,7 +7371,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "GD04-110": {
@@ -7023,11 +7402,13 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy"
       ]
     },
     "GD04-111": {
@@ -7091,20 +7472,29 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION",
           "AP_THRESHOLD_5"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (CB) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "GD04-112": {
       "cardNo": "GD04-112",
@@ -7149,11 +7539,14 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "DAMAGED_ENEMY_TARGET"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "GD04-113": {
@@ -7240,8 +7633,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt",
-        "Board / Deploy"
+        "AP Shrink",
+        "Damage Shield"
       ]
     },
     "GD04-114": {
@@ -7332,17 +7725,23 @@
       },
       "prerequisites": [
         {
-          "kind": "NAME",
-          "nameContains": "Trans-Am",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires \"Trans-Am\" UNIT",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "names": [
+              "Trans-Am"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Draw / Recursion",
-        "Attack / Ping"
+        "Direct Damage",
+        "Trash Payoff",
+        "Self-Damage"
       ]
     },
     "GD04-115": {
@@ -7455,8 +7854,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping",
-        "Removal / Disrupt"
+        "Direct Damage",
+        "Enemy Destroy"
       ]
     },
     "GD04-116": {
@@ -7532,21 +7931,28 @@
           "AP_REDUCTION"
         ],
         "enables": [
+          "PAIRED_COMMAND_MAIN",
           "TRASH_COUNT_FUEL",
           "DAMAGED_ENEMY_TARGET"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Minerva Squad",
-          "minCopies": 8,
-          "reason": "Scales damage/effect with (Minerva Squad) density",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "Minerva Squad"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage",
+        "Trash Fuel"
       ]
     },
     "GD04-117": {
@@ -7613,7 +8019,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Bounce & Deck"
       ]
     },
     "GD04-118": {
@@ -7681,20 +8087,28 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "UN",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (UN)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "UN"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Bounce & Deck"
       ]
     },
     "GD04-119": {
@@ -7761,20 +8175,28 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Newtype",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Newtype) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Newtype"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "GD04-120": {
@@ -7844,24 +8266,30 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION",
           "AP_THRESHOLD_5"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Militia",
-          "anyTraits": [
-            "Militia",
-            "Dianna Counter"
-          ],
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Militia) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Militia",
+              "Dianna Counter"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "GD04-121": {
       "cardNo": "GD04-121",
@@ -7938,20 +8366,28 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER",
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "League Militaire",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (League Militaire)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "League Militaire"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy"
       ]
     },
     "GD04-122": {
@@ -8036,21 +8472,27 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "RESTED_ENEMY_TARGET"
+          "RESTED_ENEMY_TARGET",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Earth Federation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Earth Federation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Earth Federation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt"
       ]
     },
     "GD04-123": {
@@ -8125,20 +8567,27 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Zeon",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Zeon)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Zeon"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "GD04-124": {
@@ -8224,20 +8673,29 @@
           "RESOURCE_RAMP"
         ],
         "enables": [
-          "AP_THRESHOLD_5"
+          "AP_THRESHOLD_5",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Academy",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Academy) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Academy"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost",
+        "Ramp & Cost"
+      ]
     },
     "GD04-125": {
       "cardNo": "GD04-125",
@@ -8323,21 +8781,27 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "DAMAGED_ENEMY_TARGET"
+          "DAMAGED_ENEMY_TARGET",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (CB) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "GD04-126": {
@@ -8414,12 +8878,13 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "DAMAGED_ENEMY_TARGET"
+          "DAMAGED_ENEMY_TARGET",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "GD04-127": {
@@ -8500,19 +8965,27 @@
           "TRASH_COUNT_FUEL",
           "AP_REDUCTION"
         ],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Vulture",
-          "minCopies": 8,
-          "reason": "Requires 7+ (Vulture) cards in trash",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "Vulture"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Enemy Destroy",
+        "Trash Payoff"
       ]
     },
     "GD04-128": {
@@ -8571,12 +9044,17 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw",
+        "Death Trigger"
       ]
     },
     "GD04-129": {
@@ -8657,13 +9135,14 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "SELF_DAMAGE"
+          "SELF_DAMAGE",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping",
-        "Board / Deploy"
+        "Repair & Heal",
+        "Self-Damage"
       ]
     },
     "GD04-130": {
@@ -8750,12 +9229,14 @@
           "TRASH_COUNT_FUEL"
         ],
         "enables": [
-          "AP_REDUCTION"
+          "AP_REDUCTION",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "AP Shrink",
+        "Trash Payoff"
       ]
     }
   }

@@ -83,8 +83,9 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Direct Damage",
+        "Combat Keywords",
+        "Pair Utility"
       ]
     },
     "ST03-002": {
@@ -134,7 +135,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy"
+        "AP Boost"
       ]
     },
     "ST03-003": {
@@ -199,7 +200,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy"
+        "AP Boost"
       ]
     },
     "ST03-005": {
@@ -259,25 +260,32 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Zeon",
-          "anyTraits": [
-            "Zeon",
-            "Neo Zeon"
-          ],
-          "cardType": "UNIT",
-          "minCopies": 8,
-          "reason": "Requires (Zeon) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Zeon",
+              "Neo Zeon"
+            ],
+            "zone": "DECK"
+          },
+          "drawWindow": 3,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search",
+        "Death Trigger"
       ]
     },
     "ST03-007": {
@@ -327,12 +335,12 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": [
-          "AP_THRESHOLD_5"
-        ]
+        "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "ST03-009": {
       "cardNo": "ST03-009",
@@ -367,11 +375,13 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy"
       ]
     },
     "ST03-010": {
@@ -430,20 +440,24 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Neo Zeon",
-          "anyTraits": [
-            "Neo Zeon",
-            "Zeon"
-          ],
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Neo Zeon) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Neo Zeon",
+              "Zeon"
+            ],
+            "lvMax": 4,
+            "zone": "HAND"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Token & Deploy",
+        "Pair Utility"
       ]
     },
     "ST03-011": {
@@ -521,7 +535,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "AP Boost",
+        "Combat Keywords"
       ]
     },
     "ST03-012": {
@@ -581,11 +596,15 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION",
           "AP_THRESHOLD_5"
         ]
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "ST03-013": {
       "cardNo": "ST03-013",
@@ -651,7 +670,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "ST03-014": {
@@ -716,11 +735,13 @@
         "requires": [
           "AP_REDUCTION"
         ],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "ST03-015": {
@@ -789,12 +810,13 @@
           "AP_REDUCTION"
         ],
         "enables": [
-          "DAMAGED_ENEMY_TARGET"
+          "DAMAGED_ENEMY_TARGET",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "ST03-016": {
@@ -856,11 +878,14 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER",
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy"
       ]
     }
   }

@@ -1,8 +1,6 @@
 import type { EffectStyleTag, GundamCardPrint } from '@/types/gundam';
 import {
   ATTACK_KEYWORDS,
-  effectStyleOfKeyword,
-  effectStyleOfStep,
   extractEffectStyles,
   flattenEffectSteps,
   PAIR_TIMINGS,
@@ -38,7 +36,7 @@ export function collectLoweredSteps(card: GundamCardPrint) {
   return { parsed, steps };
 }
 
-export { ATTACK_KEYWORDS, effectStyleOfKeyword, effectStyleOfStep, PAIR_TIMINGS };
+export { ATTACK_KEYWORDS, PAIR_TIMINGS };
 
 export function detectEffectStyles(card: GundamCardPrint): EffectStyleTag[] {
   if (card.compiledEffect?.effectStyles) {

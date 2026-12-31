@@ -7,6 +7,7 @@ import type {
 } from '@/types/gundam';
 import { getAbilitySteps, getAbilityTimings } from '@/lib/cfg-parser';
 import {
+  SYNERGY_CHANNEL_RULES,
   collectNestedConditions,
   flattenEffectSteps,
   type EffectCondition,
@@ -39,17 +40,9 @@ export interface CardGraphMeta {
   isRampEnabler: boolean;
 }
 
-export const SYNERGY_EDGE_LABELS: Record<SynergyNodeKey, string> = {
-  DEPLOY_FROM_TRASH: 'Trash Deploy',
-  TRASH_COUNT_FUEL: 'Trash Fuel',
-  AP_THRESHOLD_5: '5+ AP Boost',
-  DAMAGED_ENEMY_TARGET: 'Damage Setup',
-  RESTED_ENEMY_TARGET: 'Rest Setup',
-  PLAYER_LV_UP: 'Lv. Ramp',
-  RESOURCE_RAMP: 'EX Ramp',
-  AP_REDUCTION: 'AP Shrink Setup',
-  SELF_DAMAGE: 'Self-Damage',
-};
+export const SYNERGY_EDGE_LABELS: Record<SynergyNodeKey, string> = Object.fromEntries(
+  SYNERGY_CHANNEL_RULES.map((r) => [r.key, r.label])
+) as Record<SynergyNodeKey, string>;
 
 export function matchesSelectorTraitOrName(
   card: GundamCardPrint,

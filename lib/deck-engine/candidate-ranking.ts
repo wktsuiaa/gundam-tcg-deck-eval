@@ -1,11 +1,19 @@
 import type { BanListRules, DeckEntry, DeckRecommendation, GundamCardPrint, HexagonAxes, StrategyBlueprint, TacticalStyleTag } from '@/types/gundam';
-import { doesPilotLinkUnit, extractPilotNamesForLink, isCommandPilot } from '@/lib/gundam-keywords';
-import { type EffectPrerequisite, type SynergyNodeKey } from '@/lib/effect-parser';
+import { doesPilotLinkUnit, isCommandPilot } from '@/lib/gundam-keywords';
+import {
+  evaluatePrerequisiteOdds,
+  formatPrerequisiteLabel,
+  matchesEffectPrerequisite,
+  type EffectPrerequisite,
+  type SynergyNodeKey,
+} from '@/lib/effect-parser';
 import { OFFICIAL_BAN_LIST, findBannedPairConflicts, getEffectiveMaxCopies } from './banlist';
 import { CardSignalScores, collectLoweredSteps, scoreSingleCardSignals } from './card-signals';
 import { blendTargetHexagon, filterPoolByConstraints } from './constraints';
 import { EMPTY_SYNERGY, clamp } from './shared';
 import { normalizeTraitFocus } from './strategy-meta';
+
+export { matchesEffectPrerequisite };
 
 export const AXIS_LABELS: Record<keyof HexagonAxes, string> = {
   aggro: 'Aggro / Pressure',
@@ -63,50 +71,6 @@ export const STRATEGY_FIT_RULES: StrategyFitRule[] = [
   },
 ];
 
-export function matchesEffectPrerequisite(card: GundamCardPrint, prereq: EffectPrerequisite): boolean {
-  if (prereq.kind === 'LINK') {
-    if (prereq.cardType === 'PILOT') {
-      const pilotNames = extractPilotNamesForLink(card);
-      if (card.type !== 'PILOT' && pilotNames.length === 0) return false;
-      if (prereq.color && card.color !== prereq.color) return false;
-      const nameHit =
-        prereq.anyNames?.some((n) => {
-          const nl = n.toLowerCase();
-          return pilotNames.some((pn) => {
-            const pnl = pn.toLowerCase();
-            return pnl === nl || pnl.includes(nl) || nl.includes(pnl);
-          });
-        }) ?? false;
-      const traitHit =
-        prereq.anyTraits?.some((tr) => card.traits.some((ct) => ct.toLowerCase() === tr.toLowerCase())) ?? false;
-      return nameHit || traitHit;
-    }
-    if (prereq.cardType === 'UNIT') {
-      if (card.type !== 'UNIT' || !card.link) return false;
-      const linkLower = card.link.toLowerCase();
-      const nameHit = prereq.anyNames?.some((n) => linkLower.includes(`[${n.toLowerCase()}]`)) ?? false;
-      const traitHit = prereq.anyTraits?.some((tr) => linkLower.includes(`(${tr.toLowerCase()})`)) ?? false;
-      return nameHit || traitHit;
-    }
-  }
-
-  if (prereq.cardType && prereq.cardType !== 'CARD' && card.type !== prereq.cardType) return false;
-  if (prereq.color && card.color !== prereq.color) return false;
-  if (prereq.anyTraits?.length) {
-    if (!prereq.anyTraits.some((tr) => card.traits.some((ct) => ct.toLowerCase() === tr.toLowerCase()))) return false;
-  } else if (prereq.trait && !card.traits.some((t) => t.toLowerCase() === prereq.trait!.toLowerCase())) {
-    return false;
-  }
-  if (prereq.anyNames?.length) {
-    const names = [card.name, ...extractPilotNamesForLink(card)];
-    if (!prereq.anyNames.some((n) => names.some((cn) => cn.toLowerCase().includes(n.toLowerCase())))) return false;
-  } else if (prereq.nameContains) {
-    const names = [card.name, ...extractPilotNamesForLink(card)];
-    if (!names.some((cn) => cn.toLowerCase().includes(prereq.nameContains!.toLowerCase()))) return false;
-  }
-  return true;
-}
-
 export interface UnmetPrereqCheck {
   unmetPrimary: boolean;
   penalty: number;
@@ -129,25 +93,38 @@ export function evaluateCardPrerequisites(
   const hasDeckContext = currentEntries.length > 0;
 
   for (const prereq of prereqs) {
-    let met: boolean;
+    const label = formatPrerequisiteLabel(prereq);
     if (hasDeckContext) {
-      const deckMatches = currentCardObjs.reduce(
-        (sum, e) => (e.card.cardNo !== card.cardNo && matchesEffectPrerequisite(e.card, prereq) ? sum + e.qty : sum),
-        0
-      );
-      met = deckMatches >= prereq.minCopies;
-    } else if (focusPool.length > 0 && prereq.kind === 'TRAIT') {
+      const odds = evaluatePrerequisiteOdds(card, prereq, currentCardObjs, 50);
+      if (odds.status === 'DEAD') {
+        if (prereq.primaryClause) unmetPrimary = true;
+        penalty += prereq.primaryClause ? 70 : 30;
+        reasons.push(`${label} (${odds.displayText})`);
+      } else if (odds.status === 'SHAKY') {
+        if (prereq.primaryClause) unmetPrimary = true;
+        penalty += Math.round((prereq.primaryClause ? 70 : 30) * (1 - odds.reliabilityFactor));
+        reasons.push(`${label} (${odds.displayText})`);
+      }
+    } else if (
+      focusPool.length > 0 &&
+      prereq.kind === 'TEAMMATE_FILTER' &&
+      Boolean(prereq.filter?.traits?.length || prereq.anyOf?.some((s) => s.traits?.length))
+    ) {
       // shortcut: blank-deck check infers trait availability from focusPool rather than brute-forcing sub-archetype shares; upgrade to full archetype graph if multi-subtrait pools proliferate
-      met = focusPool.some((c) => c.cardNo !== card.cardNo && matchesEffectPrerequisite(c, prereq));
+      const met = focusPool.some((c) => c.cardNo !== card.cardNo && matchesEffectPrerequisite(c, prereq, card));
+      if (!met) {
+        if (prereq.primaryClause) unmetPrimary = true;
+        penalty += prereq.primaryClause ? 70 : 30;
+        reasons.push(label);
+      }
     } else {
-      const poolMatches = pool.filter((c) => c.cardNo !== card.cardNo && matchesEffectPrerequisite(c, prereq)).length;
-      met = poolMatches >= (prereq.minCopies === 8 ? 2 : 1);
-    }
-
-    if (!met) {
-      if (prereq.primaryClause) unmetPrimary = true;
-      penalty += prereq.primaryClause ? 70 : 30;
-      reasons.push(prereq.reason);
+      const poolMatches = pool.filter((c) => c.cardNo !== card.cardNo && matchesEffectPrerequisite(c, prereq, card)).length;
+      const met = poolMatches >= (prereq.minHits >= 2 ? 2 : 1);
+      if (!met) {
+        if (prereq.primaryClause) unmetPrimary = true;
+        penalty += prereq.primaryClause ? 70 : 30;
+        reasons.push(label);
+      }
     }
   }
 
@@ -222,11 +199,8 @@ export function rankCandidatesForStrategy(
     for (const k of prof.enables) if (!deckEnablers.has(k)) deckEnablers.set(k, c);
     for (const k of prof.requires) if (!deckPayoffs.has(k)) deckPayoffs.set(k, c);
     for (const p of c.compiledEffect?.prerequisites ?? []) {
-      const have = currentCardObjs.reduce(
-        (s, x) => (x.card.cardNo !== c.cardNo && matchesEffectPrerequisite(x.card, p) ? s + x.qty : s),
-        0
-      );
-      if (have < p.minCopies) neededDeckPrereqs.push({ card: c, prereq: p });
+      const odds = evaluatePrerequisiteOdds(c, p, currentCardObjs, 50);
+      if (odds.status !== 'RELIABLE') neededDeckPrereqs.push({ card: c, prereq: p });
     }
   }
 
@@ -243,7 +217,8 @@ export function rankCandidatesForStrategy(
 
   const selectedStyles = new Set(blueprint.styles);
   const selectedEffects = new Set(blueprint.effectStyles ?? []);
-  const wantsTrashFuel = selectedEffects.has('Draw / Recursion') || deckEnablers.has('DEPLOY_FROM_TRASH');
+  const wantsTrashFuel =
+    selectedEffects.has('Trash Payoff') || selectedEffects.has('Trash Fuel') || deckEnablers.has('DEPLOY_FROM_TRASH');
 
   const scored: RankedInternal[] = [];
 
@@ -345,12 +320,16 @@ export function rankCandidatesForStrategy(
     // Trait-tutoring bonus from compiled AST prerequisites & step targets (never prose regex)
     const unitTraitPrereq =
       card.compiledEffect?.prerequisites.find(
-        (p) => p.kind === 'TRAIT' && (p.trait || p.anyTraits?.[0]) && (!p.cardType || p.cardType === 'UNIT')
+        (p) =>
+          p.kind === 'TEAMMATE_FILTER' &&
+          Boolean(p.filter?.traits?.[0]) &&
+          (!p.filter?.cardType || p.filter.cardType === 'UNIT')
       ) ?? null;
     const stepTrait = collectLoweredSteps(card)
       .steps.map((x) => ('target' in x.step ? x.step.target?.trait ?? x.step.target?.traits?.[0] : undefined))
       .find(Boolean);
-    const refTrait = unitTraitPrereq?.trait ?? unitTraitPrereq?.anyTraits?.[0] ?? stepTrait;
+    const refTrait =
+      (unitTraitPrereq?.kind === 'TEAMMATE_FILTER' ? unitTraitPrereq.filter?.traits?.[0] : undefined) ?? stepTrait;
     if (refTrait && (deckTraitFreq.get(refTrait.toLowerCase()) ?? 0) >= 2) {
       coherenceScore += 20;
       reasons.push(`Buffs/searches (${refTrait}) formation`);
@@ -397,10 +376,10 @@ export function rankCandidatesForStrategy(
 
     let enablesUnitPrereq = false;
     for (const need of neededDeckPrereqs) {
-      if (need.card.cardNo !== card.cardNo && matchesEffectPrerequisite(card, need.prereq)) {
+      if (need.card.cardNo !== card.cardNo && matchesEffectPrerequisite(card, need.prereq, need.card)) {
         coherenceScore += need.prereq.primaryClause ? 30 : 14;
         enablesUnitPrereq = true;
-        reasons.push(`Enables ${need.card.name} (${need.prereq.reason})`);
+        reasons.push(`Enables ${need.card.name} (${formatPrerequisiteLabel(need.prereq)})`);
         break;
       }
     }

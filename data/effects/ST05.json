@@ -93,7 +93,9 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "AP Boost",
+        "Combat Keywords",
+        "Self-Damage"
       ]
     },
     "ST05-002": {
@@ -131,12 +133,13 @@
         "requires": [
           "SELF_DAMAGE"
         ],
-        "enables": [
-          "AP_THRESHOLD_5"
-        ]
+        "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost",
+        "Self-Damage"
+      ]
     },
     "ST05-003": {
       "cardNo": "ST05-003",
@@ -202,7 +205,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "AP Boost",
+        "Self-Damage"
       ]
     },
     "ST05-004": {
@@ -264,15 +268,18 @@
       ],
       "synergy": {
         "requires": [
+          "SELF_SACRIFICE_TRIGGER",
           "AP_REDUCTION"
         ],
         "enables": [
+          "SELF_SACRIFICE_FODDER",
           "RESTED_ENEMY_TARGET"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "Death Trigger"
       ]
     },
     "ST05-006": {
@@ -347,9 +354,9 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy",
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "AP Shrink",
+        "Blocker & Ready",
+        "Pair Utility"
       ]
     },
     "ST05-008": {
@@ -371,7 +378,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST05-009": {
@@ -469,8 +476,9 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Direct Damage",
+        "Pair Utility",
+        "Self-Damage"
       ]
     },
     "ST05-011": {
@@ -552,29 +560,35 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Akihiro Altland"
           ],
-          "anyTraits": [
+          "traits": [
             "Tekkadan",
             "Alaya-Vijnana"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Akihiro Altland]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "Tekkadan",
-          "cardType": "UNIT",
-          "minCopies": 8,
-          "reason": "Requires (Tekkadan) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Tekkadan"
+            ],
+            "lvMax": 2,
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Trash Payoff",
+        "Link Payoff"
       ]
     },
     "ST05-012": {
@@ -652,21 +666,23 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Gjallarhorn",
-          "anyTraits": [
-            "Gjallarhorn",
-            "Tekkadan"
-          ],
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Gjallarhorn)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Gjallarhorn",
+              "Tekkadan"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "Pair Utility"
       ]
     },
     "ST05-013": {
@@ -731,7 +747,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "AP Boost",
+        "Self-Damage"
       ]
     },
     "ST05-014": {
@@ -816,8 +833,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping",
-        "Removal / Disrupt"
+        "Direct Damage",
+        "Enemy Destroy"
       ]
     },
     "ST05-015": {
@@ -899,11 +916,14 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "AP_THRESHOLD_5"
+          "AP_THRESHOLD_5",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     }
   }
 }

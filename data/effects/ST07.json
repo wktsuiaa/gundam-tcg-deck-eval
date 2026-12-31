@@ -91,17 +91,36 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "minCopies": 8,
-          "reason": "Requires 7+ (CB) cards in trash",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "CB"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
+          "primaryClause": false
+        },
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "CB"
+            ],
+            "zone": "DECK"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Resource / Ramp",
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Card Draw",
+        "Trash Payoff",
+        "Ramp & Cost",
+        "Pair Utility",
+        "Trash Fuel"
       ]
     },
     "ST07-002": {
@@ -178,16 +197,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires (CB)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST07-005": {
@@ -261,25 +285,24 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": [
-          "AP_THRESHOLD_5"
-        ]
+        "enables": []
       },
       "prerequisites": [
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Lockon Stratos"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Lockon Stratos]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy",
-        "Link / Synergy"
+        "AP Boost",
+        "Repair & Heal",
+        "Link Payoff"
       ]
     },
     "ST07-006": {
@@ -343,21 +366,26 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": [
-          "AP_THRESHOLD_5"
-        ]
+        "enables": []
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires (CB)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "ST07-008": {
       "cardNo": "ST07-008",
@@ -453,22 +481,35 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "minCopies": 8,
-          "reason": "Requires 7+ (CB) cards in trash",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "CB"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (CB) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost",
+        "Trash Payoff"
+      ]
     },
     "ST07-010": {
       "cardNo": "ST07-010",
@@ -521,21 +562,29 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
         "enables": []
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (CB) Unit",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw",
+        "Death Trigger"
       ]
     },
     "ST07-011": {
@@ -597,16 +646,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (CB) Unit",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Combat Mobility",
+        "Pair Utility"
       ]
     },
     "ST07-012": {
@@ -680,16 +735,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (CB)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield",
+        "Link Payoff"
       ]
     },
     "ST07-013": {
@@ -758,17 +819,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (CB) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion",
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "Card Draw"
       ]
     },
     "ST07-014": {
@@ -817,15 +883,24 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "minCopies": 8,
-          "reason": "Requires (CB) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardTypes": [
+              "UNIT",
+              "PILOT"
+            ],
+            "traits": [
+              "CB"
+            ],
+            "zone": "DECK"
+          },
+          "drawWindow": 3,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search"
       ]
     },
     "ST07-015": {
@@ -901,20 +976,27 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "CB",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (CB)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "CB"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     }
   }

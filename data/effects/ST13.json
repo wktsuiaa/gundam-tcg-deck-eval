@@ -96,11 +96,15 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Direct Damage",
+        "Token & Deploy",
+        "Pair Utility"
       ]
     },
     "ST13-002": {
@@ -139,11 +143,13 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy"
       ]
     },
     "ST13-003": {
@@ -193,7 +199,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search"
       ]
     },
     "ST13-005": {
@@ -242,15 +248,18 @@
       },
       "prerequisites": [
         {
-          "kind": "CARD_TYPE",
-          "cardType": "PILOT",
-          "minCopies": 8,
-          "reason": "Searches PILOT cards",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "zone": "DECK"
+          },
+          "drawWindow": 5,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search"
       ]
     },
     "ST13-006": {
@@ -348,8 +357,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Direct Damage",
+        "Pair Utility"
       ]
     },
     "ST13-007": {
@@ -399,7 +408,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy"
+        "AP Boost"
       ]
     },
     "ST13-008": {
@@ -461,7 +470,9 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "Rest & Disrupt"
+      ]
     },
     "ST13-010": {
       "cardNo": "ST13-010",
@@ -505,12 +516,17 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_FODDER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_TRIGGER"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords",
+        "Self-Sacrifice"
       ]
     },
     "ST13-011": {
@@ -569,16 +585,19 @@
       },
       "prerequisites": [
         {
-          "kind": "CARD_TYPE",
-          "cardType": "PILOT",
-          "minCopies": 8,
-          "reason": "Searches PILOT cards",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "zone": "DECK"
+          },
+          "drawWindow": 5,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Deck Search",
+        "Pair Utility"
       ]
     },
     "ST13-012": {
@@ -637,7 +656,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw"
       ]
     },
     "ST13-013": {
@@ -688,11 +707,14 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy"
       ]
     },
     "ST13-014": {
@@ -759,13 +781,29 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_FODDER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_TRIGGER"
+        ]
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "lvMax": 4,
+            "zone": "DECK"
+          },
+          "drawWindow": 4,
+          "minHits": 1,
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
-        "Removal / Disrupt",
-        "Draw / Recursion"
+        "Token & Deploy",
+        "Self-Sacrifice"
       ]
     },
     "ST13-015": {
@@ -848,7 +886,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage",
+        "Trash Payoff"
       ]
     },
     "ST13-016": {
@@ -905,11 +944,14 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER",
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy"
       ]
     }
   }

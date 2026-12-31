@@ -224,6 +224,28 @@ describe('JSON Data Contracts (docs/schemas/*.schema.json)', () => {
     };
     expect(validateSchema(badModifier, effectSchema, effectSchema).length).toBeGreaterThan(0);
 
+    // Removed legacy 6 EffectStyleTag names and prose reason on EffectPrerequisite must be rejected
+    const badStyle = structuredClone(sampleEffect) as {
+      effects: Record<string, { effectStyles: unknown[]; prerequisites: unknown[] }>;
+    };
+    badStyle.effects['ST09-001'].effectStyles = ['Removal / Disrupt'];
+    expect(validateSchema(badStyle, effectSchema, effectSchema).length).toBeGreaterThan(0);
+
+    const badPrereqProse = structuredClone(sampleEffect) as {
+      effects: Record<string, { prerequisites: unknown[] }>;
+    };
+    badPrereqProse.effects['ST09-001'].prerequisites = [
+      {
+        kind: 'TEAMMATE_FILTER',
+        filter: { cardType: 'UNIT', traits: ['ZAFT'] },
+        drawWindow: 9,
+        minHits: 1,
+        primaryClause: true,
+        reason: 'Prose must not be stored in shards',
+      },
+    ];
+    expect(validateSchema(badPrereqProse, effectSchema, effectSchema).length).toBeGreaterThan(0);
+
     // Invalid RawCardPrint type in collection shard
     const sampleCol = loadJson<{ cards: Record<string, unknown>[] }>('data', 'collections', 'ST09.json');
     const badCol = structuredClone(sampleCol);

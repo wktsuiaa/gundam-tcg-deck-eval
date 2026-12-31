@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GundamCardPrint, StrategyBlueprint } from '@/types/gundam';
-import { compileCardEffect, type CompiledCardEffect, type EffectShardFile } from '@/lib/effect-parser';
+import { compileCardEffect, evaluatePrerequisiteOdds, type CompiledCardEffect, type EffectShardFile } from '@/lib/effect-parser';
 import { doesPilotLinkUnit } from '@/lib/gundam-keywords';
 import {
   analyzeDeck,
@@ -227,11 +227,12 @@ describe('Effect Styles, Coherence (No Series) & Generation Constraints', () => 
   it('detects Effect Styles cleanly from card text', () => {
     const cmd = byCardNo.get('GD01-095')!;
     const styles = detectEffectStyles(cmd);
-    expect(styles).toContain('Removal / Disrupt');
-    expect(styles).toContain('Removal / Disrupt');
+    expect(styles).toContain('Enemy Destroy');
+    expect(styles).toContain('AP Shrink');
 
     const pilot = byCardNo.get('GD01-089')!;
-    expect(detectEffectStyles(pilot)).toContain('Board / Deploy');
+    expect(detectEffectStyles(pilot)).toContain('Damage Shield');
+    expect(detectEffectStyles(pilot)).toContain('Pair Utility');
   });
 
   it('excludes Series (sourceTitle) from recommendation coherence & scoring', () => {
@@ -305,7 +306,7 @@ describe('Effect Styles, Coherence (No Series) & Generation Constraints', () => 
       ...DEFAULT_BLUEPRINT,
       colors: [], // Test Any (Auto Best 2)
       styles: ['Link / Synergy Combo'],
-      effectStyles: ['Removal / Disrupt', 'Attack / Ping'],
+      effectStyles: ['Enemy Destroy', 'Direct Damage'],
       constraints: {
         ...DEFAULT_CONSTRAINTS,
         maxCopiesPerCard: 3,
@@ -450,8 +451,8 @@ describe('Seam 2: Parsed Effect Styles, False-Positive Fixes & Knowledge Map Syn
     effect: '<Blocker> (Rest this Unit to change the attack target to it.)',
   });
 
-  it('eliminates Draw / Recursion false positives on ST09-006 and applies conditional discount', () => {
-    expect(detectEffectStyles(st09006)).toEqual(['Removal / Disrupt']);
+  it('eliminates Card Draw / Deck Search false positives on ST09-006 and applies conditional discount', () => {
+    expect(detectEffectStyles(st09006)).toEqual(['Enemy Destroy', 'Trash Payoff']);
     const sig = scoreSingleCardSignals(st09006);
     expect(sig.hasSearch).toBe(false);
     expect(sig.hasRemoval).toBe(true);
@@ -470,13 +471,13 @@ describe('Seam 2: Parsed Effect Styles, False-Positive Fixes & Knowledge Map Syn
   });
 
   it('prevents 【Burst】Add to hand and <Blocker> reminder text from inflating Draw/Rest signals', () => {
-    expect(detectEffectStyles(kiraBurst)).toEqual(['Removal / Disrupt']);
+    expect(detectEffectStyles(kiraBurst)).toEqual(['AP Shrink']);
     const kiraSig = scoreSingleCardSignals(kiraBurst);
     expect(kiraSig.hasDraw).toBe(false);
     expect(kiraSig.hasSearch).toBe(false);
     expect(kiraSig.liquidity).toBe(0);
 
-    expect(detectEffectStyles(blastBlocker)).toEqual(['Board / Deploy']);
+    expect(detectEffectStyles(blastBlocker)).toEqual(['Blocker & Ready']);
     expect(scoreSingleCardSignals(blastBlocker).hasRest).toBe(false);
   });
 
@@ -559,13 +560,14 @@ describe('Seam 3: Effect Prerequisite Enforcement, Trait Cohesion & Multi-Pass D
     pacing: 'Midrange Tempo',
     styles: ['Midrange / Value'],
     traitFocus: ['ZAFT'],
-    effectStyles: ['Removal / Disrupt', 'Draw / Recursion'],
+    effectStyles: ['Enemy Destroy', 'Trash Payoff'],
   };
 
-  it('stops tagging GD05-112 and GD05-113 as Trash Recursion or Search', () => {
+  it('stops tagging GD05-112 and GD05-113 as Card Draw or Deck Search', () => {
     for (const cardNo of ['GD05-112', 'GD05-113']) {
       const card = byCardNo.get(cardNo)!;
-      expect(detectEffectStyles(card)).not.toContain('Draw / Recursion');
+      expect(detectEffectStyles(card)).not.toContain('Card Draw');
+      expect(detectEffectStyles(card)).not.toContain('Deck Search');
       expect(scoreSingleCardSignals(card).hasSearch).toBe(false);
     }
   });
@@ -606,22 +608,15 @@ describe('Seam 3: Effect Prerequisite Enforcement, Trait Cohesion & Multi-Pass D
     expect(cardNos.has('GD06-116')).toBe(false);
     expect(cardNos.has('GD05-115')).toBe(false);
 
-    // Count ZAFT copies and verify every primaryClause Effect Prerequisite has >= minCopies matching enablers
+    // Count ZAFT copies and verify every primaryClause Effect Prerequisite has Reliable hypergeometric odds
     let zaftCopies = 0;
     const expanded = generated.mainDeck.map((e) => ({ card: byCardNo.get(e.cardNo)!, qty: e.qty }));
     for (const { card, qty } of expanded) {
       if (card.traits.includes('ZAFT')) zaftCopies += qty;
       for (const prereq of card.compiledEffect?.prerequisites ?? []) {
         if (!prereq.primaryClause) continue;
-        const matchingCopies = expanded.reduce((sum, item) => {
-          if (item.card.cardNo === card.cardNo) return sum;
-          if (prereq.cardType && item.card.type !== prereq.cardType) return sum;
-          if (prereq.color && item.card.color !== prereq.color) return sum;
-          if (prereq.trait && !item.card.traits.some((t) => t.toLowerCase() === prereq.trait!.toLowerCase())) return sum;
-          if (prereq.nameContains && !item.card.name.toLowerCase().includes(prereq.nameContains.toLowerCase())) return sum;
-          return sum + item.qty;
-        }, 0);
-        expect(matchingCopies).toBeGreaterThanOrEqual(prereq.minCopies);
+        const odds = evaluatePrerequisiteOdds(card, prereq, expanded, 50);
+        expect(odds.status).toBe('RELIABLE');
       }
     }
     expect(zaftCopies).toBeGreaterThanOrEqual(24);
@@ -664,14 +659,12 @@ describe('Seam 3: Effect Prerequisite Enforcement, Trait Cohesion & Multi-Pass D
     expect(analysis.playbook.combos.some((c) => c.category === 'Link Pair' && c.cards.some((x) => x.cardNo === eb01076.cardNo))).toBe(true);
 
     const st09003 = byCardNo.get('ST09-003')!;
-    expect(st09003.compiledEffect?.prerequisites.some((p) => p.kind === 'LINK' && p.anyNames?.includes('Athrun Zala'))).toBe(true);
+    expect(st09003.compiledEffect?.prerequisites.some((p) => p.kind === 'LINK' && p.names?.includes('Athrun Zala'))).toBe(true);
   });
 });
 
-
-
-describe('Strategy vocabulary & Attack / Ping axis', () => {
-  it('offers exactly the six Build Deck Strategies and six Effect Styles', () => {
+describe('Strategy vocabulary & 22 System-Computed Effect Styles', () => {
+  it('offers the 22 system-computed Effect Styles across 6 folders', () => {
     expect(TACTICAL_STYLE_META.map((m) => m.tag)).toEqual([
       'Rush / Aggro',
       'Midrange / Value',
@@ -680,17 +673,34 @@ describe('Strategy vocabulary & Attack / Ping axis', () => {
       'Link / Synergy Combo',
       'Burn / Ping',
     ]);
+    expect(EFFECT_STYLE_META).toHaveLength(22);
     expect(EFFECT_STYLE_META.map((m) => m.tag)).toEqual([
-      'Attack / Ping',
-      'Board / Deploy',
-      'Removal / Disrupt',
-      'Draw / Recursion',
-      'Resource / Ramp',
-      'Link / Synergy',
+      'Direct Damage',
+      'AP Boost',
+      'Combat Keywords',
+      'Combat Mobility',
+      'Enemy Destroy',
+      'Bounce & Deck',
+      'Rest & Disrupt',
+      'AP Shrink',
+      'Blocker & Ready',
+      'Repair & Heal',
+      'Damage Shield',
+      'Token & Deploy',
+      'Card Draw',
+      'Deck Search',
+      'Trash Payoff',
+      'Ramp & Cost',
+      'Pair Utility',
+      'Link Payoff',
+      'Trash Fuel',
+      'Death Trigger',
+      'Self-Damage',
+      'Self-Sacrifice',
     ]);
   });
 
-  it('scores Attack / Ping from lowered damage steps, not from card cost', () => {
+  it('scores Direct Damage from lowered damage steps, not from card cost', () => {
     const pinger = makeCard({
       cardNo: 'T-PING',
       printId: 'T-PING',
@@ -701,7 +711,7 @@ describe('Strategy vocabulary & Attack / Ping axis', () => {
       effect: '【Main】Choose 1 enemy Unit. Deal 2 damage to it.',
     });
     const vanilla = makeCard({ cardNo: 'T-VAN', printId: 'T-VAN', type: 'COMMAND', cost: 3, ap: null, hp: null, effect: '' });
-    expect(detectEffectStyles(pinger)).toContain('Attack / Ping');
+    expect(detectEffectStyles(pinger)).toContain('Direct Damage');
     expect(scoreSingleCardSignals(pinger).attack).toBeGreaterThan(scoreSingleCardSignals(vanilla).attack);
   });
 
@@ -711,26 +721,26 @@ describe('Strategy vocabulary & Attack / Ping axis', () => {
     expect(Object.keys(analysis.hexagon)).not.toContain('tempo');
   });
 
-  it('migrates saved blueprints that use legacy strategy, effect style and tempo keys (tempo is dropped, not renamed)', () => {
+  it('migrates legacy strategies and drops legacy Effect Style names without auto-mapping per ADR-0008', () => {
     const legacy = {
       ...DEFAULT_BLUEPRINT,
       styles: ['Shield Breach'],
-      effectStyles: ['Direct Damage', 'Rest Lock', 'Token Deploy'],
+      effectStyles: ['Removal / Disrupt', 'Rest Lock', 'Direct Damage'],
       targetHexagon: { aggro: 60, defense: 50, tempo: 77, liquidity: 40, synergy: 30, control: 20 },
     } as unknown as StrategyBlueprint;
     const next = normalizeBlueprint(legacy);
     expect(next.styles).toEqual(['Rush / Aggro']);
-    expect(next.effectStyles).toEqual(['Attack / Ping', 'Removal / Disrupt']);
+    expect(next.effectStyles).toEqual(['Direct Damage']);
     expect(next.targetHexagon.attack).toBe(DEFAULT_BLUEPRINT.targetHexagon.attack);
     expect(next.targetHexagon.aggro).toBe(60);
     expect('tempo' in next.targetHexagon).toBe(false);
   });
 
-  it('reads pre-compiled effectStyles from compiledEffect and classifies Resource SET_ACTIVE as Resource / Ramp', () => {
+  it('reads pre-compiled effectStyles from compiledEffect and classifies Resource SET_ACTIVE as Ramp & Cost', () => {
     const { byCardNo: catalogByNo } = resolveCardMap(loadRealCatalog());
     const st01011 = catalogByNo.get('ST01-011')!;
-    expect(st01011.compiledEffect?.effectStyles).toContain('Resource / Ramp');
-    expect(detectEffectStyles(st01011)).toContain('Resource / Ramp');
+    expect(st01011.compiledEffect?.effectStyles).toContain('Ramp & Cost');
+    expect(detectEffectStyles(st01011)).toContain('Ramp & Cost');
     expect(scoreSingleCardSignals(st01011).hasRamp).toBe(true);
   });
 });

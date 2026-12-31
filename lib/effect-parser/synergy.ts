@@ -1,244 +1,500 @@
 import type { GundamCardPrint } from '@/types/gundam';
-import { type CfgParseResult, getAbilitySteps, parseCardAbilities } from '../cfg-parser.ts';
-import { type EffectCondition, type EffectStep, type EffectTiming, type ScaleMetric, type TargetSelector } from './types.ts';
+import { type AbilityAst, type CfgParseResult, getAbilitySteps, getAbilityTimings, parseCardAbilities } from '../cfg-parser.ts';
+import {
+  collectNestedConditions,
+  collectStepSelectors,
+  flattenEffectSteps,
+  getCommandPilotTimings,
+} from './ast-walk.ts';
+import type {
+  EffectCondition,
+  EffectStep,
+  EffectTiming,
+  RuleHit,
+  ScaleMetric,
+  TargetSelector,
+} from './types.ts';
+
+export { collectNestedConditions, flattenEffectSteps } from './ast-walk.ts';
+
+export type SynergyTier = 1 | 2 | 3;
 
 export type SynergyNodeKey =
+  // Tier 1: Hard mechanical engines & exact-timing paired Command Pilot loops
   | 'DEPLOY_FROM_TRASH'
+  | 'SELF_DAMAGE'
+  | 'SPECIAL_MOVE_ENGINE'
+  | 'PAIRED_COMMAND_MAIN'
+  | 'PAIRED_COMMAND_ACTION'
+  // Tier 2: Verified Setup -> Payoff channels
+  | 'SELF_SACRIFICE_TRIGGER'
+  | 'SELF_SACRIFICE_FODDER'
   | 'TRASH_COUNT_FUEL'
   | 'AP_THRESHOLD_5'
   | 'DAMAGED_ENEMY_TARGET'
   | 'RESTED_ENEMY_TARGET'
-  | 'PLAYER_LV_UP'
-  | 'RESOURCE_RAMP'
   | 'AP_REDUCTION'
-  | 'SELF_DAMAGE';
+  | 'RESOURCE_RAMP'
+  | 'PLAYER_LV_UP'
+  | 'FRIENDLY_BASE_SUPPORT';
 
 export interface CardSynergyProfile {
   requires: SynergyNodeKey[];
   enables: SynergyNodeKey[];
 }
 
-export function collectNestedConditions(
-  cond: EffectCondition | undefined,
-  out: EffectCondition[],
-  includeNegated = true
-) {
-  if (!cond) return;
-  if (!includeNegated && cond.kind === 'NOT') return;
-  out.push(cond);
-  if (cond.kind === 'ALL_OF' || cond.kind === 'ANY_OF') {
-    for (const c of cond.conditions) collectNestedConditions(c, out, includeNegated);
-  } else if (cond.kind === 'NOT') {
-    collectNestedConditions(cond.condition, out, includeNegated);
-  }
+export interface SynergyChannelContext {
+  card: Pick<GundamCardPrint, 'cardNo' | 'type' | 'ap' | 'effect'> &
+    Partial<Pick<GundamCardPrint, 'name' | 'traits' | 'link'>>;
+  parsed: Pick<CfgParseResult, 'keywords' | 'abilities'>;
+  allTimings: Set<EffectTiming>;
+  allConditions: EffectCondition[];
+  allSteps: EffectStep[];
+  allSelectors: TargetSelector[];
+  allScales: ScaleMetric[];
+  commandPilotTimings: Set<'MAIN' | 'ACTION'>;
+  abilities: AbilityAst[];
 }
 
-export function flattenEffectSteps(steps: EffectStep[]): EffectStep[] {
-  const out: EffectStep[] = [];
-  for (const step of steps) {
-    out.push(step);
-    if (step.action === 'IF_CONDITION') {
-      out.push(...flattenEffectSteps(step.thenSteps));
-      if (step.elseSteps) out.push(...flattenEffectSteps(step.elseSteps));
-    } else if (step.action === 'IF_PREVIOUS_SUCCEEDED') {
-      out.push(...flattenEffectSteps(step.thenSteps));
-    } else if (step.action === 'GRANT_CLAUSE') {
-      out.push(...flattenEffectSteps(step.clause.steps));
+export interface SynergyChannelRule {
+  id: string;
+  key: SynergyNodeKey;
+  tier: 1 | 2;
+  label: string;
+  verb: string;
+  summary: string;
+  weight: number;
+  enablesPredicate: (ctx: SynergyChannelContext) => boolean;
+  requiresPredicate: (ctx: SynergyChannelContext) => boolean;
+}
+
+export function buildSynergyChannelContext(
+  card: Pick<GundamCardPrint, 'cardNo' | 'type' | 'ap' | 'effect'> &
+    Partial<Pick<GundamCardPrint, 'name' | 'traits' | 'link'>>,
+  parsed: Pick<CfgParseResult, 'keywords' | 'abilities'>
+): SynergyChannelContext {
+  const allTimings = new Set<EffectTiming>();
+  const allConditions: EffectCondition[] = [];
+  const allSteps: EffectStep[] = [];
+  const allSelectors: TargetSelector[] = [];
+  const allScales: ScaleMetric[] = [];
+
+  for (const ab of parsed.abilities) {
+    for (const t of getAbilityTimings(ab)) allTimings.add(t);
+    if (ab.kind === 'EFFECT_CLAUSE' && ab.triggerEvent) allTimings.add(ab.triggerEvent.kind);
+    if ('condition' in ab && ab.condition) collectNestedConditions(ab.condition, allConditions, false);
+
+    if (ab.kind === 'CONTINUOUS_MODIFIER') {
+      if (ab.modifier.type === 'COST_REDUCTION' && ab.modifier.perTarget) allScales.push(ab.modifier.perTarget);
+      if ('scaleBy' in ab.modifier && ab.modifier.scaleBy) allScales.push(ab.modifier.scaleBy);
+    }
+
+    const flat = flattenEffectSteps(getAbilitySteps(ab));
+    for (const step of flat) {
+      allSteps.push(step);
+      if ('scaleBy' in step && step.scaleBy) allScales.push(step.scaleBy);
+      if (step.action === 'COST_REDUCTION' && step.perTarget) allScales.push(step.perTarget);
+      if (step.action === 'IF_CONDITION') collectNestedConditions(step.condition, allConditions, false);
+      if (step.action === 'GRANT_CLAUSE') {
+        for (const t of step.clause.timings) allTimings.add(t);
+        if (step.clause.triggerEvent) allTimings.add(step.clause.triggerEvent.kind);
+        collectNestedConditions(step.clause.condition, allConditions, false);
+      }
+      for (const sel of collectStepSelectors(step)) allSelectors.push(sel);
     }
   }
-  return out;
+
+  return {
+    card,
+    parsed,
+    allTimings,
+    allConditions,
+    allSteps,
+    allSelectors,
+    allScales,
+    commandPilotTimings: getCommandPilotTimings(card, parsed),
+    abilities: parsed.abilities,
+  };
 }
 
-function pushSelectorRecursive(sel: TargetSelector, out: TargetSelector[]) {
-  out.push(sel);
-  if (sel.anyOf) {
-    for (const sub of sel.anyOf) pushSelectorRecursive(sub, out);
-  }
+function hasSelfSacrificeAction(ctx: SynergyChannelContext): boolean {
+  return (
+    ctx.allSteps.some((s) => s.action === 'DESTROY' && s.target.owner === 'SELF') ||
+    ctx.abilities.some(
+      (ab) =>
+        (ab.kind === 'EFFECT_CLAUSE' || ab.kind === 'CUSTOM_HOOK') &&
+        Boolean(ab.cost?.destroySelf || ab.cost?.destroyTarget?.owner === 'SELF')
+    )
+  );
 }
 
-function collectStepSelectors(step: EffectStep): TargetSelector[] {
-  const selectors: TargetSelector[] = [];
-  if (step.action === 'CHOOSE_TARGETS') {
-    for (const tgt of step.targets) pushSelectorRecursive(tgt, selectors);
-  }
-  if ('target' in step && step.target) pushSelectorRecursive(step.target, selectors);
-  if ('pilotFilter' in step && step.pilotFilter) pushSelectorRecursive(step.pilotFilter, selectors);
-  if ('cloneTarget' in step && step.cloneTarget) pushSelectorRecursive(step.cloneTarget, selectors);
-  if ('defenderFilter' in step && step.defenderFilter) pushSelectorRecursive(step.defenderFilter, selectors);
-  if ('sourceFilter' in step && step.sourceFilter) pushSelectorRecursive(step.sourceFilter, selectors);
-  if ('attackerFilter' in step && step.attackerFilter) pushSelectorRecursive(step.attackerFilter, selectors);
-  return selectors;
+function hasFriendlyDeathTrigger(ctx: SynergyChannelContext): boolean {
+  return (
+    ctx.allTimings.has('DESTROYED') ||
+    ctx.abilities.some(
+      (ab) =>
+        ab.kind === 'EFFECT_CLAUSE' &&
+        ab.triggerEvent?.kind === 'WHEN_UNIT_DESTROYED' &&
+        ab.triggerEvent.actor !== 'ENEMY'
+    ) ||
+    ctx.allConditions.some(
+      (c) =>
+        (c.kind === 'SELF_STATE' && Boolean(c.destroyedBy)) ||
+        (c.kind === 'TURN_HISTORY' && c.event === 'UNIT_DESTROYED_BY_EFFECT')
+    )
+  );
 }
 
-function applyTimingSynergy(
-  timings: EffectTiming[],
-  triggerKind: EffectTiming | undefined,
-  requires: Set<SynergyNodeKey>
-) {
-  const all = triggerKind ? [...timings, triggerKind] : timings;
-  if (
-    all.includes('WHEN_PLACE_EX_RESOURCE') ||
-    all.includes('WHEN_EXILE_EX_RESOURCE') ||
-    all.includes('WHEN_PLAY_CARD_WITH_EX_RESOURCE')
-  ) {
-    requires.add('RESOURCE_RAMP');
-  }
-  if (all.includes('WHEN_AP_REDUCED')) {
-    requires.add('AP_REDUCTION');
-  }
+function hasSpecialMoveTrigger(ctx: SynergyChannelContext): boolean {
+  const hasTrigger = ctx.abilities.some(
+    (ab) =>
+      ab.kind === 'EFFECT_CLAUSE' &&
+      ab.triggerEvent?.kind === 'WHEN_ACTIVATE_COMMAND' &&
+      (ab.triggerEvent.targetFilter?.trait === 'Special Move' ||
+        Boolean(ab.triggerEvent.targetFilter?.traits?.includes('Special Move')))
+  );
+  if (hasTrigger) return true;
+  return ctx.allSteps.some(
+    (s) =>
+      s.action === 'IF_PREVIOUS_SUCCEEDED' &&
+      s.filter?.cardType === 'COMMAND' &&
+      Boolean(s.filter.traits?.includes('Special Move'))
+  );
 }
 
-function applyScaleMetricSynergy(scale: ScaleMetric | undefined, requires: Set<SynergyNodeKey>) {
-  if (!scale) return;
-  if (scale.metric === 'TRASH_COUNT' && scale.owner !== 'ENEMY') {
-    requires.add('TRASH_COUNT_FUEL');
-  }
-  if (scale.metric === 'RESTED_ENEMY_UNIT_COUNT') {
-    requires.add('RESTED_ENEMY_TARGET');
-  }
+/** Single declarative AST synergy channel registry (Tier 1 hard engines + Tier 2 verified setup-to-payoff chains). */
+export const SYNERGY_CHANNEL_RULES: readonly SynergyChannelRule[] = [
+  // ── Tier 1 Hard Engines & Exact-Timing Paired Command Pilot Loops ─────────
+  {
+    id: 'synergy:t1:deploy-from-trash',
+    key: 'DEPLOY_FROM_TRASH',
+    tier: 1,
+    label: 'Trash Deploy',
+    verb: 'recurs from Trash to unlock',
+    summary: 'Connects Deploy-from-Trash enablers to Units with 【Deploy】 from-trash triggers (e.g. GX-Bit).',
+    weight: 30,
+    enablesPredicate: (ctx) => ctx.allSteps.some((s) => s.action === 'DEPLOY_FROM_TRASH'),
+    requiresPredicate: (ctx) =>
+      ctx.allConditions.some((c) => c.kind === 'DEPLOYED_FROM_ZONE' && c.zone === 'trash'),
+  },
+  {
+    id: 'synergy:t1:self-damage',
+    key: 'SELF_DAMAGE',
+    tier: 1,
+    label: 'Self-Damage',
+    verb: 'deals self-damage to activate',
+    summary: 'Connects explicit friendly-Unit self-damage enablers to damaged-state or friendly effect-damage payoffs.',
+    weight: 28,
+    enablesPredicate: (ctx) =>
+      ctx.allSteps.some((s) => s.action === 'DEAL_DAMAGE' && s.target.owner === 'SELF'),
+    requiresPredicate: (ctx) =>
+      ctx.allConditions.some((c) => c.kind === 'SELF_STATE' && Boolean(c.damaged)) ||
+      ctx.allScales.some((sc) => sc.metric === 'SELF_DAMAGE') ||
+      ctx.abilities.some(
+        (ab) =>
+          ab.kind === 'EFFECT_CLAUSE' &&
+          ab.triggerEvent?.kind === 'WHEN_RECEIVE_DAMAGE' &&
+          ab.triggerEvent.damageType === 'EFFECT' &&
+          ab.triggerEvent.damageSource !== 'ENEMY'
+      ) ||
+      ctx.allSteps.some(
+        (s) =>
+          s.action === 'GRANT_CLAUSE' &&
+          s.clause.triggerEvent?.kind === 'WHEN_RECEIVE_DAMAGE' &&
+          s.clause.triggerEvent.damageType === 'EFFECT' &&
+          s.clause.triggerEvent.damageSource !== 'ENEMY'
+      ),
+  },
+  {
+    id: 'synergy:t1:special-move-engine',
+    key: 'SPECIAL_MOVE_ENGINE',
+    tier: 1,
+    label: '(Special Move) Engine',
+    verb: 'triggers (Special Move) payoffs on',
+    summary: 'Connects (Special Move) Commands to Units and Pilots that trigger when activating or discarding them.',
+    weight: 30,
+    enablesPredicate: (ctx) =>
+      ctx.card.type === 'COMMAND' &&
+      (ctx.card.traits ?? []).some((t) => t.toLowerCase() === 'special move'),
+    requiresPredicate: hasSpecialMoveTrigger,
+  },
+  {
+    id: 'synergy:t1:paired-command-main',
+    key: 'PAIRED_COMMAND_MAIN',
+    tier: 1,
+    label: 'Paired 【Main】 Loop',
+    verb: 're-fires its 【Main】 ability while paired with',
+    summary: 'Connects 【Main】 Command Pilots to Units that re-fire paired 【Main】 effects (e.g. Gundam Rose).',
+    weight: 32,
+    enablesPredicate: (ctx) => ctx.commandPilotTimings.has('MAIN'),
+    requiresPredicate: (ctx) =>
+      ctx.allSteps.some((s) => s.action === 'ACTIVATE_PAIRED_EFFECT' && s.timing === 'MAIN'),
+  },
+  {
+    id: 'synergy:t1:paired-command-action',
+    key: 'PAIRED_COMMAND_ACTION',
+    tier: 1,
+    label: 'Paired 【Action】 Loop',
+    verb: 're-fires its 【Action】 ability while paired with',
+    summary: 'Connects 【Action】 Command Pilots to Units that re-fire paired 【Action】 effects (e.g. Shadow Gundam).',
+    weight: 32,
+    enablesPredicate: (ctx) => ctx.commandPilotTimings.has('ACTION'),
+    requiresPredicate: (ctx) =>
+      ctx.allSteps.some((s) => s.action === 'ACTIVATE_PAIRED_EFFECT' && s.timing === 'ACTION'),
+  },
+
+  // ── Tier 2 Verified Setup -> Payoff Channels ──────────────────────────────
+  {
+    id: 'synergy:t2:self-sacrifice-trigger',
+    key: 'SELF_SACRIFICE_TRIGGER',
+    tier: 2,
+    label: 'Sacrifice → Death Trigger',
+    verb: 'sacrifices friendly Units to trigger',
+    summary: 'Connects friendly Self-Sacrifice cards to friendly 【Destroyed】 or sacrifice-triggered payoffs (never enemy removal).',
+    weight: 22,
+    enablesPredicate: hasSelfSacrificeAction,
+    requiresPredicate: hasFriendlyDeathTrigger,
+  },
+  {
+    id: 'synergy:t2:self-sacrifice-fodder',
+    key: 'SELF_SACRIFICE_FODDER',
+    tier: 2,
+    label: 'Sacrifice Fodder',
+    verb: 'supplies disposable Tokens or Death Triggers for',
+    summary: 'Connects friendly Token deployers and Death Trigger Units to Self-Sacrifice payoffs (e.g. Sazabi).',
+    weight: 20,
+    enablesPredicate: (ctx) =>
+      ctx.allSteps.some((s) => s.action === 'DEPLOY_TOKEN' && (s.owner ?? 'SELF') === 'SELF') ||
+      (ctx.card.type === 'UNIT' && hasFriendlyDeathTrigger(ctx)),
+    requiresPredicate: (ctx) =>
+      ctx.allSteps.some((s) => s.action === 'DESTROY' && s.target.owner === 'SELF') ||
+      ctx.abilities.some(
+        (ab) =>
+          (ab.kind === 'EFFECT_CLAUSE' || ab.kind === 'CUSTOM_HOOK') &&
+          Boolean(ab.cost?.destroyTarget?.owner === 'SELF')
+      ),
+  },
+  {
+    id: 'synergy:t2:trash-fuel',
+    key: 'TRASH_COUNT_FUEL',
+    tier: 2,
+    label: 'Trash Fuel',
+    verb: 'fuels Trash count for',
+    summary: 'Connects self-discard, mill, and trash-remainder effects to Trash-threshold and Trash-exile payoffs.',
+    weight: 20,
+    enablesPredicate: (ctx) =>
+      ctx.allSteps.some(
+        (s) =>
+          (s.action === 'DISCARD' && s.targetOwner !== 'ENEMY' && s.target?.owner !== 'ENEMY') ||
+          s.action === 'MILL' ||
+          (s.action === 'LOOK_TOP' &&
+            (Boolean(s.trashRest) ||
+              s.remainderPosition === 'TRASH' ||
+              s.remainderPosition === 'TOP_OR_TRASH'))
+      ) ||
+      ctx.abilities.some(
+        (ab) =>
+          (ab.kind === 'EFFECT_CLAUSE' || ab.kind === 'CUSTOM_HOOK') && Boolean(ab.cost?.discardCount)
+      ) ||
+      ctx.allSteps.some((s) => s.action === 'GRANT_CLAUSE' && Boolean(s.clause.cost?.discardCount)),
+    requiresPredicate: (ctx) =>
+      ctx.allConditions.some(
+        (c) => (c.kind === 'TRASH_COUNT_AT_LEAST' && c.owner !== 'ENEMY') || c.kind === 'DEVELOPMENT_EXILE'
+      ) ||
+      ctx.allScales.some((sc) => sc.metric === 'TRASH_COUNT' && sc.owner !== 'ENEMY') ||
+      ctx.abilities.some(
+        (ab) =>
+          (ab.kind === 'EFFECT_CLAUSE' || ab.kind === 'CUSTOM_HOOK') &&
+          Boolean(ab.cost?.exileFromTrashCount)
+      ) ||
+      ctx.allSteps.some(
+        (s) =>
+          s.action === 'DEPLOY_FROM_TRASH' ||
+          s.action === 'PAIR_SELF_FROM_TRASH' ||
+          (s.action === 'PAIR_CARD' && s.fromZone === 'TRASH') ||
+          (s.action === 'EXILE' && s.target.zone === 'TRASH' && s.target.owner !== 'ENEMY') ||
+          (s.action === 'GRANT_CLAUSE' && Boolean(s.clause.cost?.exileFromTrashCount))
+      ),
+  },
+  {
+    id: 'synergy:t2:ap-threshold-5',
+    key: 'AP_THRESHOLD_5',
+    tier: 2,
+    label: '5+ AP Boost',
+    verb: 'boosts AP to 5+ for',
+    summary: 'Connects teammate AP Boost and <Support> cards to AP 5+ payoffs with printed AP < 5 (excludes cost -N and base AP >= 5).',
+    weight: 18,
+    enablesPredicate: (ctx) =>
+      ctx.parsed.keywords.some((k) => k.name === 'Support') ||
+      ctx.allSteps.some(
+        (s) =>
+          (s.action === 'GRANT_KEYWORD' && s.keyword.name === 'Support' && s.target.owner !== 'ENEMY') ||
+          (s.action === 'MODIFY_AP' &&
+            s.delta > 0 &&
+            s.target.owner === 'SELF' &&
+            (!s.target.self || ctx.card.type === 'PILOT'))
+      ),
+    requiresPredicate: (ctx) => {
+      // Zero AP+ edges on cards whose printed base AP already meets 5+.
+      if (ctx.card.ap !== null && ctx.card.ap >= 5) return false;
+      return ctx.allConditions.some((c) => c.kind === 'SELF_AP_AT_LEAST' && c.minAp >= 5);
+    },
+  },
+  {
+    id: 'synergy:t2:damaged-enemy',
+    key: 'DAMAGED_ENEMY_TARGET',
+    tier: 2,
+    label: 'Damage Setup',
+    verb: 'marks damaged enemy Units for',
+    summary: 'Connects enemy direct-damage pingers to cards that target or punish damaged enemy Units.',
+    weight: 20,
+    enablesPredicate: (ctx) =>
+      ctx.allSteps.some((s) => s.action === 'DEAL_DAMAGE' && s.target.owner !== 'SELF'),
+    requiresPredicate: (ctx) =>
+      ctx.allConditions.some((c) => c.kind === 'SELF_STATE' && Boolean(c.battlingEnemy?.damaged)) ||
+      ctx.allSelectors.some((sel) => sel.owner === 'ENEMY' && sel.state === 'DAMAGED'),
+  },
+  {
+    id: 'synergy:t2:rested-enemy',
+    key: 'RESTED_ENEMY_TARGET',
+    tier: 2,
+    label: 'Rest Setup',
+    verb: 'rests enemy Units for',
+    summary: 'Connects enemy Rest/Freeze cards to finishers targeting or scaling off rested enemy Units.',
+    weight: 20,
+    enablesPredicate: (ctx) =>
+      ctx.allSteps.some((s) => (s.action === 'REST' || s.action === 'FREEZE') && s.target.owner === 'ENEMY'),
+    requiresPredicate: (ctx) =>
+      ctx.allScales.some((sc) => sc.metric === 'RESTED_ENEMY_UNIT_COUNT') ||
+      ctx.allConditions.some((c) => c.kind === 'BOARD_CARD_COUNT' && c.owner === 'ENEMY' && Boolean(c.rested)) ||
+      ctx.allSelectors.some((sel) => sel.owner === 'ENEMY' && sel.state === 'RESTED'),
+  },
+  {
+    id: 'synergy:t2:ap-reduction',
+    key: 'AP_REDUCTION',
+    tier: 2,
+    label: 'AP Shrink Setup',
+    verb: 'shrinks enemy AP into range for',
+    summary: 'Connects enemy AP-X shrinkers to AP-capped removal or WHEN_AP_REDUCED payoffs.',
+    weight: 20,
+    enablesPredicate: (ctx) =>
+      ctx.allSteps.some((s) => s.action === 'MODIFY_AP' && s.delta < 0 && s.target.owner !== 'SELF'),
+    requiresPredicate: (ctx) =>
+      ctx.allTimings.has('WHEN_AP_REDUCED') ||
+      ctx.allConditions.some(
+        (c) => c.kind === 'BOARD_CARD_COUNT' && c.owner === 'ENEMY' && c.apMax !== undefined
+      ) ||
+      ctx.allSelectors.some(
+        (sel) => sel.owner !== 'SELF' && (sel.apMax !== undefined || sel.apMaxRef !== undefined)
+      ),
+  },
+  {
+    id: 'synergy:t2:resource-ramp',
+    key: 'RESOURCE_RAMP',
+    tier: 2,
+    label: 'EX Ramp',
+    verb: 'supplies EX Resources for',
+    summary: 'Connects EX Resource generators to EX Resource triggers and payoffs.',
+    weight: 18,
+    enablesPredicate: (ctx) => ctx.allSteps.some((s) => s.action === 'ADD_RESOURCE' && Boolean(s.ex)),
+    requiresPredicate: (ctx) =>
+      ctx.allTimings.has('WHEN_PLACE_EX_RESOURCE') ||
+      ctx.allTimings.has('WHEN_EXILE_EX_RESOURCE') ||
+      ctx.allTimings.has('WHEN_PLAY_CARD_WITH_EX_RESOURCE') ||
+      ctx.allConditions.some(
+        (c) =>
+          c.kind === 'EX_RESOURCE_USED_TO_PLAY' ||
+          (c.kind === 'RESOURCE_COUNT' && c.owner !== 'ENEMY' && Boolean(c.ex) && c.max !== 0)
+      ),
+  },
+  {
+    id: 'synergy:t2:player-lv-up',
+    key: 'PLAYER_LV_UP',
+    tier: 2,
+    label: 'Lv. Ramp',
+    verb: 'adds permanent Resources to unlock',
+    summary: 'Connects permanent Resource ramp to Player Lv. threshold payoffs.',
+    weight: 18,
+    enablesPredicate: (ctx) => ctx.allSteps.some((s) => s.action === 'ADD_RESOURCE' && !s.ex),
+    requiresPredicate: (ctx) =>
+      ctx.allConditions.some(
+        (c) =>
+          c.kind === 'PLAYER_LV_AT_LEAST' ||
+          (c.kind === 'RESOURCE_COUNT' && c.owner !== 'ENEMY' && !c.ex && c.max !== 0)
+      ),
+  },
+  {
+    id: 'synergy:t2:friendly-base',
+    key: 'FRIENDLY_BASE_SUPPORT',
+    tier: 2,
+    label: 'Base Support',
+    verb: 'provides a friendly Base for',
+    summary: 'Connects friendly Base cards to abilities requiring or targeting a friendly Base.',
+    weight: 16,
+    enablesPredicate: (ctx) => ctx.card.type === 'BASE',
+    requiresPredicate: (ctx) =>
+      ctx.card.type !== 'BASE' &&
+      (ctx.allConditions.some((c) => c.kind === 'FRIENDLY_BASE_IN_PLAY') ||
+        ctx.allSelectors.some(
+          (sel) =>
+            sel.owner === 'SELF' &&
+            !sel.self &&
+            (sel.cardType === 'BASE' || Boolean(sel.cardTypes?.includes('BASE')))
+        )),
+  },
+];
+
+export const SYNERGY_CHANNEL_BY_KEY: ReadonlyMap<SynergyNodeKey, SynergyChannelRule> = new Map(
+  SYNERGY_CHANNEL_RULES.map((r) => [r.key, r])
+);
+
+export interface SynergyProfileEvaluation {
+  profile: CardSynergyProfile;
+  hits: RuleHit[];
 }
 
-/** Derives high-signal Enabler <-> Payoff Knowledge Map edges strictly from structured AbilityAst nodes. */
+/** Evaluates declarative synergy channel rules, returning compact profile + on-demand RuleHit traces. */
+export function evaluateSynergyChannelRules(
+  card: Pick<GundamCardPrint, 'cardNo' | 'type' | 'ap' | 'effect'> &
+    Partial<Pick<GundamCardPrint, 'name' | 'traits' | 'link'>>,
+  parsed: Pick<CfgParseResult, 'keywords' | 'abilities'> = parseCardAbilities(card)
+): SynergyProfileEvaluation {
+  const ctx = buildSynergyChannelContext(card, parsed);
+  const requires: SynergyNodeKey[] = [];
+  const enables: SynergyNodeKey[] = [];
+  const hits: RuleHit[] = [];
+
+  for (const rule of SYNERGY_CHANNEL_RULES) {
+    if (rule.enablesPredicate(ctx)) {
+      enables.push(rule.key);
+      hits.push({
+        ruleId: `${rule.id}:enables`,
+        label: `Enables ${rule.label}`,
+        summary: rule.summary,
+        weight: rule.weight,
+        detail: `Tier ${rule.tier}`,
+      });
+    }
+    if (rule.requiresPredicate(ctx)) {
+      requires.push(rule.key);
+      hits.push({
+        ruleId: `${rule.id}:requires`,
+        label: `Requires ${rule.label}`,
+        summary: rule.summary,
+        weight: rule.weight,
+        detail: `Tier ${rule.tier}`,
+      });
+    }
+  }
+
+  return { profile: { requires, enables }, hits };
+}
+
+/** Compact synergy channel extraction for pre-compiled Effect Shards (no explanatory prose). */
 export function extractSynergyProfile(
   card: Pick<GundamCardPrint, 'cardNo' | 'type' | 'ap' | 'effect'> &
     Partial<Pick<GundamCardPrint, 'name' | 'traits' | 'link'>>,
   parsed: Pick<CfgParseResult, 'keywords' | 'abilities'> = parseCardAbilities(card)
 ): CardSynergyProfile {
-  const requires = new Set<SynergyNodeKey>();
-  const enables = new Set<SynergyNodeKey>();
-
-  for (const ab of parsed.abilities) {
-    const conds: EffectCondition[] = [];
-    if ('condition' in ab && ab.condition) {
-      collectNestedConditions(ab.condition, conds, false);
-    }
-    if (ab.kind === 'EFFECT_CLAUSE') {
-      applyTimingSynergy(ab.timings, ab.triggerEvent?.kind, requires);
-      if (
-        ab.triggerEvent?.kind === 'WHEN_RECEIVE_DAMAGE' &&
-        ab.triggerEvent.damageType === 'EFFECT' &&
-        ab.triggerEvent.damageSource !== 'ENEMY'
-      ) {
-        requires.add('SELF_DAMAGE');
-      }
-      if (ab.cost?.discardCount) enables.add('TRASH_COUNT_FUEL');
-      if (ab.cost?.exileFromTrashCount) requires.add('TRASH_COUNT_FUEL');
-    }
-    if (ab.kind === 'CUSTOM_HOOK') {
-      if (ab.cost?.discardCount) enables.add('TRASH_COUNT_FUEL');
-      if (ab.cost?.exileFromTrashCount) requires.add('TRASH_COUNT_FUEL');
-    }
-    if (ab.kind === 'CONTINUOUS_MODIFIER') {
-      if (ab.modifier.type === 'COST_REDUCTION' && ab.modifier.perTarget) {
-        applyScaleMetricSynergy(ab.modifier.perTarget, requires);
-      }
-      if ('scaleBy' in ab.modifier && ab.modifier.scaleBy) {
-        applyScaleMetricSynergy(ab.modifier.scaleBy, requires);
-      }
-    }
-    const flatSteps = flattenEffectSteps(getAbilitySteps(ab));
-    for (const step of flatSteps) {
-      if (step.action === 'IF_CONDITION') collectNestedConditions(step.condition, conds, false);
-      if (step.action === 'GRANT_CLAUSE') {
-        collectNestedConditions(step.clause.condition, conds, false);
-        applyTimingSynergy(step.clause.timings, step.clause.triggerEvent?.kind, requires);
-        if (
-          step.clause.triggerEvent?.kind === 'WHEN_RECEIVE_DAMAGE' &&
-          step.clause.triggerEvent.damageType === 'EFFECT' &&
-          step.clause.triggerEvent.damageSource !== 'ENEMY'
-        ) {
-          requires.add('SELF_DAMAGE');
-        }
-        if (step.clause.cost?.discardCount) enables.add('TRASH_COUNT_FUEL');
-        if (step.clause.cost?.exileFromTrashCount) requires.add('TRASH_COUNT_FUEL');
-      }
-    }
-
-    for (const cond of conds) {
-      if (cond.kind === 'DEPLOYED_FROM_ZONE' && cond.zone === 'trash') {
-        requires.add('DEPLOY_FROM_TRASH');
-      }
-      if (cond.kind === 'TRASH_COUNT_AT_LEAST' && cond.owner !== 'ENEMY') {
-        requires.add('TRASH_COUNT_FUEL');
-      }
-      if (cond.kind === 'SELF_AP_AT_LEAST' && cond.minAp >= 5) {
-        requires.add('AP_THRESHOLD_5');
-      }
-      if (cond.kind === 'PLAYER_LV_AT_LEAST') {
-        requires.add('PLAYER_LV_UP');
-      }
-      if (cond.kind === 'EX_RESOURCE_USED_TO_PLAY') {
-        requires.add('RESOURCE_RAMP');
-      }
-      if (cond.kind === 'RESOURCE_COUNT' && cond.owner !== 'ENEMY' && cond.max !== 0) {
-        requires.add(cond.ex ? 'RESOURCE_RAMP' : 'PLAYER_LV_UP');
-      }
-      if (cond.kind === 'SELF_STATE' && cond.damaged) {
-        requires.add('SELF_DAMAGE');
-      }
-      if (cond.kind === 'SELF_STATE' && cond.battlingEnemy?.damaged) {
-        requires.add('DAMAGED_ENEMY_TARGET');
-      }
-      if (cond.kind === 'BOARD_CARD_COUNT' && cond.owner === 'ENEMY') {
-        if (cond.apMax !== undefined) requires.add('AP_REDUCTION');
-        if (cond.rested) requires.add('RESTED_ENEMY_TARGET');
-      }
-    }
-
-    for (const step of flatSteps) {
-      if ('scaleBy' in step) applyScaleMetricSynergy(step.scaleBy, requires);
-      if (step.action === 'COST_REDUCTION' && step.perTarget) applyScaleMetricSynergy(step.perTarget, requires);
-      if (step.action === 'DEPLOY_FROM_TRASH') {
-        enables.add('DEPLOY_FROM_TRASH');
-        requires.add('TRASH_COUNT_FUEL');
-      }
-      if (step.action === 'PAIR_SELF_FROM_TRASH' || (step.action === 'PAIR_CARD' && step.fromZone === 'TRASH')) {
-        requires.add('TRASH_COUNT_FUEL');
-      }
-      if (step.action === 'EXILE' && step.target.zone === 'TRASH' && step.target.owner !== 'ENEMY') {
-        requires.add('TRASH_COUNT_FUEL');
-      }
-      if (
-        (step.action === 'DISCARD' && step.targetOwner !== 'ENEMY' && step.target?.owner !== 'ENEMY') ||
-        step.action === 'MILL' ||
-        (step.action === 'LOOK_TOP' && step.trashRest)
-      ) {
-        enables.add('TRASH_COUNT_FUEL');
-      }
-      if (step.action === 'MODIFY_AP' && step.delta > 0 && step.target.owner === 'SELF') {
-        enables.add('AP_THRESHOLD_5');
-      }
-      if (step.action === 'MODIFY_AP' && step.delta < 0 && step.target.owner !== 'SELF') {
-        enables.add('AP_REDUCTION');
-      }
-      if (step.action === 'DEAL_DAMAGE' && step.target.owner === 'ENEMY') {
-        enables.add('DAMAGED_ENEMY_TARGET');
-      }
-      if (step.action === 'DEAL_DAMAGE' && step.target.owner === 'SELF') {
-        enables.add('SELF_DAMAGE');
-      }
-      if (step.action === 'REST' && step.target.owner === 'ENEMY') {
-        enables.add('RESTED_ENEMY_TARGET');
-      }
-      if (step.action === 'ADD_RESOURCE') {
-        if (step.ex) enables.add('RESOURCE_RAMP');
-        else enables.add('PLAYER_LV_UP');
-      }
-      for (const sel of collectStepSelectors(step)) {
-        if (sel.owner === 'ENEMY') {
-          if (sel.state === 'DAMAGED') requires.add('DAMAGED_ENEMY_TARGET');
-          if (sel.state === 'RESTED') requires.add('RESTED_ENEMY_TARGET');
-        }
-        if (sel.owner !== 'SELF' && (sel.apMax !== undefined || sel.apMaxRef !== undefined)) {
-          requires.add('AP_REDUCTION');
-        }
-      }
-    }
-  }
-
-  if (parsed.keywords.some((k) => k.name === 'Support')) {
-    enables.add('AP_THRESHOLD_5');
-  }
-
-  return { requires: [...requires], enables: [...enables] };
+  return evaluateSynergyChannelRules(card, parsed).profile;
 }

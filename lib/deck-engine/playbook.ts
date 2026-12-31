@@ -1,6 +1,6 @@
 import type { DeckPlaybook, DetectedCombo, GundamCardPrint, HexagonAxes, PacingTier, TacticalStyleTag } from '@/types/gundam';
 import { doesPilotLinkUnit, isCommandPilot } from '@/lib/gundam-keywords';
-import { type SynergyNodeKey } from '@/lib/effect-parser';
+import { SYNERGY_CHANNEL_BY_KEY } from '@/lib/effect-parser';
 import { scoreSingleCardSignals } from './card-signals';
 import { hypergeometricAtLeast } from './deck-validation';
 import { EMPTY_SYNERGY } from './shared';
@@ -51,9 +51,12 @@ export function generateDeckPlaybook(
   const traitCombos: DetectedCombo[] = [];
   for (const { card } of mainExpanded) {
     const unitTraitPrereq = card.compiledEffect?.prerequisites.find(
-      (p) => p.kind === 'TRAIT' && (p.trait || p.anyTraits?.[0]) && (!p.cardType || p.cardType === 'UNIT')
+      (p) =>
+        p.kind === 'TEAMMATE_FILTER' &&
+        Boolean(p.filter?.traits?.[0]) &&
+        (!p.filter?.cardType || p.filter.cardType === 'UNIT')
     );
-    const targetTrait = unitTraitPrereq?.trait ?? unitTraitPrereq?.anyTraits?.[0];
+    const targetTrait = unitTraitPrereq?.kind === 'TEAMMATE_FILTER' ? unitTraitPrereq.filter?.traits?.[0] : undefined;
     if (targetTrait) {
       const partners = units
         .map((x) => x.card)
@@ -75,17 +78,6 @@ export function generateDeckPlaybook(
 
   // Knowledge Map Enabler <-> Payoff Mechanic Chains derived from parsed Effect Clauses
   const mechanicCombos: DetectedCombo[] = [];
-  const SYNERGY_LABELS: Record<SynergyNodeKey, { title: string; verb: string }> = {
-    DEPLOY_FROM_TRASH: { title: 'Trash-Deploy Payoff', verb: 'recurs from trash to unlock' },
-    TRASH_COUNT_FUEL: { title: 'Trash-Threshold Engine', verb: 'fuels Trash count for' },
-    AP_THRESHOLD_5: { title: '5+ AP Threshold Boost', verb: 'pushes AP to 5+ for' },
-    DAMAGED_ENEMY_TARGET: { title: 'Ping & Punish', verb: 'marks damaged enemy Units for' },
-    RESTED_ENEMY_TARGET: { title: 'Rest & Punish', verb: 'rests enemy Units for' },
-    PLAYER_LV_UP: { title: 'Lv. Acceleration', verb: 'adds permanent Resources to unlock' },
-    RESOURCE_RAMP: { title: 'EX Resource Ramp', verb: 'supplies EX Resources for' },
-    AP_REDUCTION: { title: 'AP Shrink & Punish', verb: 'reduces enemy AP into range for' },
-    SELF_DAMAGE: { title: 'Self-Damage Payoff', verb: 'deals self-damage to trigger' },
-  };
   const profiles = mainExpanded.map((x) => ({
     card: x.card,
     profile: x.card.compiledEffect?.synergy ?? EMPTY_SYNERGY,
@@ -100,12 +92,14 @@ export function generateDeckPlaybook(
         const pairKey = `${key}:${enabler.card.cardNo}:${payoff.card.cardNo}`;
         if (!seenSynergy.has(pairKey) && mechanicCombos.length < 4) {
           seenSynergy.add(pairKey);
-          const meta = SYNERGY_LABELS[key];
+          const meta = SYNERGY_CHANNEL_BY_KEY.get(key);
+          const title = meta?.label ?? key;
+          const verb = meta?.verb ?? 'enables';
           mechanicCombos.push({
-            title: `${meta.title} (${enabler.card.name} → ${payoff.card.name})`,
+            title: `${title} (${enabler.card.name} → ${payoff.card.name})`,
             category: 'Mechanic Chain',
             cards: [enabler.card, payoff.card],
-            description: `${enabler.card.name} ${meta.verb} ${payoff.card.name}'s Effect Clause.`,
+            description: `${enabler.card.name} ${verb} ${payoff.card.name}'s Effect Clause.`,
           });
         }
       }

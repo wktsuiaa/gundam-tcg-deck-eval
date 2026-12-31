@@ -39,12 +39,14 @@
         "requires": [
           "RESTED_ENEMY_TARGET"
         ],
-        "enables": []
+        "enables": [
+          "RESTED_ENEMY_TARGET"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping",
-        "Removal / Disrupt"
+        "Combat Keywords",
+        "Rest & Disrupt"
       ]
     },
     "ST14-002": {
@@ -66,7 +68,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST14-003": {
@@ -113,7 +115,9 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "Rest & Disrupt"
+      ]
     },
     "ST14-004": {
       "cardNo": "ST14-004",
@@ -152,7 +156,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST14-005": {
@@ -229,7 +233,9 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "AP Shrink",
+        "Trash Payoff"
       ]
     },
     "ST14-006": {
@@ -306,9 +312,9 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion",
-        "Link / Synergy",
-        "Board / Deploy"
+        "Damage Shield",
+        "Deck Search",
+        "Pair Utility"
       ]
     },
     "ST14-007": {
@@ -330,7 +336,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "ST14-008": {
@@ -374,14 +380,18 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
         "enables": [
+          "SELF_SACRIFICE_FODDER",
           "RESOURCE_RAMP"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Resource / Ramp"
+        "Ramp & Cost",
+        "Death Trigger"
       ]
     },
     "ST14-010": {
@@ -471,7 +481,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "AP Shrink"
       ]
     },
     "ST14-012": {
@@ -543,9 +553,22 @@
         ],
         "enables": []
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "lvMin": 5,
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
-        "Link / Synergy"
+        "Combat Mobility",
+        "Pair Utility"
       ]
     },
     "ST14-013": {
@@ -665,13 +688,14 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "AP_REDUCTION",
-          "RESTED_ENEMY_TARGET"
+          "RESTED_ENEMY_TARGET",
+          "AP_REDUCTION"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "AP Shrink"
       ]
     },
     "ST14-014": {
@@ -768,20 +792,26 @@
           "TRASH_COUNT_FUEL"
         ],
         "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION",
           "AP_REDUCTION"
         ]
       },
       "prerequisites": [
         {
-          "kind": "CARD_TYPE",
-          "cardType": "COMMAND",
-          "minCopies": 8,
-          "reason": "Requires 4+ COMMAND cards in trash",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "COMMAND",
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "AP Shrink",
+        "Trash Payoff"
       ]
     },
     "ST14-015": {
@@ -868,7 +898,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Resource / Ramp"
+        "Ramp & Cost"
       ]
     },
     "ST14-016": {
@@ -959,12 +989,14 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "AP_REDUCTION"
+          "AP_REDUCTION",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "AP Shrink",
+        "Link Payoff"
       ]
     }
   }
