@@ -41,11 +41,12 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Sync official rules and card catalog
+      - name: Sync official rules, card catalog, and reference decks
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
           python3 scripts/sync_rules.py
           python3 scripts/sync_catalog.py
+          python3 scripts/sync_decks.py
 
       - name: Compile card effects into Effect Shards
         run: npm run compile:effects
