@@ -37,6 +37,8 @@ export type EffectTiming =
   | 'WHEN_DRAW'
   | 'WHEN_AP_REDUCED'
   | 'WHEN_PLAY_CARD_WITH_EX_RESOURCE'
+  | 'WHEN_SUPPORT'
+  | 'WHEN_SET_ACTIVE'
   | 'CONTINUOUS';
 
 export type KeywordName =
@@ -245,7 +247,8 @@ export type EffectCondition =
         | 'NO_ENEMY_ATTACKED'
         | 'PAIRED_UNIT_DESTROYED_ENEMY_BY_BATTLE'
         | 'FRIENDLY_UNIT_DEPLOYED'
-        | 'SET_RESOURCE_ACTIVE_BY_EFFECT';
+        | 'SET_RESOURCE_ACTIVE_BY_EFFECT'
+        | 'OPPONENT_DISCARDED_BY_EFFECT';
       traits?: string[];
       minCost?: number;
       other?: boolean;
@@ -282,6 +285,7 @@ export interface ActivationCost {
   destroySelf?: boolean;
   destroyTarget?: TargetSelector;
   discardCount?: number;
+  discardFilter?: TargetSelector;
   exileFromTrashCount?: number;
   exileFilter?: TargetSelector;
   raw?: string;
@@ -393,7 +397,7 @@ export type EffectStep =
       duration?: EffectDuration;
     }
   | { action: 'IF_CONDITION'; condition: EffectCondition; thenSteps: EffectStep[]; elseSteps?: EffectStep[]; replacesPrevious?: boolean }
-  | { action: 'IF_PREVIOUS_SUCCEEDED'; negated?: boolean; filter?: { count?: number; lvMin?: number; cardType?: string; traits?: string[]; drawAccepted?: boolean; placedFromDeck?: boolean }; thenSteps: EffectStep[] }
+  | { action: 'IF_PREVIOUS_SUCCEEDED'; negated?: boolean; filter?: { count?: number; lvMin?: number; cardType?: string; traits?: string[]; linked?: boolean; drawAccepted?: boolean; placedFromDeck?: boolean }; thenSteps: EffectStep[] }
   | { action: 'GRANT_CLAUSE'; clause: EffectClause; duration?: EffectDuration; target: TargetSelector };
 
 export interface PairFilter {

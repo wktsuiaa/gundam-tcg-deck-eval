@@ -40,8 +40,12 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
       condition: { kind: 'DEPLOYED_FROM_ZONE', zone: 'trash' },
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMax: 3, bindId: 't1' }],
+        },
+        {
           action: 'DESTROY',
-          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMax: 3 },
+          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMax: 3, targetRef: 't1' },
         },
       ],
     });
@@ -120,10 +124,14 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
       timings: ['ATTACK'],
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, bindId: 't1' }],
+        },
+        {
           action: 'MODIFY_AP',
           delta: -2,
           duration: 'THIS_BATTLE',
-          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1 },
+          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, targetRef: 't1' },
         },
       ],
     });
@@ -153,10 +161,14 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'MF', excludeKeyword: 'Breach', bindId: 't1' }],
+        },
+        {
           action: 'GRANT_KEYWORD',
           keyword: { name: 'Breach', value: 3 },
           duration: 'THIS_TURN',
-          target: { owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'MF' },
+          target: { owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'MF', excludeKeyword: 'Breach', targetRef: 't1' },
         },
         {
           action: 'PAIR_SELF_FROM_TRASH',
@@ -199,9 +211,13 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
       condition: { kind: 'IS_YOUR_TURN' },
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'Orb', bindId: 't1' }],
+        },
+        {
           action: 'RECOVER_HP',
           amount: 3,
-          target: { owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'Orb' },
+          target: { owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'Orb', targetRef: 't1' },
         },
       ],
     });
@@ -212,7 +228,14 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
         {
           action: 'IF_PREVIOUS_SUCCEEDED',
           thenSteps: [
-            { action: 'BOUNCE', target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'ACTIVE' } },
+            {
+              action: 'CHOOSE_TARGETS',
+              targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'ACTIVE', bindId: 't2' }],
+            },
+            {
+              action: 'BOUNCE',
+              target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'ACTIVE', targetRef: 't2' },
+            },
           ],
         },
       ],
@@ -248,8 +271,13 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
       timings: ['DEPLOY'],
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, hpMin: 1, hpMax: 1, bindId: 't1' }],
+          optional: true,
+        },
+        {
           action: 'BOUNCE',
-          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, hpMin: 1, hpMax: 1 },
+          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, hpMin: 1, hpMax: 1, targetRef: 't1' },
         },
       ],
     });
@@ -535,5 +563,25 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
 
     // Self-drawback prohibitions do not falsely add Board / Deploy Effect Style
     expect(compileCardEffect(corpus.get('GD02-018')!).effectStyles).not.toContain('Board / Deploy');
+  });
+
+  it('extracts discardFilter/self-discount prerequisites and board-condition synergy channels accurately', () => {
+    const prereq023 = extractEffectPrerequisites(corpus.get('GD01-023')!);
+    expect(prereq023.some((p) => p.cardType === 'UNIT' && p.anyTraits?.includes('Zeon'))).toBe(true);
+    expect(prereq023.some((p) => p.cardType === 'PILOT' && p.trait === 'Newtype')).toBe(true);
+
+    const prereq075 = extractEffectPrerequisites(corpus.get('GD04-075')!);
+    expect(prereq075).toHaveLength(1);
+    expect(prereq075[0]).toMatchObject({ kind: 'TRAIT', trait: 'UN', primaryClause: false });
+
+    const prereq070 = extractEffectPrerequisites(corpus.get('GD01-070')!);
+    expect(prereq070.every((p) => !p.primaryClause)).toBe(true);
+
+    const prereq016 = extractEffectPrerequisites(corpus.get('ST02-016')!);
+    expect(prereq016.some((p) => p.kind === 'NAME' && p.nameContains === 'Corsica Base')).toBe(true);
+
+    expect(compileCardEffect(corpus.get('GD01-098')!).synergy.requires).toContain('AP_REDUCTION');
+    expect(compileCardEffect(corpus.get('GD05-067')!).synergy.requires).toContain('RESTED_ENEMY_TARGET');
+    expect(compileCardEffect(corpus.get('GD06-037')!).synergy.requires).toContain('DAMAGED_ENEMY_TARGET');
   });
 });

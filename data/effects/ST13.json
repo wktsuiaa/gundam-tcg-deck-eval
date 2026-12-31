@@ -58,17 +58,37 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT_TOKEN",
+                  "token": true,
+                  "count": 1,
+                  "bindId": "t1"
+                },
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t2"
+                }
+              ]
+            },
+            {
               "action": "FORCE_BATTLE_DAMAGE_STEP",
               "attacker": {
                 "owner": "SELF",
                 "cardType": "UNIT_TOKEN",
                 "token": true,
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               },
               "defender": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t2"
               }
             }
           ]
@@ -161,6 +181,7 @@
             {
               "action": "LOOK_TOP",
               "count": 1,
+              "pickedDestination": "NONE",
               "remainderPosition": "TOP_OR_BOTTOM"
             }
           ]
@@ -200,8 +221,8 @@
             {
               "action": "LOOK_TOP",
               "count": 5,
-              "revealSearch": true,
               "pickedDestination": "HAND",
+              "revealSearch": true,
               "pickOptional": true,
               "target": {
                 "owner": "SELF",
@@ -219,7 +240,15 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "CARD_TYPE",
+          "cardType": "PILOT",
+          "minCopies": 8,
+          "reason": "Searches PILOT cards",
+          "primaryClause": true
+        }
+      ],
       "effectStyles": [
         "Draw / Recursion"
       ]
@@ -247,12 +276,24 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 2,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -274,13 +315,26 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 4,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 4
+                "lvMax": 4,
+                "targetRef": "t1"
               }
             }
           ]
@@ -381,12 +435,22 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "count": 1
+                }
+              ]
+            },
+            {
               "action": "EXILE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 2,
-                "zone": "TRASH"
+                "zone": "TRASH",
+                "chosenBy": "ENEMY"
               }
             }
           ]
@@ -483,8 +547,8 @@
             {
               "action": "LOOK_TOP",
               "count": 5,
-              "revealSearch": true,
               "pickedDestination": "HAND",
+              "revealSearch": true,
               "pickOptional": true,
               "target": {
                 "owner": "SELF",
@@ -503,7 +567,15 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "CARD_TYPE",
+          "cardType": "PILOT",
+          "minCopies": 8,
+          "reason": "Searches PILOT cards",
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
         "Link / Synergy",
         "Draw / Recursion"
@@ -545,8 +617,7 @@
             "targetKind": "UNIT",
             "targetFilter": {
               "owner": "ENEMY",
-              "cardType": "UNIT",
-              "count": 1
+              "cardType": "UNIT"
             },
             "damageType": "EFFECT",
             "whileAttacking": true,
@@ -642,11 +713,23 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DESTROY",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
@@ -730,12 +813,24 @@
               "action": "IF_PREVIOUS_SUCCEEDED",
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "bindId": "t2"
+                    }
+                  ]
+                },
+                {
                   "action": "DEAL_DAMAGE",
                   "amount": 3,
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
-                    "count": 1
+                    "count": 1,
+                    "targetRef": "t2"
                   }
                 }
               ]

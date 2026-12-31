@@ -16,7 +16,7 @@
           "clauseIndex": 0,
           "raw": "While you have no Units that are Lv.6 or higher in play, this card in your hand gets Lv. -1 and cost -1 for each enemy Unit in play.",
           "layer": 3,
-          "activeIn": "BATTLE_AREA",
+          "activeIn": "HAND",
           "condition": {
             "kind": "BOARD_CARD_COUNT",
             "owner": "SELF",
@@ -25,15 +25,18 @@
             "max": 0,
             "lvMin": 6
           },
-          "duration": "CONTINUOUS",
           "modifier": {
-            "type": "MODIFY_STAT",
-            "stat": "AP",
-            "delta": 1,
+            "type": "COST_REDUCTION",
+            "amount": 1,
+            "lvDelta": 1,
+            "perTarget": {
+              "metric": "ENEMY_UNIT_COUNT",
+              "owner": "ENEMY",
+              "cardType": "UNIT"
+            },
             "target": {
               "owner": "SELF",
-              "cardType": "CARD",
-              "count": 1,
+              "self": true,
               "zone": "HAND"
             }
           }
@@ -46,18 +49,44 @@
             "WHEN_PAIRED"
           ],
           "oncePerTurn": false,
-          "steps": []
+          "steps": [
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvRank": "HIGHEST",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
+              "action": "DEAL_DAMAGE",
+              "amount": 3,
+              "target": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "count": 1,
+                "lvRank": "HIGHEST",
+                "targetRef": "t1"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
         "requires": [],
         "enables": [
-          "AP_THRESHOLD_5"
+          "DAMAGED_ENEMY_TARGET"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy"
+        "Resource / Ramp",
+        "Link / Synergy",
+        "Attack / Ping"
       ]
     },
     "ST08-002": {
@@ -78,12 +107,24 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -132,16 +173,29 @@
           ],
           "oncePerTurn": false,
           "condition": {
-            "kind": "SELF_STATE"
+            "kind": "SELF_STATE",
+            "attackingTarget": "ENEMY_UNIT"
           },
           "steps": [
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
             {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -191,7 +245,8 @@
           ],
           "oncePerTurn": true,
           "condition": {
-            "kind": "SELF_STATE"
+            "kind": "SELF_STATE",
+            "attackingTarget": "ENEMY_PLAYER"
           },
           "steps": [
             {
@@ -201,7 +256,8 @@
                 "cardType": "UNIT",
                 "count": 1,
                 "trait": "Earth Federation",
-                "zone": "HAND"
+                "zone": "HAND",
+                "bindId": "t1"
               }
             },
             {
@@ -209,8 +265,11 @@
               "position": "BOTTOM",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": 1,
+                "trait": "Earth Federation",
+                "zone": "HAND",
+                "targetRef": "t1"
               }
             },
             {
@@ -313,20 +372,49 @@
         {
           "kind": "EFFECT_CLAUSE",
           "clauseIndex": 0,
-          "raw": "【Deploy】Choose 1 rested enemy Unit that is Lv.2 or lower. It won' t be set as active during the start phase of your opponent' s next turn.",
+          "raw": "【Deploy】Choose 1 rested enemy Unit that is Lv.2 or lower. It won't be set as active during the start phase of your opponent's next turn.",
           "timings": [
             "DEPLOY"
           ],
           "oncePerTurn": false,
-          "steps": []
+          "steps": [
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "lvMax": 2,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
+              "action": "FREEZE",
+              "target": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "count": 1,
+                "state": "RESTED",
+                "lvMax": 2,
+                "targetRef": "t1"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "RESTED_ENEMY_TARGET"
+        ],
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "Removal / Disrupt"
+      ]
     },
     "ST08-010": {
       "cardNo": "ST08-010",
@@ -364,17 +452,29 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "Mafty",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "ALLOW_ATTACK_ACTIVE",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "trait": "Mafty"
+                "trait": "Mafty",
+                "targetRef": "t1"
               },
               "defenderFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1,
                 "state": "ACTIVE"
               },
               "duration": "THIS_TURN"
@@ -393,7 +493,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Mafty) Unit",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -483,6 +583,18 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "linked": true,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "GRANT_KEYWORD",
               "keyword": {
                 "name": "Breach",
@@ -493,7 +605,8 @@
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "linked": true
+                "linked": true,
+                "targetRef": "t1"
               }
             }
           ]
@@ -538,12 +651,24 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
@@ -563,8 +688,10 @@
                   "action": "DEAL_DAMAGE",
                   "amount": 2,
                   "target": {
-                    "owner": "ANY",
-                    "count": 2
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "targetRef": "t1"
                   }
                 }
               ],
@@ -629,13 +756,25 @@
               "count": 1
             },
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": 2,
               "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -700,12 +839,24 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "RECOVER_HP",
               "amount": 2,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]

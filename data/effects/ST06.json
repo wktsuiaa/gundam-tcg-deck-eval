@@ -79,7 +79,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Clan)",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -115,12 +115,24 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -234,6 +246,19 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": "UP_TO",
+                  "maxCount": 2,
+                  "trait": "Clan",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": 2,
               "duration": "THIS_TURN",
@@ -242,7 +267,8 @@
                 "cardType": "UNIT",
                 "count": "UP_TO",
                 "maxCount": 2,
-                "trait": "Clan"
+                "trait": "Clan",
+                "targetRef": "t1"
               }
             }
           ]
@@ -301,18 +327,31 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "other": true,
+                  "trait": "Clan",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "ALLOW_ATTACK_ACTIVE",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
                 "other": true,
-                "trait": "Clan"
+                "trait": "Clan",
+                "targetRef": "t1"
               },
               "defenderFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1,
                 "state": "ACTIVE",
                 "apMax": 3
               },
@@ -399,8 +438,9 @@
             {
               "action": "LOOK_TOP",
               "count": 1,
-              "revealSearch": true,
               "pickedDestination": "HAND",
+              "revealSearch": true,
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -437,8 +477,8 @@
           "kind": "TRAIT",
           "trait": "Clan",
           "minCopies": 8,
-          "reason": "Searches (Clan) cards",
-          "primaryClause": true
+          "reason": "Requires (Clan) target",
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -501,6 +541,7 @@
             {
               "action": "LOOK_TOP",
               "count": 1,
+              "pickedDestination": "NONE",
               "remainderPosition": "TOP_OR_BOTTOM"
             }
           ]
@@ -531,7 +572,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Clan)",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -558,6 +599,19 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": "UP_TO",
+                  "maxCount": 2,
+                  "trait": "Clan",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": 2,
               "duration": "THIS_TURN",
@@ -566,7 +620,8 @@
                 "cardType": "UNIT",
                 "count": "UP_TO",
                 "maxCount": 2,
-                "trait": "Clan"
+                "trait": "Clan",
+                "targetRef": "t1"
               }
             }
           ]
@@ -621,12 +676,15 @@
             {
               "action": "LOOK_TOP",
               "count": 3,
-              "revealSearch": true,
               "pickedDestination": "HAND",
+              "revealSearch": true,
               "pickOptional": true,
               "target": {
                 "owner": "SELF",
-                "cardType": "CARD",
+                "cardTypes": [
+                  "UNIT",
+                  "PILOT"
+                ],
                 "count": 1,
                 "trait": "Clan",
                 "zone": "DECK"
@@ -647,7 +705,7 @@
           "kind": "TRAIT",
           "trait": "Clan",
           "minCopies": 8,
-          "reason": "Searches (Clan) cards",
+          "reason": "Requires (Clan) target",
           "primaryClause": true
         }
       ],
@@ -673,6 +731,19 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": "UP_TO",
+                  "maxCount": 2,
+                  "trait": "Clan",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DAMAGE_PROOF",
               "damageType": "BATTLE",
               "duration": "THIS_TURN",
@@ -681,12 +752,12 @@
                 "cardType": "UNIT",
                 "count": "UP_TO",
                 "maxCount": 2,
-                "trait": "Clan"
+                "trait": "Clan",
+                "targetRef": "t1"
               },
               "sourceFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": "ALL",
                 "lvMax": 2
               }
             }
@@ -782,13 +853,25 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": 2,
               "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -863,7 +946,6 @@
             "actorFilter": {
               "owner": "SELF",
               "cardType": "UNIT",
-              "count": 1,
               "trait": "Clan"
             },
             "raw": "When a friendly (Clan) Unit links ,"

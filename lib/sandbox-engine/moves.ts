@@ -116,6 +116,18 @@ export function canActivateUnitMain(state: SandboxMatchState, side: SandboxSide,
           const zone = t.zone;
           const pool = zone === 'HAND' ? player.hand : player.trash;
           if (!pool.some((c) => matchesCardSelector(c, t, unit, zone))) return false;
+        } else if (t.cardType === 'BASE') {
+          // shortcut: sandbox does not track Base rest state, so only presence is checked; upgrade when SandboxPlayerState models it.
+          if (!player.base) return false;
+        } else if (t.cardType === 'RESOURCE') {
+          if (player.resourcesTotal === 0) return false;
+        } else if (t.cardType === 'EX_RESOURCE') {
+          // shortcut: sandbox does not model EX Resources separately; treat as satisfiable.
+          continue;
+        } else if (t.cardType === 'SHIELD') {
+          if (player.shields === 0) return false;
+        } else if (!t.cardType && !t.cardTypes?.length) {
+          continue;
         } else if (t.count !== 'ALL' && t.count !== 'UP_TO' && !t.self && !t.targetRef) {
           if (findBattleAreaTargets(state, side, t, unit).length === 0) return false;
         }

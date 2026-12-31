@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GundamCardPrint, SavedDeck } from '@/types/gundam';
+import { parseCardAbilities } from '@/lib/cfg-parser';
 import { compileCardEffect } from '@/lib/effect-parser';
 import { matchesCardTypeInZone } from '@/lib/gundam-keywords';
 import { resolveCardMap } from '@/lib/deck-engine';
@@ -498,7 +499,7 @@ describe('Seam 3: Fail-Closed Clause Execution & FAQ Conformance in Sandbox', ()
   });
 
   it('fails closed and logs Manual resolution required for unparsed bespoke clauses', () => {
-    const bespoke = makeRealCard({
+    const bespokeInput: Partial<GundamCardPrint> = {
       printId: 'TST-BESP',
       cardNo: 'TST-BESP',
       name: 'Bespoke Prototype',
@@ -506,6 +507,25 @@ describe('Seam 3: Fail-Closed Clause Execution & FAQ Conformance in Sandbox', ()
       lv: 1,
       cost: 1,
       effect: '【Main】Swap the AP and HP of all cards in both players\' shield areas.',
+    };
+    const bespokeRaw = { ...baseTemplate, ...bespokeInput };
+    expect(() => compileCardEffect(bespokeRaw)).toThrow(/CFG parse failure/);
+    const diagCfg = parseCardAbilities(bespokeRaw);
+    expect(diagCfg.abilities[0]?.kind).toBe('DIAGNOSTIC');
+    const bespoke = makeRealCard({
+      ...bespokeInput,
+      compiledEffect: {
+        cardNo: 'TST-BESP',
+        sourcePrintId: 'TST-BESP',
+        name: 'Bespoke Prototype',
+        type: 'COMMAND',
+        color: bespokeRaw.color,
+        keywords: diagCfg.keywords,
+        abilities: diagCfg.abilities,
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
     });
     const state = createInitialSandboxMatch(deck, deck, 'A', byPrintId, byCardNo);
     state.players.A.hand = [bespoke];

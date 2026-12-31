@@ -88,6 +88,8 @@
         "WHEN_DRAW",
         "WHEN_AP_REDUCED",
         "WHEN_PLAY_CARD_WITH_EX_RESOURCE",
+        "WHEN_SUPPORT",
+        "WHEN_SET_ACTIVE",
         "CONTINUOUS"
       ]
     },
@@ -146,6 +148,7 @@
         "destroySelf": { "type": "boolean" },
         "destroyTarget": { "$ref": "#/$defs/TargetSelector" },
         "discardCount": { "type": "integer" },
+        "discardFilter": { "$ref": "#/$defs/TargetSelector" },
         "exileFromTrashCount": { "type": "integer" },
         "exileFilter": { "$ref": "#/$defs/TargetSelector" },
         "raw": { "type": "string" }
@@ -554,7 +557,8 @@
                 "NO_ENEMY_ATTACKED",
                 "PAIRED_UNIT_DESTROYED_ENEMY_BY_BATTLE",
                 "FRIENDLY_UNIT_DEPLOYED",
-                "SET_RESOURCE_ACTIVE_BY_EFFECT"
+                "SET_RESOURCE_ACTIVE_BY_EFFECT",
+                "OPPONENT_DISCARDED_BY_EFFECT"
               ]
             },
             "traits": { "type": "array", "items": { "type": "string" } },
@@ -1150,6 +1154,7 @@
                 "lvMin": { "type": "integer" },
                 "cardType": { "type": "string" },
                 "traits": { "type": "array", "items": { "type": "string" } },
+                "linked": { "type": "boolean" },
                 "drawAccepted": { "type": "boolean" },
                 "placedFromDeck": { "type": "boolean" }
               }

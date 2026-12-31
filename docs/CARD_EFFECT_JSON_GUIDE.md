@@ -305,6 +305,8 @@ Represents a **Lowering Diagnostic** when the compiler cannot fully understand a
 | | `"WHEN_DRAW"` | When a player draws card(s) (outside normal draw phase or via effect). |
 | | `"WHEN_AP_REDUCED"` | When a Unit's AP is reduced. |
 | | `"WHEN_PLAY_CARD_WITH_EX_RESOURCE"` | When an EX Resource is spent to play a card. |
+| | `"WHEN_SUPPORT"` | When you use a Unit's `<Support>` ability. |
+| | `"WHEN_SET_ACTIVE"` | When a rested Unit is set as active by an effect. |
 | **Static Fallback** | `"CONTINUOUS"` | Always-on timing for clauses without a trigger header (used for identity tags like `GRANT_PILOT_MODE` or `COUNT_UNITS`). |
 
 ### 6.2 `EffectDuration` (`$defs/EffectDuration`)
@@ -345,6 +347,7 @@ Costs printed before the colon (`：`, normalized as `<COST_SEP>`).
 | `destroySelf` | No | `boolean` | `true` if `"Destroy this Unit："`. |
 | `destroyTarget` | No | `TargetSelector` | Other permanent to destroy as cost (`"Destroy 1 friendly Unit token："`). |
 | `discardCount` | No | `integer` | Number of cards to discard from hand as cost. |
+| `discardFilter` | No | `TargetSelector` | Filter restricting which hand cards count for `discardCount` (e.g. `(Zeon)/(Neo Zeon)` Unit). |
 | `exileFromTrashCount` | No | `integer` | Number of cards to exile from your trash as cost. |
 | `exileFilter` | No | `TargetSelector` | Filter restricting which trash cards count for `exileFromTrashCount` (e.g. `cardType: "COMMAND"`). |
 | `raw` | No | `string` | Normalized cost phrase before `<COST_SEP>`. |
@@ -391,7 +394,7 @@ Costs printed before the colon (`：`, normalized as `<COST_SEP>`).
 | `"RESOURCE_COUNT"` | `kind`, `owner` (`"SELF" \| "ENEMY"`) | `ex` (`boolean`), `min`, `max` | Checks Resource count (if `ex: true`, counts EX Resources specifically). |
 | `"PLAYER_LV_AT_LEAST"` | `kind`, `minLv` (`integer`) | — | True if the player's current Lv. (resources/EX resources) is `>= minLv`. |
 | `"ENEMY_PLAYER_COUNT_AT_LEAST"` | `kind`, `count` (`integer`) | — | Multi-player support: true if there are at least `count` enemy players. |
-| `"TURN_HISTORY"` | `kind`, `event` (8 values below) | `traits` (`string[]`), `minCost` (`integer`), `other` (`boolean`) | True if the specified `event` already occurred earlier this turn. |
+| `"TURN_HISTORY"` | `kind`, `event` (9 values below) | `traits` (`string[]`), `minCost` (`integer`), `other` (`boolean`) | True if the specified `event` already occurred earlier this turn. |
 | `"EX_RESOURCE_USED_TO_PLAY"` | `kind` | — | True if at least one EX Resource was spent to play this card. |
 | `"PHASE_AT_START_OF_OPPONENT_TURN"` | `kind` | — | Guard paired with `START_OF_OPPONENT_TURN` timing when phrased as an `"if ... at the start of your opponent's turn"` condition. |
 
@@ -407,6 +410,7 @@ Costs printed before the colon (`：`, normalized as `<COST_SEP>`).
 | `"PAIRED_UNIT_DESTROYED_ENEMY_BY_BATTLE"` | One of your paired Units destroyed an enemy Unit by battle. |
 | `"FRIENDLY_UNIT_DEPLOYED"` | You deployed another friendly Unit (often with `other: true` and `traits`). |
 | `"SET_RESOURCE_ACTIVE_BY_EFFECT"` | A Resource was set active by an effect. |
+| `"OPPONENT_DISCARDED_BY_EFFECT"` | An opponent discarded card(s) due to one of your effects. |
 
 ---
 
@@ -555,7 +559,7 @@ Used in `DEPLOY_TOKEN.tokenOptions` when an effect lets the player pick between 
 | `action` | Required Fields | Optional Fields | Meaning |
 | :--- | :--- | :--- | :--- |
 | `"IF_CONDITION"` | `action`, `condition` (`EffectCondition`), `thenSteps` (`EffectStep[]`) | `elseSteps` (`EffectStep[]`), `replacesPrevious` (`boolean`) | Branches on `condition`. When `replacesPrevious: true` (e.g. `"If you use an EX Resource..., choose 1 to 2 instead"`), `thenSteps` supersedes the preceding step instead of adding to it. |
-| `"IF_PREVIOUS_SUCCEEDED"` | `action`, `thenSteps` (`EffectStep[]`) | `negated` (`boolean`), `filter` (`count`, `lvMin`, `cardType`, `traits`, `drawAccepted`, `placedFromDeck`) | Runs `thenSteps` only if the immediately preceding step actually resolved (`"If you do, ..."`), or failed (`negated: true` = `"If you did not, ..."`). `filter` checks properties of the card(s) acted on (`drawAccepted: true` when optional draw was taken; `placedFromDeck: true` when placed from top of deck). |
+| `"IF_PREVIOUS_SUCCEEDED"` | `action`, `thenSteps` (`EffectStep[]`) | `negated` (`boolean`), `filter` (`count`, `lvMin`, `cardType`, `traits`, `linked`, `drawAccepted`, `placedFromDeck`) | Runs `thenSteps` only if the immediately preceding step actually resolved (`"If you do, ..."`), or failed (`negated: true` = `"If you did not, ..."`). `filter` checks properties of the card(s) acted on (`linked: true` when targeting a Link Unit; `drawAccepted: true` when optional draw was taken; `placedFromDeck: true` when placed from top of deck). |
 | `"GRANT_CLAUSE"` | `action`, `clause` (`EffectClause`), `target` | `duration` | Grants an entire triggered/activated `EffectClause` onto `target` for `duration`. |
 
 ---

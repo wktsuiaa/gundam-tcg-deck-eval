@@ -59,23 +59,35 @@ export function stripReminderParentheticals(text: string): string {
 }
 
 export function normalizeGlyphs(line: string): string {
-  let out = line.replace(/：/g, '<COST_SEP>').replace(/･/g, '<DOT>').replace(/・/g, '<DOT>');
+  let out = line
+    .replace(/\b(won|can|don|doesn|didn|isn|aren|wasn|weren)'\s+t\b/gi, "$1't")
+    .replace(/([A-Za-z])'\s+s\b/g, "$1's")
+    .replace(/：/g, '<COST_SEP>')
+    .replace(/･/g, '<DOT>')
+    .replace(/・/g, '<DOT>');
   for (const [glyph, num] of Object.entries(CIRCLED_TO_INT)) {
     out = out.replaceAll(glyph, `<RES_COST:${num}>`);
   }
   return out.replace(/[ \t]+/g, ' ').trim();
 }
 
-export function normalizeCardEffectText(rawEffect: string): string {
-  if (!rawEffect || !rawEffect.trim() || rawEffect.trim() === '-') return '';
+export interface NormalizedEffectLine {
+  line: string;
+  modalGroup?: string;
+}
+
+export function normalizeCardEffectLines(rawEffect: string): NormalizedEffectLine[] {
+  if (!rawEffect || !rawEffect.trim() || rawEffect.trim() === '-') return [];
   const stripped = stripReminderParentheticals(rawEffect);
   const rawLines = stripped
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
 
-  const normalizedLines: string[] = [];
+  const normalizedLines: NormalizedEffectLine[] = [];
   let activeModalPrefix = '';
+  let activeModalGroup: string | undefined;
+  let modalSeq = 0;
   let pendingFollowUpPrefix = '';
   let previousRawWasFollowingGrant = false;
 
@@ -93,9 +105,12 @@ export function normalizeCardEffectText(rawEffect: string): string {
           .replace(/activate the following effect[:：]\s*$/i, '')
           .trim();
         activeModalPrefix = `${headers} ${bodyPrefix}`.trim();
+        activeModalGroup = undefined;
         pendingFollowUpPrefix = activeModalPrefix;
       } else {
+        modalSeq += 1;
         activeModalPrefix = headers;
+        activeModalGroup = `modal-${modalSeq}`;
         pendingFollowUpPrefix = '';
       }
       previousRawWasFollowingGrant = false;
@@ -104,9 +119,8 @@ export function normalizeCardEffectText(rawEffect: string): string {
 
     if (previousRawWasFollowingGrant && normalizedLines.length > 0) {
       const subBody = rawLine.replace(/^■\s*/, '').trim();
-      normalizedLines[normalizedLines.length - 1] = normalizeGlyphs(
-        `${normalizedLines[normalizedLines.length - 1]} ${subBody}`
-      );
+      const prev = normalizedLines[normalizedLines.length - 1];
+      prev.line = normalizeGlyphs(`${prev.line} ${subBody}`);
       previousRawWasFollowingGrant = /following effect[^:：]*[:：]$/i.test(rawLine);
       continue;
     }
@@ -116,7 +130,10 @@ export function normalizeCardEffectText(rawEffect: string): string {
       const combined = activeModalPrefix ? `${activeModalPrefix} ${optionBody}`.trim() : optionBody;
       pendingFollowUpPrefix = '';
       previousRawWasFollowingGrant = false;
-      normalizedLines.push(normalizeGlyphs(combined));
+      normalizedLines.push({
+        line: normalizeGlyphs(combined),
+        ...(activeModalGroup ? { modalGroup: activeModalGroup } : {}),
+      });
       continue;
     }
 
@@ -124,18 +141,26 @@ export function normalizeCardEffectText(rawEffect: string): string {
       const combined = `${pendingFollowUpPrefix} ${rawLine}`.trim();
       pendingFollowUpPrefix = '';
       activeModalPrefix = '';
+      activeModalGroup = undefined;
       previousRawWasFollowingGrant = false;
-      normalizedLines.push(normalizeGlyphs(combined));
+      normalizedLines.push({ line: normalizeGlyphs(combined) });
       continue;
     }
 
     activeModalPrefix = '';
+    activeModalGroup = undefined;
     pendingFollowUpPrefix = '';
     previousRawWasFollowingGrant = /following effect[^:：]*[:：]$/i.test(rawLine);
-    normalizedLines.push(normalizeGlyphs(rawLine));
+    normalizedLines.push({ line: normalizeGlyphs(rawLine) });
   }
 
-  return normalizedLines.join('\n');
+  return normalizedLines;
+}
+
+export function normalizeCardEffectText(rawEffect: string): string {
+  return normalizeCardEffectLines(rawEffect)
+    .map((entry) => entry.line)
+    .join('\n');
 }
 
 export function getEffectSetPrefix(cardNo: string): string {

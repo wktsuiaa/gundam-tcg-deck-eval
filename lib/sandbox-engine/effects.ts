@@ -165,6 +165,9 @@ export function resolveAbility(
       destroyedByBattle
     );
   }
+  if (ability.kind === 'DIAGNOSTIC') {
+    return [`Manual resolution required: ${ability.raw}`];
+  }
   return [];
 }
 
@@ -190,6 +193,10 @@ export function resolveClausesForTiming(
   const notes: string[] = [];
   const resolvedModalGroups = new Set<string>();
   for (const ab of [...parsed.abilities, ...granted]) {
+    if (ab.kind === 'DIAGNOSTIC') {
+      notes.push(`Manual resolution required: ${ab.raw}`);
+      continue;
+    }
     if (ab.kind !== 'EFFECT_CLAUSE') continue;
     if (!ab.timings.includes(timing)) continue;
     if (ab.modalGroup && resolvedModalGroups.has(ab.modalGroup)) continue;

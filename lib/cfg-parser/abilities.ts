@@ -15,16 +15,34 @@ import {
 } from './ast.ts';
 import { GundamLexer, clauseParser } from './grammar.ts';
 import { liftContinuousModifier, liftEffectClause, liftReplacementEffect } from './lift.ts';
-import { normalizeCardEffectText } from './normalize.ts';
-import { KeywordTag } from './tokens.ts';
+import { normalizeCardEffectLines } from './normalize.ts';
+import { KeywordTag, TimingTag } from './tokens.ts';
 import {
   extractBracketAndParenFromCardLink,
   extractBrackets,
   flattenCstTokens,
-  hasAnyWord,
   hasWordSeq,
   parseKeywordFromTag,
 } from './token-utils.ts';
+
+function isLeadingInnateSupportClause(effToks: IToken[]): { name: 'Support'; value: number } | null {
+  let idx = 0;
+  let hasActivateMain = false;
+  while (idx < effToks.length && effToks[idx].tokenType === TimingTag) {
+    if (/^【Activate(?:<DOT>|\s)Main】$/i.test(effToks[idx].image)) {
+      hasActivateMain = true;
+    }
+    idx += 1;
+  }
+  if (!hasActivateMain) return null;
+  const tok = effToks[idx];
+  if (!tok || tok.tokenType !== KeywordTag) return null;
+  const parsedKw = parseKeywordFromTag(tok.image);
+  if (parsedKw?.name === 'Support' && parsedKw.value !== null) {
+    return { name: 'Support', value: parsedKw.value };
+  }
+  return null;
+}
 
 function buildCardLinkRequirement(
   card: Pick<GundamCardPrint, 'cardNo' | 'effect'> &
@@ -69,12 +87,11 @@ export function parseCardAbilities(
   card: Pick<GundamCardPrint, 'cardNo' | 'effect'> &
     Partial<Pick<GundamCardPrint, 'type' | 'name' | 'traits' | 'link'>>
 ): CfgParseResult {
-  const normalized = normalizeCardEffectText(card.effect ?? '');
-  if (!normalized) {
+  const lines = normalizeCardEffectLines(card.effect ?? '').filter((entry) => entry.line.length > 0);
+  if (lines.length === 0) {
     return { cardNo: card.cardNo, keywords: [], abilities: [], errors: [] };
   }
 
-  const lines = normalized.split(/\n+/).filter(Boolean);
   const keywords: KeywordAbility[] = [];
   const abilities: AbilityAst[] = [];
   const errors: string[] = [];
@@ -85,6 +102,7 @@ export function parseCardAbilities(
 
   interface ParsedLine {
     line: string;
+    modalGroup?: string;
     cst?: CstNode;
     diag?: AbilityAst;
   }
@@ -92,13 +110,15 @@ export function parseCardAbilities(
   const parsedLines: ParsedLine[] = [];
   let preIdx = 0;
 
-  for (const line of lines) {
+  for (const entry of lines) {
+    const { line, modalGroup } = entry;
     const lexed = GundamLexer.tokenize(line);
     if (lexed.errors.length > 0) {
       const message = `[${card.cardNo}#${preIdx}] Lex error: ${lexed.errors.map((e) => e.message).join('; ')}`;
       errors.push(message);
       parsedLines.push({
         line,
+        modalGroup,
         diag: { kind: 'DIAGNOSTIC', clauseIndex: preIdx, code: 'LEX_ERROR', message, raw: line },
       });
       preIdx += 1;
@@ -112,6 +132,7 @@ export function parseCardAbilities(
       errors.push(message);
       parsedLines.push({
         line,
+        modalGroup,
         diag: { kind: 'DIAGNOSTIC', clauseIndex: preIdx, code: 'PARSE_ERROR', message, raw: line },
       });
       preIdx += 1;
@@ -129,7 +150,7 @@ export function parseCardAbilities(
     }
 
     if (!cst.children.keywordOnlyUnit) preIdx += 1;
-    parsedLines.push({ line, cst });
+    parsedLines.push({ line, modalGroup, cst });
   }
 
   // Pass 2: Lower CST nodes directly into typed AbilityAst nodes
@@ -155,8 +176,6 @@ export function parseCardAbilities(
     }
 
     const currentIdx = clauseIdx;
-    clauseIdx += 1;
-
     const hookId = `${card.cardNo}#${currentIdx}`;
     const registeredHook = CUSTOM_HOOK_REGISTRY[hookId];
     if (registeredHook) {
@@ -171,24 +190,36 @@ export function parseCardAbilities(
         steps: registeredHook.steps,
         prerequisites: registeredHook.prerequisites ?? [],
       });
+      clauseIdx += 1;
       continue;
     }
 
     if (cst.children.replacementUnit) {
-      abilities.push(liftReplacementEffect(currentIdx, item.line, cst.children.replacementUnit[0] as CstNode));
+      const repAst = liftReplacementEffect(currentIdx, item.line, cst.children.replacementUnit[0] as CstNode);
+      if (repAst.kind === 'DIAGNOSTIC') errors.push(repAst.message);
+      abilities.push(repAst);
+      clauseIdx += 1;
       continue;
     }
 
     if (cst.children.continuousUnit) {
-      const contAst = liftContinuousModifier(currentIdx, item.line, cst.children.continuousUnit[0] as CstNode);
-      if (contAst.requiresLink === undefined) {
-        const contToks = flattenCstTokens(cst.children.continuousUnit[0] as CstNode);
-        const hasDuringLink = contToks.some((t) => t.image === '【During Link】');
-        if (hasDuringLink) {
+      const contRes = liftContinuousModifier(currentIdx, item.line, cst.children.continuousUnit[0] as CstNode);
+      if (!Array.isArray(contRes)) {
+        errors.push(contRes.message);
+        abilities.push(contRes);
+        clauseIdx += 1;
+        continue;
+      }
+      const contToks = flattenCstTokens(cst.children.continuousUnit[0] as CstNode);
+      const hasDuringLink = contToks.some((t) => t.image === '【During Link】');
+      for (const contAst of contRes) {
+        contAst.clauseIndex = clauseIdx;
+        if (contAst.requiresLink === undefined && hasDuringLink) {
           contAst.requiresLink = buildCardLinkRequirement(card, ['DURING_LINK'], extraAliases, pilotModeNames);
         }
+        abilities.push(contAst);
+        clauseIdx += 1;
       }
-      abilities.push(contAst);
       continue;
     }
 
@@ -197,25 +228,27 @@ export function parseCardAbilities(
       const message = `[${card.cardNo}#${currentIdx}] Missing effectClauseUnit in CST.`;
       errors.push(message);
       abilities.push({ kind: 'DIAGNOSTIC', clauseIndex: currentIdx, code: 'NO_LOWERING', message, raw: item.line });
+      clauseIdx += 1;
       continue;
     }
 
     const effToks = flattenCstTokens(effectNode);
-    if (!hasAnyWord(effToks, ['gains', 'has', 'with'])) {
-      for (const tok of effToks) {
-        if (tok.tokenType !== KeywordTag) continue;
-        const parsedKw = parseKeywordFromTag(tok.image);
-        if (parsedKw?.name === 'Support' && !keywords.some((k) => k.name === parsedKw.name && k.value === parsedKw.value)) {
-          keywords.push(parsedKw);
-        }
-      }
+    const supportKw = isLeadingInnateSupportClause(effToks);
+    if (supportKw && !keywords.some((k) => k.name === supportKw.name && k.value === supportKw.value)) {
+      keywords.push(supportKw);
     }
 
-    abilities.push(
-      liftEffectClause(currentIdx, item.line, effectNode, (timings) =>
-        buildCardLinkRequirement(card, timings, extraAliases, pilotModeNames)
-      )
+    const effAst = liftEffectClause(
+      currentIdx,
+      item.line,
+      effectNode,
+      (timings) => buildCardLinkRequirement(card, timings, extraAliases, pilotModeNames),
+      item.modalGroup,
+      Boolean(supportKw)
     );
+    if (effAst.kind === 'DIAGNOSTIC') errors.push(effAst.message);
+    abilities.push(effAst);
+    clauseIdx += 1;
   }
 
   return {

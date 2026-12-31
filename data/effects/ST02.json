@@ -33,7 +33,6 @@
             "defenderFilter": {
               "owner": "ENEMY",
               "cardType": "UNIT",
-              "count": 1,
               "state": "ACTIVE",
               "lvMax": 4
             }
@@ -108,8 +107,7 @@
             "targetKind": "UNIT",
             "targetFilter": {
               "owner": "ENEMY",
-              "cardType": "UNIT",
-              "count": 1
+              "cardType": "UNIT"
             },
             "damageType": "BATTLE",
             "raw": "when this Unit destroys an enemy Unit with battle damage ,"
@@ -319,6 +317,34 @@
             ],
             "raw": "[Heero Yuy]"
           }
+        },
+        {
+          "kind": "CONTINUOUS_MODIFIER",
+          "clauseIndex": 2,
+          "raw": "【During Link】This Unit gets AP+1 and HP+1.",
+          "layer": 3,
+          "activeIn": "BATTLE_AREA",
+          "duration": "CONTINUOUS",
+          "modifier": {
+            "type": "MODIFY_STAT",
+            "stat": "HP",
+            "delta": 1,
+            "target": {
+              "owner": "SELF",
+              "self": true,
+              "cardType": "UNIT"
+            }
+          },
+          "requiresLink": {
+            "role": "PILOT_MATCHING_UNIT",
+            "names": [
+              "Heero Yuy"
+            ],
+            "traits": [
+              "Operation Meteor"
+            ],
+            "raw": "[Heero Yuy]"
+          }
         }
       ],
       "synergy": {
@@ -383,8 +409,7 @@
             "targetKind": "UNIT",
             "targetFilter": {
               "owner": "ENEMY",
-              "cardType": "UNIT",
-              "count": 1
+              "cardType": "UNIT"
             },
             "damageType": "BATTLE",
             "raw": "when this Unit destroys an enemy Unit with battle damage ,"
@@ -452,6 +477,17 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "GRANT_KEYWORD",
               "keyword": {
                 "name": "Breach",
@@ -461,7 +497,8 @@
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -517,7 +554,6 @@
               "sourceFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": "ALL",
                 "lvMax": 4
               }
             }
@@ -577,12 +613,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 5
+                "hpMax": 5,
+                "targetRef": "t1"
               }
             }
           ]
@@ -637,6 +686,7 @@
             {
               "action": "LOOK_TOP",
               "count": 2,
+              "pickedDestination": "NONE",
               "remainderPosition": "TOP_OR_BOTTOM"
             }
           ]
@@ -707,7 +757,17 @@
             {
               "action": "IF_CONDITION",
               "condition": {
-                "kind": "IS_YOUR_TURN"
+                "kind": "ALL_OF",
+                "conditions": [
+                  {
+                    "kind": "IS_YOUR_TURN"
+                  },
+                  {
+                    "kind": "TRASH_COUNT_AT_LEAST",
+                    "count": 1,
+                    "nameContains": "Corsica Base"
+                  }
+                ]
               },
               "thenSteps": [
                 {
@@ -727,10 +787,20 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "TRASH_COUNT_FUEL"
+        ],
         "enables": []
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "NAME",
+          "nameContains": "Corsica Base",
+          "minCopies": 8,
+          "reason": "Requires 1+ Corsica Base cards in trash",
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
         "Board / Deploy"
       ]

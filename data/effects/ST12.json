@@ -26,8 +26,7 @@
             "targetKind": "UNIT",
             "targetFilter": {
               "owner": "ENEMY",
-              "cardType": "UNIT",
-              "count": 1
+              "cardType": "UNIT"
             },
             "damageType": "ANY",
             "raw": "when this Unit destroys an enemy Unit with damage ,"
@@ -61,12 +60,24 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "BASE",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 5,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "BASE",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -104,6 +115,18 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "apMin": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "GRANT_KEYWORD",
               "keyword": {
                 "name": "Breach",
@@ -114,7 +137,8 @@
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "apMin": 5
+                "apMin": 5,
+                "targetRef": "t1"
               }
             }
           ]
@@ -151,8 +175,7 @@
             "targetKind": "UNIT",
             "targetFilter": {
               "owner": "ENEMY",
-              "cardType": "UNIT",
-              "count": 1
+              "cardType": "UNIT"
             },
             "damageType": "ANY",
             "raw": "when this Unit destroys an enemy Unit with damage ,"
@@ -277,7 +300,6 @@
             "exileFilter": {
               "owner": "SELF",
               "cardType": "CARD",
-              "count": 4,
               "zone": "TRASH"
             }
           },
@@ -310,7 +332,6 @@
             "exileFilter": {
               "owner": "SELF",
               "cardType": "CARD",
-              "count": 4,
               "zone": "TRASH"
             }
           },
@@ -534,13 +555,26 @@
           "oncePerTurn": true,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "DAMAGED",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 2,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "state": "DAMAGED"
+                "state": "DAMAGED",
+                "targetRef": "t1"
               }
             }
           ]
@@ -616,6 +650,7 @@
             {
               "action": "LOOK_TOP",
               "count": 2,
+              "pickedDestination": "NONE",
               "remainderPosition": "TRASH",
               "trashRest": true
             },
@@ -630,6 +665,7 @@
                 {
                   "action": "LOOK_TOP",
                   "count": 2,
+                  "pickedDestination": "HAND",
                   "remainderPosition": "TRASH",
                   "trashRest": true,
                   "revealSearch": true,
@@ -692,12 +728,24 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -712,18 +760,48 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "chosenBy": "SELF",
+                  "bindId": "t1"
+                },
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "chosenBy": "ENEMY",
+                  "bindId": "t2"
+                }
+              ]
+            },
+            {
               "action": "FORCE_BATTLE_DAMAGE_STEP",
               "attacker": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "chosenBy": "SELF"
+                "chosenBy": "SELF",
+                "targetRef": "t1"
               },
               "defender": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "chosenBy": "ENEMY"
+                "chosenBy": "ENEMY",
+                "targetRef": "t2"
               }
             }
           ]
@@ -758,6 +836,17 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "GRANT_CLAUSE",
               "clause": {
                 "raw": "When this Unit destroys an enemy Unit with battle damage , choose 1 enemy Unit with 2 or less AP . Destroy it .",
@@ -771,20 +860,32 @@
                   "targetKind": "UNIT",
                   "targetFilter": {
                     "owner": "ENEMY",
-                    "cardType": "UNIT",
-                    "count": 1
+                    "cardType": "UNIT"
                   },
                   "damageType": "BATTLE",
                   "raw": "When this Unit destroys an enemy Unit with battle damage ,"
                 },
                 "steps": [
                   {
+                    "action": "CHOOSE_TARGETS",
+                    "targets": [
+                      {
+                        "owner": "ENEMY",
+                        "cardType": "UNIT",
+                        "count": 1,
+                        "apMax": 2,
+                        "bindId": "t2"
+                      }
+                    ]
+                  },
+                  {
                     "action": "DESTROY",
                     "target": {
                       "owner": "ENEMY",
                       "cardType": "UNIT",
                       "count": 1,
-                      "apMax": 2
+                      "apMax": 2,
+                      "targetRef": "t2"
                     }
                   }
                 ]
@@ -793,7 +894,8 @@
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -837,14 +939,28 @@
             "ACTION"
           ],
           "oncePerTurn": false,
+          "modalGroup": "modal-1",
           "steps": [
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 2,
+                  "bindId": "t1"
+                }
+              ]
+            },
             {
               "action": "DESTROY",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 2
+                "lvMax": 2,
+                "targetRef": "t1"
               }
             }
           ]
@@ -857,14 +973,34 @@
             "ACTION"
           ],
           "oncePerTurn": false,
+          "modalGroup": "modal-1",
           "steps": [
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                },
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMin": 5,
+                  "bindId": "t2"
+                }
+              ]
+            },
             {
               "action": "DEAL_DAMAGE",
               "amount": 2,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
@@ -874,7 +1010,8 @@
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMin": 5
+                "lvMin": 5,
+                "targetRef": "t2"
               }
             }
           ]
@@ -947,13 +1084,26 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 4,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 4
+                "lvMax": 4,
+                "targetRef": "t1"
               }
             }
           ]

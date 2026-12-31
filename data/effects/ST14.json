@@ -87,12 +87,22 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "count": 1
+                }
+              ]
+            },
+            {
               "action": "EXILE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 2,
-                "zone": "TRASH"
+                "zone": "TRASH",
+                "chosenBy": "ENEMY"
               }
             }
           ]
@@ -163,12 +173,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 6,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 6
+                "lvMax": 6,
+                "targetRef": "t1"
               }
             },
             {
@@ -186,7 +209,8 @@
                     "owner": "ENEMY",
                     "cardType": "UNIT",
                     "count": 1,
-                    "lvMax": 6
+                    "lvMax": 6,
+                    "targetRef": "t1"
                   }
                 }
               ]
@@ -228,8 +252,8 @@
             {
               "action": "LOOK_TOP",
               "count": 3,
-              "revealSearch": true,
               "pickedDestination": "HAND",
+              "revealSearch": true,
               "pickOptional": true,
               "target": {
                 "owner": "SELF",
@@ -254,10 +278,14 @@
             "self": true,
             "cardType": "UNIT"
           },
+          "interceptedTarget": {
+            "owner": "SELF",
+            "self": true,
+            "cardType": "UNIT"
+          },
           "sourceFilter": {
             "owner": "ENEMY",
             "cardType": "UNIT",
-            "count": 1,
             "apMaxRef": "SELF_AP"
           },
           "oncePerTurn": true,
@@ -403,6 +431,17 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -1,
               "scaleBy": {
@@ -415,7 +454,8 @@
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -466,17 +506,29 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMin": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "ALLOW_ATTACK_ACTIVE",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMin": 5
+                "lvMin": 5,
+                "targetRef": "t1"
               },
               "defenderFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1,
                 "state": "ACTIVE",
                 "apMax": 5
               },
@@ -514,13 +566,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -3,
               "duration": "THIS_TURN",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -534,7 +598,21 @@
             "ACTION"
           ],
           "oncePerTurn": false,
+          "modalGroup": "modal-1",
           "steps": [
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": "UP_TO",
+                  "maxCount": 2,
+                  "hpMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
             {
               "action": "REST",
               "target": {
@@ -542,7 +620,8 @@
                 "cardType": "UNIT",
                 "count": "UP_TO",
                 "maxCount": 2,
-                "hpMax": 3
+                "hpMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
@@ -556,7 +635,19 @@
             "ACTION"
           ],
           "oncePerTurn": false,
+          "modalGroup": "modal-1",
           "steps": [
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
             {
               "action": "MODIFY_AP",
               "delta": -3,
@@ -564,7 +655,8 @@
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -601,6 +693,18 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -3,
               "duration": "THIS_TURN",
@@ -608,7 +712,8 @@
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 5
+                "lvMax": 5,
+                "targetRef": "t1"
               }
             },
             {
@@ -620,13 +725,25 @@
               },
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "bindId": "t2"
+                    }
+                  ]
+                },
+                {
                   "action": "MODIFY_AP",
                   "delta": -3,
                   "duration": "THIS_TURN",
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
-                    "count": 1
+                    "count": 1,
+                    "targetRef": "t2"
                   }
                 }
               ],
@@ -716,12 +833,25 @@
               },
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "SELF",
+                      "cardType": "RESOURCE",
+                      "countRef": "ENEMY_PLAYERS",
+                      "count": "UP_TO",
+                      "bindId": "t1"
+                    }
+                  ]
+                },
+                {
                   "action": "SET_ACTIVE",
                   "target": {
                     "owner": "SELF",
                     "cardType": "RESOURCE",
                     "countRef": "ENEMY_PLAYERS",
-                    "count": "UP_TO"
+                    "count": "UP_TO",
+                    "targetRef": "t1"
                   }
                 }
               ]
@@ -791,8 +921,7 @@
             "actor": "FRIENDLY",
             "actorFilter": {
               "owner": "SELF",
-              "cardType": "UNIT",
-              "count": 1
+              "cardType": "UNIT"
             },
             "raw": "when a friendly Unit links ,"
           },
@@ -801,6 +930,18 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -1,
               "duration": "THIS_TURN",
@@ -808,7 +949,8 @@
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 5
+                "lvMax": 5,
+                "targetRef": "t1"
               }
             }
           ]

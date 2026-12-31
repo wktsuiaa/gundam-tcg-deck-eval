@@ -92,13 +92,26 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "Orb",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "RECOVER_HP",
               "amount": 3,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "trait": "Orb"
+                "trait": "Orb",
+                "targetRef": "t1"
               }
             }
           ]
@@ -125,12 +138,25 @@
               "action": "IF_PREVIOUS_SUCCEEDED",
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "state": "ACTIVE",
+                      "bindId": "t2"
+                    }
+                  ]
+                },
+                {
                   "action": "BOUNCE",
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
                     "count": 1,
-                    "state": "ACTIVE"
+                    "state": "ACTIVE",
+                    "targetRef": "t2"
                   }
                 }
               ]
@@ -185,8 +211,7 @@
             "target": {
               "owner": "SELF",
               "self": true,
-              "cardType": "UNIT",
-              "zone": "HAND"
+              "cardType": "UNIT"
             }
           }
         },
@@ -332,13 +357,28 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "DAMAGED",
+                  "lvMax": 5,
+                  "bindId": "t1"
+                }
+              ],
+              "optional": true
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
                 "state": "DAMAGED",
-                "lvMax": 5
+                "lvMax": 5,
+                "targetRef": "t1"
               }
             }
           ]
@@ -383,12 +423,26 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 3,
+                  "bindId": "t1"
+                }
+              ],
+              "optional": true
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 3
+                "hpMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
@@ -435,13 +489,26 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 2,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "state": "RESTED"
+                "state": "RESTED",
+                "targetRef": "t1"
               }
             }
           ]
@@ -531,13 +598,28 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMin": 1,
+                  "hpMax": 1,
+                  "bindId": "t1"
+                }
+              ],
+              "optional": true
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
                 "hpMin": 1,
-                "hpMax": 1
+                "hpMax": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -888,6 +970,34 @@
           "oncePerTurn": true,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "anyOf": [
+                    {
+                      "owner": "SELF",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "trait": "Neo Zeon",
+                      "traits": [
+                        "Neo Zeon",
+                        "Long-Range Weapon"
+                      ]
+                    },
+                    {
+                      "owner": "SELF",
+                      "cardType": "BASE",
+                      "count": 1,
+                      "trait": "Neo Zeon"
+                    }
+                  ],
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REDIRECT_BATTLE_DAMAGE",
               "fromTarget": {
                 "owner": "SELF",
@@ -896,14 +1006,26 @@
               },
               "toTarget": {
                 "owner": "SELF",
-                "cardType": "BASE",
+                "anyOf": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "trait": "Neo Zeon",
+                    "traits": [
+                      "Neo Zeon",
+                      "Long-Range Weapon"
+                    ]
+                  },
+                  {
+                    "owner": "SELF",
+                    "cardType": "BASE",
+                    "count": 1,
+                    "trait": "Neo Zeon"
+                  }
+                ],
                 "count": 1,
-                "trait": "Neo Zeon",
-                "traits": [
-                  "Neo Zeon",
-                  "Long-Range Weapon",
-                  "Neo Zeon"
-                ]
+                "targetRef": "t1"
               },
               "duration": "THIS_BATTLE"
             }
@@ -914,7 +1036,28 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "Neo Zeon",
+          "anyTraits": [
+            "Neo Zeon",
+            "Long-Range Weapon"
+          ],
+          "cardType": "UNIT",
+          "minCopies": 4,
+          "reason": "Requires (Neo Zeon) UNIT target",
+          "primaryClause": false
+        },
+        {
+          "kind": "TRAIT",
+          "trait": "Neo Zeon",
+          "cardType": "BASE",
+          "minCopies": 4,
+          "reason": "Requires (Neo Zeon) BASE target",
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
         "Attack / Ping",
         "Link / Synergy"
@@ -929,14 +1072,27 @@
       "keywords": [],
       "abilities": [
         {
-          "kind": "EFFECT_CLAUSE",
+          "kind": "CONTINUOUS_MODIFIER",
           "clauseIndex": 0,
           "raw": "Enemy Units choose one of your rested Unit tokens as their attack target if possible when attacking.",
-          "timings": [
-            "CONTINUOUS"
-          ],
-          "oncePerTurn": false,
-          "steps": []
+          "layer": 4,
+          "activeIn": "BATTLE_AREA",
+          "duration": "CONTINUOUS",
+          "modifier": {
+            "type": "REDIRECT_ATTACK_TARGET",
+            "rule": "MUST_ATTACK_TARGET",
+            "target": {
+              "owner": "SELF",
+              "cardType": "UNIT_TOKEN",
+              "token": true,
+              "count": 1,
+              "state": "RESTED"
+            },
+            "attackerFilter": {
+              "owner": "ENEMY",
+              "cardType": "UNIT"
+            }
+          }
         },
         {
           "kind": "EFFECT_CLAUSE",
@@ -995,10 +1151,11 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Ghingnham Fleet)",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
+        "Removal / Disrupt",
         "Board / Deploy"
       ]
     },
@@ -1024,7 +1181,6 @@
             "actorFilter": {
               "owner": "SELF",
               "cardType": "UNIT",
-              "count": 1,
               "trait": "Neo Zeon"
             },
             "targetKind": "ANY_ENEMY_CARD",
@@ -1083,9 +1239,28 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT_TOKEN",
+                  "token": true,
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEPLOY_TOKEN",
               "count": 1,
-              "rested": true
+              "rested": true,
+              "cloneTarget": {
+                "owner": "SELF",
+                "cardType": "UNIT_TOKEN",
+                "token": true,
+                "count": 1,
+                "targetRef": "t1"
+              }
             }
           ]
         }
@@ -1125,6 +1300,18 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "apMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "FORCE_BATTLE_DAMAGE_STEP",
               "attacker": {
                 "owner": "SELF",
@@ -1135,14 +1322,17 @@
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "apMax": 3
+                "apMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "AP_REDUCTION"
+        ],
         "enables": []
       },
       "prerequisites": [
@@ -1187,6 +1377,19 @@
               }
             },
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMin": 3,
+                  "trait": "Neo Zeon",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": 1,
               "duration": "THIS_TURN",
@@ -1195,11 +1398,15 @@
                 "cardType": "UNIT",
                 "count": 1,
                 "lvMin": 3,
-                "trait": "Neo Zeon"
+                "trait": "Neo Zeon",
+                "targetRef": "t1"
               }
             },
             {
               "action": "IF_PREVIOUS_SUCCEEDED",
+              "filter": {
+                "linked": true
+              },
               "thenSteps": [
                 {
                   "action": "SET_ACTIVE",
@@ -1252,13 +1459,27 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "apMax": 3,
+                  "keyword": "Blocker",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DESTROY",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
                 "apMax": 3,
-                "keyword": "Blocker"
+                "keyword": "Blocker",
+                "targetRef": "t1"
               }
             }
           ]
@@ -1319,13 +1540,25 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": 1,
               "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
@@ -1338,7 +1571,8 @@
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -1386,17 +1620,29 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "Neo Zeon",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "ALLOW_ATTACK_ACTIVE",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "trait": "Neo Zeon"
+                "trait": "Neo Zeon",
+                "targetRef": "t1"
               },
               "defenderFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1,
                 "state": "ACTIVE",
                 "apMax": 4
               },
@@ -1555,8 +1801,8 @@
             {
               "action": "LOOK_TOP",
               "count": 2,
-              "revealSearch": true,
               "pickedDestination": "HAND",
+              "revealSearch": true,
               "pickOptional": true,
               "target": {
                 "owner": "SELF",
@@ -1584,8 +1830,13 @@
         {
           "kind": "TRAIT",
           "trait": "Ghingnham Fleet",
+          "anyTraits": [
+            "Ghingnham Fleet",
+            "Dianna Counter"
+          ],
+          "cardType": "UNIT",
           "minCopies": 8,
-          "reason": "Searches (Ghingnham Fleet) cards",
+          "reason": "Requires (Ghingnham Fleet) UNIT target",
           "primaryClause": true
         }
       ],
@@ -1606,12 +1857,23 @@
           "clauseIndex": 0,
           "raw": "When your (AEUG) cards deal damage to enemy Units, increase the damage dealt by 1.",
           "timings": [
-            "WHEN_ATTACKED"
+            "WHEN_DEAL_DAMAGE"
           ],
           "oncePerTurn": false,
           "triggerEvent": {
-            "kind": "WHEN_ATTACKED",
-            "actor": "SELF",
+            "kind": "WHEN_DEAL_DAMAGE",
+            "actor": "FRIENDLY",
+            "actorFilter": {
+              "owner": "SELF",
+              "cardType": "CARD",
+              "trait": "AEUG"
+            },
+            "targetKind": "UNIT",
+            "targetFilter": {
+              "owner": "ENEMY",
+              "cardType": "UNIT"
+            },
+            "damageType": "ANY",
             "raw": "When your (AEUG) cards deal damage to enemy Units ,"
           },
           "steps": [
@@ -1648,7 +1910,15 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "AEUG",
+          "minCopies": 4,
+          "reason": "Requires (AEUG) target",
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
         "Attack / Ping"
       ]
@@ -1686,8 +1956,8 @@
             {
               "action": "LOOK_TOP",
               "count": 4,
-              "trait": "Gjallarhorn",
               "pickedDestination": "DEPLOY",
+              "trait": "Gjallarhorn",
               "pickOptional": true,
               "randomRemainder": true,
               "remainderPosition": "BOTTOM"
@@ -1764,8 +2034,7 @@
             "targetKind": "UNIT",
             "targetFilter": {
               "owner": "ENEMY",
-              "cardType": "UNIT",
-              "count": 1
+              "cardType": "UNIT"
             },
             "damageType": "BATTLE",
             "raw": "when this Unit destroys an enemy Unit with battle damage ,"
@@ -1775,13 +2044,26 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "apMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 2,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "apMax": 3
+                "apMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
@@ -1826,12 +2108,24 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -1881,7 +2175,10 @@
                 "kind": "IS_YOUR_TURN"
               },
               {
-                "kind": "SELF_STATE"
+                "kind": "SELF_STATE",
+                "battlingEnemy": {
+                  "damaged": true
+                }
               }
             ]
           },
@@ -1893,8 +2190,9 @@
               "value": null
             },
             "target": {
-              "owner": "ANY",
-              "count": 1
+              "owner": "SELF",
+              "self": true,
+              "cardType": "UNIT"
             }
           }
         },
@@ -1921,7 +2219,9 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "DAMAGED_ENEMY_TARGET"
+        ],
         "enables": []
       },
       "prerequisites": [],
@@ -1952,12 +2252,38 @@
             "WHEN_PAIRED"
           ],
           "oncePerTurn": false,
-          "steps": []
+          "steps": [
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvRank": "HIGHEST",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
+              "action": "DEAL_DAMAGE",
+              "amount": 3,
+              "target": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "count": 1,
+                "lvRank": "HIGHEST",
+                "targetRef": "t1"
+              }
+            }
+          ]
         }
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "DAMAGED_ENEMY_TARGET"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
@@ -1982,7 +2308,15 @@
           ],
           "oncePerTurn": false,
           "cost": {
-            "destroySelf": true
+            "destroySelf": true,
+            "destroyTarget": {
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "count": 2,
+              "lvMin": 3,
+              "lvMax": 3,
+              "trait": "Gundam Team"
+            }
           },
           "steps": [
             {
@@ -2049,13 +2383,26 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "apMax": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "apMax": 5
+                "apMax": 5,
+                "targetRef": "t1"
               }
             }
           ]
@@ -2094,8 +2441,9 @@
             {
               "action": "LOOK_TOP",
               "count": 4,
-              "trait": "Biological CPU",
               "pickedDestination": "PAIR",
+              "trait": "Biological CPU",
+              "pickOptional": true,
               "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             },
@@ -2110,7 +2458,6 @@
               "pilotFilter": {
                 "owner": "SELF",
                 "cardType": "PILOT",
-                "count": 1,
                 "trait": "Biological CPU",
                 "zone": "DECK"
               }
@@ -2123,13 +2470,6 @@
         "enables": []
       },
       "prerequisites": [
-        {
-          "kind": "TRAIT",
-          "trait": "Biological CPU",
-          "minCopies": 8,
-          "reason": "Searches (Biological CPU) cards",
-          "primaryClause": false
-        },
         {
           "kind": "TRAIT",
           "trait": "Biological CPU",
@@ -2237,13 +2577,26 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 5
+                "lvMax": 5,
+                "targetRef": "t1"
               }
             }
           ]
@@ -2278,6 +2631,19 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "other": true,
+                  "trait": "Gundam Team",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": 2,
               "duration": "THIS_TURN",
@@ -2286,7 +2652,8 @@
                 "cardType": "UNIT",
                 "count": 1,
                 "other": true,
-                "trait": "Gundam Team"
+                "trait": "Gundam Team",
+                "targetRef": "t1"
               }
             }
           ]
@@ -2343,13 +2710,26 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 2,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 2
+                "lvMax": 2,
+                "targetRef": "t1"
               }
             },
             {
@@ -2364,12 +2744,24 @@
               },
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "bindId": "t2"
+                    }
+                  ]
+                },
+                {
                   "action": "DEAL_DAMAGE",
                   "amount": 1,
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
-                    "count": 1
+                    "count": 1,
+                    "targetRef": "t2"
                   }
                 }
               ],
@@ -2429,8 +2821,9 @@
               "action": "DESTROY",
               "target": {
                 "owner": "ENEMY",
-                "cardType": "BASE",
-                "count": 1
+                "count": "ALL",
+                "perPlayer": "EACH_ENEMY_PLAYER",
+                "cardType": "BASE"
               }
             }
           ]
@@ -2447,8 +2840,8 @@
             {
               "action": "LOOK_TOP",
               "count": 3,
-              "revealSearch": true,
               "pickedDestination": "HAND",
+              "revealSearch": true,
               "pickOptional": true,
               "target": {
                 "owner": "SELF",
@@ -2484,8 +2877,9 @@
         {
           "kind": "TRAIT",
           "trait": "Delaz Fleet",
+          "cardType": "UNIT",
           "minCopies": 8,
-          "reason": "Searches (Delaz Fleet) cards",
+          "reason": "Requires (Delaz Fleet) UNIT target",
           "primaryClause": true
         }
       ],
@@ -2508,7 +2902,7 @@
           "clauseIndex": 0,
           "raw": "While you have a (ZAFT) Link Unit in play, this card in your trash gets Lv. -3 and cost -3.",
           "layer": 3,
-          "activeIn": "BATTLE_AREA",
+          "activeIn": "TRASH",
           "condition": {
             "kind": "BOARD_CARD_COUNT",
             "owner": "SELF",
@@ -2519,15 +2913,13 @@
               "ZAFT"
             ]
           },
-          "duration": "CONTINUOUS",
           "modifier": {
-            "type": "MODIFY_STAT",
-            "stat": "AP",
-            "delta": 3,
+            "type": "COST_REDUCTION",
+            "amount": 3,
+            "lvDelta": 3,
             "target": {
               "owner": "SELF",
-              "cardType": "CARD",
-              "count": 1,
+              "self": true,
               "zone": "TRASH"
             }
           }
@@ -2542,12 +2934,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DESTROY",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 3
+                "lvMax": 3,
+                "targetRef": "t1"
               }
             },
             {
@@ -2558,13 +2963,27 @@
               },
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": "UP_TO",
+                      "maxCount": 2,
+                      "lvMax": 3,
+                      "bindId": "t2"
+                    }
+                  ]
+                },
+                {
                   "action": "DESTROY",
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
                     "count": "UP_TO",
                     "maxCount": 2,
-                    "lvMax": 3
+                    "lvMax": 3,
+                    "targetRef": "t2"
                   }
                 }
               ],
@@ -2577,9 +2996,7 @@
         "requires": [
           "DEPLOY_FROM_TRASH"
         ],
-        "enables": [
-          "AP_THRESHOLD_5"
-        ]
+        "enables": []
       },
       "prerequisites": [
         {
@@ -2592,6 +3009,7 @@
         }
       ],
       "effectStyles": [
+        "Resource / Ramp",
         "Removal / Disrupt"
       ]
     },
@@ -2659,11 +3077,23 @@
                 "oncePerTurn": false,
                 "steps": [
                   {
+                    "action": "CHOOSE_TARGETS",
+                    "targets": [
+                      {
+                        "owner": "SELF",
+                        "cardType": "RESOURCE",
+                        "count": 2,
+                        "bindId": "t1"
+                      }
+                    ]
+                  },
+                  {
                     "action": "SET_ACTIVE",
                     "target": {
                       "owner": "SELF",
                       "cardType": "RESOURCE",
-                      "count": 2
+                      "count": 2,
+                      "targetRef": "t1"
                     }
                   }
                 ]
@@ -2761,12 +3191,25 @@
               },
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "apMax": 4,
+                      "bindId": "t1"
+                    }
+                  ]
+                },
+                {
                   "action": "REST",
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
                     "count": 1,
-                    "apMax": 4
+                    "apMax": 4,
+                    "targetRef": "t1"
                   }
                 }
               ]
@@ -2822,11 +3265,23 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "RESOURCE",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "SET_ACTIVE",
               "target": {
                 "owner": "SELF",
                 "cardType": "RESOURCE",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -2865,12 +3320,31 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                },
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t2"
+                }
+              ],
+              "optional": true
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
@@ -2879,7 +3353,8 @@
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t2"
               }
             }
           ]
@@ -2983,12 +3458,25 @@
               "action": "IF_PREVIOUS_SUCCEEDED",
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "lvMax": 2,
+                      "bindId": "t1"
+                    }
+                  ]
+                },
+                {
                   "action": "DESTROY",
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
                     "count": 1,
-                    "lvMax": 2
+                    "lvMax": 2,
+                    "targetRef": "t1"
                   }
                 }
               ]
@@ -3074,16 +3562,19 @@
           "kind": "CONTINUOUS_MODIFIER",
           "clauseIndex": 0,
           "raw": "On the turn this Unit is deployed, it may choose a rested enemy Unit as its attack target and attack it.",
-          "layer": 4,
+          "layer": 2,
           "activeIn": "BATTLE_AREA",
           "duration": "CONTINUOUS",
           "modifier": {
-            "type": "RESTRICTION",
-            "rule": "RESTRICTION",
+            "type": "CAN_ATTACK_DEPLOY_TURN",
             "target": {
+              "owner": "SELF",
+              "self": true,
+              "cardType": "UNIT"
+            },
+            "defenderFilter": {
               "owner": "ENEMY",
               "cardType": "UNIT",
-              "count": 1,
               "state": "RESTED"
             }
           }
@@ -3096,9 +3587,7 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": [
-        "Removal / Disrupt"
-      ]
+      "effectStyles": []
     },
     "GD06-059": {
       "cardNo": "GD06-059",
@@ -3337,7 +3826,8 @@
                   "Dianna Counter",
                   "Militia"
                 ],
-                "keyword": "Blocker"
+                "keyword": "Blocker",
+                "bindId": "t1"
               }
             },
             {
@@ -3345,8 +3835,15 @@
               "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
-                "self": true,
-                "cardType": "UNIT"
+                "cardType": "UNIT",
+                "count": "ALL",
+                "trait": "Dianna Counter",
+                "traits": [
+                  "Dianna Counter",
+                  "Militia"
+                ],
+                "keyword": "Blocker",
+                "targetRef": "t1"
               }
             }
           ]
@@ -3406,7 +3903,13 @@
           },
           "steps": [
             {
-              "action": "ACTIVATE_MAIN_EFFECT"
+              "action": "ACTIVATE_PAIRED_EFFECT",
+              "timing": "ACTION",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              }
             }
           ]
         }
@@ -3458,16 +3961,28 @@
           },
           "steps": [
             {
-              "action": "RESTRICTION",
-              "rule": "CANT_SET_ACTIVE",
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "hpMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
+              "action": "FREEZE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
                 "state": "RESTED",
-                "hpMax": 3
-              },
-              "duration": "NEXT_TURN"
+                "hpMax": 3,
+                "targetRef": "t1"
+              }
             }
           ]
         }
@@ -3503,12 +4018,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 3
+                "lvMax": 3,
+                "targetRef": "t1"
               }
             },
             {
@@ -3533,7 +4061,8 @@
                     "owner": "ENEMY",
                     "cardType": "UNIT",
                     "count": 1,
-                    "lvMax": 3
+                    "lvMax": 3,
+                    "targetRef": "t1"
                   }
                 }
               ]
@@ -3592,6 +4121,19 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "DAMAGED",
+                  "trait": "Dianna Counter",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "RECOVER_HP",
               "amount": 1,
               "target": {
@@ -3599,7 +4141,8 @@
                 "cardType": "UNIT",
                 "count": 1,
                 "state": "DAMAGED",
-                "trait": "Dianna Counter"
+                "trait": "Dianna Counter",
+                "targetRef": "t1"
               }
             }
           ]
@@ -3648,6 +4191,12 @@
               "name": "Gozzo",
               "traits": [
                 "Dianna Counter"
+              ],
+              "keywords": [
+                {
+                  "name": "Blocker",
+                  "value": null
+                }
               ]
             }
           ]
@@ -3667,13 +4216,25 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -5,
               "duration": "THIS_BATTLE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -3704,12 +4265,18 @@
           "clauseIndex": 0,
           "raw": "【Once per Turn】During your turn, when you activate a (Special Move) Command's 【Main】/【Action】, choose 1 enemy Unit. It gets AP-2 during this turn. If you do, this Unit gets AP+2.",
           "timings": [
-            "WHEN_ATTACKED"
+            "WHEN_ACTIVATE_COMMAND"
           ],
           "oncePerTurn": true,
           "triggerEvent": {
-            "kind": "WHEN_ATTACKED",
+            "kind": "WHEN_ACTIVATE_COMMAND",
             "actor": "SELF",
+            "targetKind": "COMMAND",
+            "targetFilter": {
+              "owner": "SELF",
+              "trait": "Special Move",
+              "cardType": "COMMAND"
+            },
             "raw": "when you activate a (Special Move) Command's 【Main】 / 【Action】 ,"
           },
           "condition": {
@@ -3717,13 +4284,25 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -2,
               "duration": "THIS_TURN",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
@@ -3750,7 +4329,16 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "Special Move",
+          "cardType": "COMMAND",
+          "minCopies": 4,
+          "reason": "Requires (Special Move) COMMAND target",
+          "primaryClause": true
+        }
+      ],
       "effectStyles": [
         "Removal / Disrupt"
       ]
@@ -3846,12 +4434,25 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 3
+                "lvMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
@@ -3917,12 +4518,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 4,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 4
+                "hpMax": 4,
+                "targetRef": "t1"
               }
             }
           ]
@@ -3993,12 +4607,25 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 4,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 4
+                "lvMax": 4,
+                "targetRef": "t1"
               }
             }
           ]
@@ -4075,12 +4702,24 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "RECOVER_HP",
               "amount": 2,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -4137,8 +4776,9 @@
               "value": 2
             },
             "target": {
-              "owner": "ANY",
-              "count": 1
+              "owner": "SELF",
+              "self": true,
+              "cardType": "UNIT"
             }
           }
         }
@@ -4154,7 +4794,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Alphacide) Unit",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -4193,13 +4833,26 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "state": "RESTED"
+                "state": "RESTED",
+                "targetRef": "t1"
               }
             }
           ]
@@ -4259,8 +4912,9 @@
               "value": null
             },
             "target": {
-              "owner": "ANY",
-              "count": 1
+              "owner": "SELF",
+              "self": true,
+              "cardType": "UNIT"
             }
           },
           "requiresLink": {
@@ -4338,6 +4992,15 @@
                 "name": "Breach",
                 "value": 1
               },
+              "scaleBy": {
+                "metric": "BOARD_UNIT_COUNT",
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "traits": [
+                  "Neo Zeon",
+                  "Long-Range Weapon"
+                ]
+              },
               "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
@@ -4352,7 +5015,19 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TRAIT",
+          "trait": "Neo Zeon",
+          "anyTraits": [
+            "Neo Zeon",
+            "Long-Range Weapon"
+          ],
+          "minCopies": 8,
+          "reason": "Scales damage/effect with (Neo Zeon) density",
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
         "Link / Synergy",
         "Attack / Ping"
@@ -4438,7 +5113,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Ghingnham Fleet) UNIT target",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -4458,21 +5133,34 @@
           "clauseIndex": 0,
           "raw": "When playing this card from your hand and pairing it with a Unit with the [Mashymre Cello] link condition, it gets cost -1.",
           "timings": [
-            "WHEN_UNIT_LINKED"
+            "WHEN_PLAYING"
           ],
           "oncePerTurn": false,
           "triggerEvent": {
-            "kind": "WHEN_UNIT_LINKED",
-            "actor": "FRIENDLY",
-            "actorFilter": {
-              "owner": "SELF",
-              "cardType": "UNIT",
-              "count": 1,
-              "zone": "HAND"
-            },
+            "kind": "WHEN_PLAYING",
+            "actor": "SELF",
             "raw": "When playing this card from your hand and pairing it with a Unit with the [Mashymre Cello] link condition ,"
           },
-          "steps": []
+          "condition": {
+            "kind": "SELF_STATE",
+            "pairedWithUnit": {
+              "linkNames": [
+                "Mashymre Cello"
+              ]
+            }
+          },
+          "steps": [
+            {
+              "action": "COST_REDUCTION",
+              "amount": 1,
+              "zone": "HAND",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "zone": "HAND"
+              }
+            }
+          ]
         },
         {
           "kind": "EFFECT_CLAUSE",
@@ -4494,7 +5182,9 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "Resource / Ramp"
+      ]
     },
     "GD06-087": {
       "cardNo": "GD06-087",
@@ -4528,17 +5218,29 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "Ghingnham Fleet",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "ALLOW_ATTACK_ACTIVE",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "trait": "Ghingnham Fleet"
+                "trait": "Ghingnham Fleet",
+                "targetRef": "t1"
               },
               "defenderFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1,
                 "state": "ACTIVE",
                 "lvMax": 4
               },
@@ -4558,7 +5260,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Ghingnham Fleet) UNIT target",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": []
@@ -4647,7 +5349,7 @@
           "cardType": "UNIT",
           "minCopies": 8,
           "reason": "Requires (Gundam Team) UNIT target",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -4706,17 +5408,29 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "Gjallarhorn",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "ALLOW_ATTACK_ACTIVE",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "trait": "Gjallarhorn"
+                "trait": "Gjallarhorn",
+                "targetRef": "t1"
               },
               "defenderFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1,
                 "state": "ACTIVE",
                 "lvMax": 5
               },
@@ -4750,7 +5464,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Gjallarhorn) UNIT target",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -4809,13 +5523,26 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "apMax": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "apMax": 5
+                "apMax": 5,
+                "targetRef": "t1"
               }
             }
           ]
@@ -4836,7 +5563,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Gjallarhorn)",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -4885,8 +5612,9 @@
               "value": 1
             },
             "target": {
-              "owner": "ANY",
-              "count": 1
+              "owner": "SELF",
+              "self": true,
+              "cardType": "UNIT"
             }
           }
         }
@@ -4902,7 +5630,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (AEUG) Unit",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -4960,19 +5688,35 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "apMaxRef": "SELF_AP",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "apMaxRef": "SELF_AP",
+                "targetRef": "t1"
               }
             }
           ]
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "AP_REDUCTION"
+        ],
         "enables": [
           "DAMAGED_ENEMY_TARGET"
         ]
@@ -4988,7 +5732,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Phantom Pain) Unit",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -5040,7 +5784,6 @@
               "sourceFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1,
                 "lvMaxRef": "SELF_LV"
               }
             }
@@ -5088,6 +5831,17 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "GRANT_CLAUSE",
               "clause": {
                 "raw": "When this Unit deals battle damage to an enemy Unit that is Lv. 4 or lower , destroy that enemy Unit .",
@@ -5102,7 +5856,6 @@
                   "targetFilter": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
-                    "count": 1,
                     "lvMax": 4
                   },
                   "damageType": "BATTLE",
@@ -5123,7 +5876,8 @@
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -5183,6 +5937,18 @@
               "action": "IF_PREVIOUS_SUCCEEDED",
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "SELF",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "trait": "Zeon",
+                      "bindId": "t1"
+                    }
+                  ]
+                },
+                {
                   "action": "MODIFY_AP",
                   "delta": 2,
                   "duration": "THIS_TURN",
@@ -5190,7 +5956,8 @@
                     "owner": "SELF",
                     "cardType": "UNIT",
                     "count": 1,
-                    "trait": "Zeon"
+                    "trait": "Zeon",
+                    "targetRef": "t1"
                   }
                 }
               ]
@@ -5352,6 +6119,12 @@
           "triggerEvent": {
             "kind": "WHEN_BLOCKED",
             "actor": "SELF",
+            "actorFilter": {
+              "owner": "SELF",
+              "self": true,
+              "cardType": "UNIT",
+              "keyword": "Blocker"
+            },
             "raw": "When this Unit activates <Blocker> ,"
           },
           "steps": [
@@ -5416,7 +6189,7 @@
             "sourceFilter": {
               "owner": "ENEMY",
               "cardType": "UNIT",
-              "count": "ALL"
+              "lvMaxRef": "SELF_LV"
             }
           },
           "requiresLink": {
@@ -5489,6 +6262,18 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMin": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -3,
               "duration": "THIS_BATTLE",
@@ -5496,7 +6281,8 @@
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMin": 5
+                "lvMin": 5,
+                "targetRef": "t1"
               }
             }
           ]
@@ -5543,7 +6329,18 @@
               "lvMin": 5
             }
           },
-          "steps": []
+          "steps": [
+            {
+              "action": "COST_REDUCTION",
+              "amount": 1,
+              "zone": "HAND",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "zone": "HAND"
+              }
+            }
+          ]
         },
         {
           "kind": "EFFECT_CLAUSE",
@@ -5565,7 +6362,9 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "Resource / Ramp"
+      ]
     },
     "GD06-101": {
       "cardNo": "GD06-101",
@@ -5585,12 +6384,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 5
+                "hpMax": 5,
+                "targetRef": "t1"
               }
             }
           ]
@@ -5606,12 +6418,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 5
+                "hpMax": 5,
+                "targetRef": "t1"
               }
             },
             {
@@ -5732,13 +6557,26 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "state": "RESTED"
+                "state": "RESTED",
+                "targetRef": "t1"
               }
             }
           ]
@@ -5787,12 +6625,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 3
+                "hpMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
@@ -5843,6 +6694,42 @@
               "name": "Gundam Calibarn",
               "traits": [
                 "Academy"
+              ],
+              "keywords": [
+                {
+                  "name": "High-Maneuver",
+                  "value": null
+                }
+              ],
+              "tokenOptions": [
+                {
+                  "ap": 5,
+                  "hp": 3,
+                  "name": "Gundam Calibarn",
+                  "traits": [
+                    "Academy"
+                  ],
+                  "keywords": [
+                    {
+                      "name": "High-Maneuver",
+                      "value": null
+                    }
+                  ]
+                },
+                {
+                  "ap": 3,
+                  "hp": 5,
+                  "name": "Gundam Aerial Rebuild",
+                  "traits": [
+                    "Quiet Zero"
+                  ],
+                  "keywords": [
+                    {
+                      "name": "Breach",
+                      "value": 3
+                    }
+                  ]
+                }
               ]
             }
           ]
@@ -5887,7 +6774,6 @@
               "sourceFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": "ALL",
                 "apMax": 6
               }
             }
@@ -5932,13 +6818,27 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "apMax": 3,
+                  "keyword": "Blocker",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DESTROY",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
                 "apMax": 3,
-                "keyword": "Blocker"
+                "keyword": "Blocker",
+                "targetRef": "t1"
               }
             }
           ]
@@ -6063,6 +6963,26 @@
               "traits": [
                 "Ghingnham Fleet",
                 "Long-Range Weapon"
+              ],
+              "tokenOptions": [
+                {
+                  "ap": 2,
+                  "hp": 3,
+                  "name": "Turn X (Arms)",
+                  "traits": [
+                    "Ghingnham Fleet",
+                    "Long-Range Weapon"
+                  ]
+                },
+                {
+                  "ap": 3,
+                  "hp": 2,
+                  "name": "Turn X (Legs)",
+                  "traits": [
+                    "Ghingnham Fleet",
+                    "Long-Range Weapon"
+                  ]
+                }
               ]
             }
           ]
@@ -6109,13 +7029,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": 2,
               "duration": "THIS_BATTLE",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
@@ -6172,12 +7104,24 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 2,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -6233,13 +7177,26 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "AEUG",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 2,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "trait": "AEUG"
+                "trait": "AEUG",
+                "targetRef": "t1"
               }
             }
           ]
@@ -6285,12 +7242,24 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 2,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -6306,13 +7275,26 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "DAMAGED",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 5,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "state": "DAMAGED"
+                "state": "DAMAGED",
+                "targetRef": "t1"
               }
             }
           ]
@@ -6347,7 +7329,20 @@
             "ACTION"
           ],
           "oncePerTurn": false,
+          "modalGroup": "modal-1",
           "steps": [
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "Alphacide",
+                  "bindId": "t1"
+                }
+              ]
+            },
             {
               "action": "DAMAGE_PROOF",
               "amount": 3,
@@ -6356,7 +7351,8 @@
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "trait": "Alphacide"
+                "trait": "Alphacide",
+                "targetRef": "t1"
               },
               "duration": "THIS_BATTLE",
               "sourceFilter": {
@@ -6373,14 +7369,28 @@
             "ACTION"
           ],
           "oncePerTurn": false,
+          "modalGroup": "modal-1",
           "steps": [
+            {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 2,
+                  "bindId": "t1"
+                }
+              ]
+            },
             {
               "action": "DESTROY",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 2
+                "lvMax": 2,
+                "targetRef": "t1"
               }
             }
           ]
@@ -6423,12 +7433,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 4,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DESTROY",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 4
+                "lvMax": 4,
+                "targetRef": "t1"
               }
             },
             {
@@ -6440,6 +7463,23 @@
               "traits": [
                 "Neo Zeon"
               ]
+            },
+            {
+              "action": "DEPLOY_TOKEN",
+              "count": 1,
+              "ap": 3,
+              "hp": 3,
+              "name": "Nu Gundam",
+              "traits": [
+                "Londo Bell"
+              ],
+              "keywords": [
+                {
+                  "name": "First Strike",
+                  "value": null
+                }
+              ],
+              "owner": "DESTROYED_OWNER"
             }
           ]
         }
@@ -6513,6 +7553,7 @@
         {
           "kind": "TRAIT",
           "trait": "Zeon",
+          "color": "Purple",
           "cardType": "UNIT",
           "minCopies": 8,
           "reason": "Requires (Zeon) UNIT target",
@@ -6541,6 +7582,19 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "trait": "Delaz Fleet",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REDIRECT_ATTACK_TARGET",
               "rule": "MUST_ATTACK_TARGET",
               "target": {
@@ -6548,7 +7602,8 @@
                 "cardType": "UNIT",
                 "count": 1,
                 "state": "RESTED",
-                "trait": "Delaz Fleet"
+                "trait": "Delaz Fleet",
+                "targetRef": "t1"
               }
             }
           ]
@@ -6602,6 +7657,19 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": "ALL",
+                  "color": "White",
+                  "keyword": "Blocker",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -2,
               "duration": "THIS_TURN",
@@ -6610,7 +7678,8 @@
                 "cardType": "UNIT",
                 "count": "ALL",
                 "color": "White",
-                "keyword": "Blocker"
+                "keyword": "Blocker",
+                "targetRef": "t1"
               }
             }
           ]
@@ -6645,12 +7714,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 3
+                "hpMax": 3,
+                "targetRef": "t1"
               }
             },
             {
@@ -6718,12 +7800,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 5
+                "hpMax": 5,
+                "targetRef": "t1"
               }
             }
           ]
@@ -6739,11 +7834,23 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -6778,19 +7885,32 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -2,
               "duration": "THIS_BATTLE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
               "action": "IF_CONDITION",
               "condition": {
-                "kind": "SELF_STATE",
+                "kind": "TARGET_STATE",
+                "targetRef": "t1",
                 "keyword": "High-Maneuver"
               },
               "thenSteps": [
@@ -6798,9 +7918,12 @@
                   "action": "MODIFY_AP",
                   "delta": -6,
                   "target": {
-                    "owner": "ANY",
-                    "count": 1
-                  }
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "targetRef": "t1"
+                  },
+                  "duration": "THIS_BATTLE"
                 }
               ],
               "replacesPrevious": true
@@ -6866,12 +7989,25 @@
               "count": 1
             },
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 2,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 2
+                "lvMax": 2,
+                "targetRef": "t1"
               }
             }
           ]
@@ -6944,13 +8080,27 @@
               },
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "apMax": 3,
+                      "keyword": "Blocker",
+                      "bindId": "t1"
+                    }
+                  ]
+                },
+                {
                   "action": "DESTROY",
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
                     "count": 1,
                     "apMax": 3,
-                    "keyword": "Blocker"
+                    "keyword": "Blocker",
+                    "targetRef": "t1"
                   }
                 }
               ]
@@ -7069,6 +8219,14 @@
           "minCopies": 4,
           "reason": "Requires (Ghingnham Fleet)",
           "primaryClause": false
+        },
+        {
+          "kind": "TRAIT",
+          "trait": "Ghingnham Fleet",
+          "cardType": "UNIT",
+          "minCopies": 4,
+          "reason": "Requires (Ghingnham Fleet) UNIT target",
+          "primaryClause": false
         }
       ],
       "effectStyles": []
@@ -7137,12 +8295,24 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -7216,13 +8386,26 @@
               },
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "state": "DAMAGED",
+                      "bindId": "t1"
+                    }
+                  ]
+                },
+                {
                   "action": "DEAL_DAMAGE",
                   "amount": 1,
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
                     "count": 1,
-                    "state": "DAMAGED"
+                    "state": "DAMAGED",
+                    "targetRef": "t1"
                   }
                 }
               ]
@@ -7309,12 +8492,25 @@
               },
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "apMax": 2,
+                      "bindId": "t1"
+                    }
+                  ]
+                },
+                {
                   "action": "DESTROY",
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
                     "count": 1,
-                    "apMax": 2
+                    "apMax": 2,
+                    "targetRef": "t1"
                   }
                 }
               ]
@@ -7385,6 +8581,18 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "Zeon",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DAMAGE_PROOF",
               "amount": 1,
               "damageType": "BATTLE",
@@ -7392,7 +8600,8 @@
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "trait": "Zeon"
+                "trait": "Zeon",
+                "targetRef": "t1"
               },
               "duration": "THIS_TURN",
               "sourceFilter": {
@@ -7530,6 +8739,18 @@
               "count": 1
             },
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "paired": "NONE",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -1,
               "scaleBy": {
@@ -7546,7 +8767,8 @@
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "paired": "NONE"
+                "paired": "NONE",
+                "targetRef": "t1"
               }
             }
           ]
