@@ -5,6 +5,7 @@
 | Path | Source | Edited by hand? |
 | --- | --- | --- |
 | `data/collections/<code>.json`, `data/packages.json`, `data/rules.json` | `scripts/sync_catalog.py`, `scripts/sync_rules.py` | No |
+| `data/decks.json` | `scripts/sync_decks.py` | No |
 | `data/effects/<SET>.json` | `npm run compile:effects` | No |
 | `lib/cfg-parser.ts` `CUSTOM_HOOK_REGISTRY` | people | Yes, for rare one-off clauses |
 | `docs/schemas/*.schema.json` | people | Yes, with the shape change that needs it |
@@ -14,6 +15,7 @@
 ```bash
 python3 scripts/sync_rules.py
 python3 scripts/sync_catalog.py
+python3 scripts/sync_decks.py
 npm run compile:effects
 npm test && npx tsc --noEmit && npx eslint .
 ```
