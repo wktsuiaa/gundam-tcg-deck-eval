@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "setPrefix": "GD04",
   "cardCount": 130,
   "effects": {
@@ -901,7 +901,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -1021,7 +1022,8 @@
           },
           "steps": [
             {
-              "action": "PAIR_FROM_HAND",
+              "action": "PAIR_CARD",
+              "fromZone": "TRASH",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -1035,7 +1037,8 @@
       ],
       "synergy": {
         "requires": [
-          "RESOURCE_RAMP"
+          "RESOURCE_RAMP",
+          "TRASH_COUNT_FUEL"
         ],
         "enables": []
       },
@@ -1208,7 +1211,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -3230,7 +3234,6 @@
       ],
       "effectStyles": [
         "Link / Synergy",
-        "Board / Deploy",
         "Removal / Disrupt"
       ]
     },
@@ -3591,7 +3594,8 @@
           "oncePerTurn": false,
           "steps": [
             {
-              "action": "PAIR_FROM_HAND",
+              "action": "PAIR_CARD",
+              "fromZone": "HAND",
               "target": {
                 "owner": "SELF",
                 "self": true,
@@ -3917,21 +3921,10 @@
             "UN",
             "Superpower Bloc"
           ],
-          "minCopies": 8,
-          "reason": "Scales cost reduction with (UN) density",
-          "primaryClause": false
-        },
-        {
-          "kind": "TRAIT",
-          "trait": "UN",
-          "anyTraits": [
-            "UN",
-            "Superpower Bloc"
-          ],
           "cardType": "COMMAND",
           "minCopies": 4,
           "reason": "Requires (UN) COMMAND target",
-          "primaryClause": false
+          "primaryClause": true
         }
       ],
       "effectStyles": [
@@ -4789,6 +4782,7 @@
               "action": "LOOK_TOP",
               "count": 1,
               "revealSearch": true,
+              "pickedDestination": "HAND",
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -5866,7 +5860,8 @@
               "action": "LOOK_TOP",
               "count": 5,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "PILOT",

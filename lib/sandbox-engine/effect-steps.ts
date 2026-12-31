@@ -12,37 +12,8 @@ import {
   executeLookTopStep,
 } from './effect-special-steps';
 import { destroyUnit } from './match-state';
-import { findBattleAreaTargets, matchesCardSelector, matchesUnitSelector } from './targeting';
-import { effectiveAp, effectiveRemainingHp } from './unit-stats';
-
-function selectorCacheKey(sel: TargetSelector): string {
-  return JSON.stringify([
-    sel.owner,
-    sel.cardType,
-    sel.zone,
-    sel.lvMin,
-    sel.lvMax,
-    sel.lvMaxRef,
-    sel.apMin,
-    sel.apMax,
-    sel.apMaxRef,
-    sel.hpMin,
-    sel.hpMax,
-    sel.state,
-    sel.trait,
-    sel.traits,
-    sel.color,
-    sel.notColor,
-    sel.paired,
-    sel.linked,
-    sel.other,
-    sel.token,
-    sel.excludeToken,
-    sel.chosenBy,
-    sel.count,
-    sel.maxCount,
-  ]);
-}
+import { findBattleAreaTargets, matchesCardSelector, matchesUnitSelector, type SandboxTargetBindings } from './targeting';
+import { EMPTY_PARSED_EFFECTS, effectiveAp, effectiveRemainingHp } from './unit-stats';
 
 export function resolveSteps(
   state: SandboxMatchState,
@@ -64,20 +35,27 @@ export function resolveSteps(
   const actor = state.players[side];
   const oppSide: SandboxSide = side === 'A' ? 'B' : 'A';
   const opp = state.players[oppSide];
-  const chosenCache = new Map<string, { side: SandboxSide; unit: SandboxUnitInstance }[]>();
+  const targetBindings: SandboxTargetBindings = new Map();
 
   const resolveUnitTargets = (target: TargetSelector): { side: SandboxSide; unit: SandboxUnitInstance }[] => {
-    const cacheKey = selectorCacheKey(target);
-    const cached =
-      !target.self && target.count !== 'ALL'
-        ? chosenCache.get(cacheKey)?.filter((entry) =>
-            state.players[entry.side].battleArea.some((u) => u.instanceId === entry.unit.instanceId)
-          )
-        : undefined;
-    if (cached && cached.length > 0) return cached;
-
-    const legal = findBattleAreaTargets(state, side, target, selfUnit);
+    if (target.targetRef) {
+      return (targetBindings.get(target.targetRef) ?? []).filter((entry) =>
+        state.players[entry.side].battleArea.some((u) => u.instanceId === entry.unit.instanceId)
+      );
+    }
+    const legal = findBattleAreaTargets(state, side, target, selfUnit, targetBindings);
     if (legal.length === 0) return [];
+
+    // shortcut: fall back to last unbound matching target until #14 emits bindId/targetRef across all Effect Shards.
+    if (!target.bindId && !target.self && target.count !== 'ALL') {
+      const legalIds = new Set(legal.map((x) => x.unit.instanceId));
+      const lastLive = targetBindings.get('__last')?.filter((entry) =>
+        state.players[entry.side].battleArea.some((u) => u.instanceId === entry.unit.instanceId)
+      );
+      if (lastLive && lastLive.length > 0 && lastLive.every((x) => legalIds.has(x.unit.instanceId))) {
+        return lastLive;
+      }
+    }
 
     let chosen: { side: SandboxSide; unit: SandboxUnitInstance }[];
     if (target.count === 'ALL') {
@@ -92,8 +70,9 @@ export function resolveSteps(
         explicit ?? [...legal].sort((a, b) => effectiveAp(b.unit, state, b.side) - effectiveAp(a.unit, state, a.side))[0],
       ];
     }
-    if (!target.self && target.count !== 'ALL') {
-      chosenCache.set(cacheKey, chosen);
+    if (!target.self) {
+      targetBindings.set(target.bindId ?? (target.count !== 'ALL' ? '__last' : '__all'), chosen);
+      if (target.count === 'ALL' && !target.bindId) targetBindings.delete('__all');
     }
     return chosen;
   };
@@ -145,12 +124,13 @@ export function resolveSteps(
         break;
       }
       case 'DEPLOY_TOKEN': {
-        deploySandboxTokens(state, actor, sourceCard, step, notes);
+        const cloneUnit = step.cloneTarget ? resolveUnitTargets(step.cloneTarget)[0]?.unit : undefined;
+        deploySandboxTokens(state, actor, sourceCard, step, notes, { cloneUnit });
         break;
       }
       case 'DEPLOY_FROM_TRASH': {
         if (actor.battleArea.length >= 6) break;
-        const idx = actor.trash.findIndex((c) => matchesCardSelector(c, step.target, selfUnit));
+        const idx = actor.trash.findIndex((c) => matchesCardSelector(c, step.target, selfUnit, 'TRASH', targetBindings));
         if (idx === -1) break;
         const candidate = actor.trash[idx];
         const payCost = step.free ? 0 : candidate.cost ?? 0;
@@ -175,7 +155,7 @@ export function resolveSteps(
         break;
       }
       case 'ADD_FROM_TRASH_TO_HAND': {
-        const idx = actor.trash.findIndex((c) => matchesCardSelector(c, step.target, selfUnit));
+        const idx = actor.trash.findIndex((c) => matchesCardSelector(c, step.target, selfUnit, 'TRASH', targetBindings));
         if (idx !== -1) {
           const [card] = actor.trash.splice(idx, 1);
           actor.hand.push(card);
@@ -330,12 +310,88 @@ export function resolveSteps(
         break;
       }
       case 'EXILE': {
-        executeExileTrashStep(step.target.owner === 'ENEMY' ? opp : actor, step.target, selfUnit, notes);
+        executeExileTrashStep(step.target.owner === 'ENEMY' ? opp : actor, step.target, selfUnit, notes, targetBindings);
+        break;
+      }
+      case 'CHOOSE_TARGETS': {
+        const used = new Set<string>();
+        for (const t of step.targets) {
+          if (t.zone === 'TRASH' || t.zone === 'HAND') {
+            const zone = t.zone;
+            const ownerP = t.owner === 'ENEMY' ? opp : actor;
+            const pool = zone === 'HAND' ? ownerP.hand : ownerP.trash;
+            const count = pool.filter((c) => matchesCardSelector(c, t, selfUnit, zone, targetBindings)).length;
+            const req = t.count === 'ALL' ? count : t.count === 'UP_TO' ? 0 : typeof t.count === 'number' ? t.count : 1;
+            if (count < req) break;
+            continue;
+          }
+          if (t.targetRef) {
+            const live = (targetBindings.get(t.targetRef) ?? []).filter((e) =>
+              state.players[e.side].battleArea.some((u) => u.instanceId === e.unit.instanceId)
+            );
+            if (live.length === 0) break;
+            if (t.bindId) targetBindings.set(t.bindId, live);
+            continue;
+          }
+          const legal = findBattleAreaTargets(state, side, t, selfUnit, targetBindings).filter(
+            (e) => !used.has(e.unit.instanceId)
+          );
+          const req = t.count === 'ALL' ? legal.length : t.count === 'UP_TO' ? 0 : typeof t.count === 'number' ? t.count : 1;
+          if (legal.length < req) break;
+          const explicit = targetInstanceId ? legal.find((x) => x.unit.instanceId === targetInstanceId) : undefined;
+          const ordered = [...legal].sort((a, b) => effectiveAp(b.unit, state, b.side) - effectiveAp(a.unit, state, a.side));
+          const picked =
+            t.count === 'ALL'
+              ? legal
+              : req === 1 && explicit
+              ? [explicit]
+              : ordered.slice(0, t.count === 'UP_TO' ? Math.min(t.maxCount ?? 1, ordered.length) : req);
+          for (const p of picked) used.add(p.unit.instanceId);
+          if (t.bindId) targetBindings.set(t.bindId, picked);
+          else if (step.targets.length === 1) targetBindings.set('__last', picked);
+        }
+        break;
+      }
+      case 'PAIR_CARD': {
+        const pool = step.fromZone === 'HAND' ? actor.hand : step.fromZone === 'TRASH' ? actor.trash : actor.library;
+        const pIdx = pool.findIndex((c) =>
+          step.pilotFilter
+            ? matchesCardSelector(c, step.pilotFilter, selfUnit, step.fromZone, targetBindings)
+            : c.type === 'PILOT'
+        );
+        const unit = resolveUnitTargets(step.target).find((e) => e.side === side && !e.unit.pairedPilot)?.unit;
+        if (pIdx === -1 || !unit) break;
+        const [pilotCard] = pool.splice(pIdx, 1);
+        unit.pairedPilot = pilotCard;
+        unit.isLinked = doesPilotLinkUnit(pilotCard, unit.card);
+        notes.push(`paired ${pilotCard.name} from ${step.fromZone.toLowerCase()} onto ${unit.card.name}`);
+        notes.push(...resolveTiming(state, side, unit.card, 'WHEN_PAIRED', unit));
+        if (unit.isLinked) notes.push(...resolveTiming(state, side, unit.card, 'WHEN_LINKED', unit));
+        break;
+      }
+      case 'ACTIVATE_PAIRED_EFFECT': {
+        const targets = resolveUnitTargets(step.target);
+        for (const entry of targets) {
+          const pilot = entry.unit.pairedPilot;
+          if (!pilot) continue;
+          const parsed = pilot.compiledEffect ?? EMPTY_PARSED_EFFECTS;
+          const matching = parsed.abilities.filter(
+            (ab) => ab.kind === 'EFFECT_CLAUSE' && ab.timings.includes(step.timing)
+          );
+          const seenGroups = new Set<string>();
+          for (const ab of matching) {
+            if (ab.kind !== 'EFFECT_CLAUSE') continue;
+            if (ab.modalGroup && seenGroups.has(ab.modalGroup)) continue;
+            if (ab.modalGroup) seenGroups.add(ab.modalGroup);
+            if (!checkCondition(ab.condition, state, entry.side, entry.unit, destroyedByBattle, undefined, targetBindings)) continue;
+            notes.push(...resolveSteps(state, entry.side, ab.steps, ab.raw, pilot, resolveTiming, entry.unit, targetInstanceId, destroyedByBattle));
+          }
+        }
         break;
       }
       case 'IF_CONDITION': {
         const unsimulatedSub = { hit: false };
-        if (checkCondition(step.condition, state, side, selfUnit, destroyedByBattle, unsimulatedSub)) {
+        if (checkCondition(step.condition, state, side, selfUnit, destroyedByBattle, unsimulatedSub, targetBindings)) {
           executeList(step.thenSteps);
         } else if (unsimulatedSub.hit) {
           notes.push(`Manual resolution required: ${raw}`);
@@ -345,7 +401,7 @@ export function resolveSteps(
         break;
       }
       case 'LOOK_TOP': {
-        executeLookTopStep(actor, step, selfUnit, notes);
+        executeLookTopStep(actor, step, selfUnit, notes, targetBindings);
         break;
       }
       case 'ADD_SELF_TO_HAND':
@@ -353,8 +409,8 @@ export function resolveSteps(
       case 'FREEZE':
       case 'CANT_ATTACK':
       case 'ALLOW_ATTACK_ACTIVE':
+      case 'CAN_ATTACK_DEPLOY_TURN':
       case 'COST_REDUCTION':
-      case 'REVEAL_TOP':
       case 'RETURN_TO_DECK':
       case 'GRANT_PILOT_MODE':
       case 'NAME_ALIAS':

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "setPrefix": "ST06",
   "cardCount": 15,
   "effects": {
@@ -400,6 +400,7 @@
               "action": "LOOK_TOP",
               "count": 1,
               "revealSearch": true,
+              "pickedDestination": "HAND",
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -621,7 +622,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",

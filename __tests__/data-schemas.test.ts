@@ -177,6 +177,7 @@ describe('JSON Data Contracts (docs/schemas/*.schema.json)', () => {
 
     // Wrong schemaVersion
     expect(validateSchema({ ...sampleEffect, schemaVersion: 1 }, effectSchema, effectSchema).length).toBeGreaterThan(0);
+    expect(validateSchema({ ...sampleEffect, schemaVersion: 2 }, effectSchema, effectSchema).length).toBeGreaterThan(0);
     expect(validateSchema({ ...sampleEffect, schemaVersion: 99 }, effectSchema, effectSchema).length).toBeGreaterThan(0);
 
     // Unexpected top-level key
@@ -188,6 +189,19 @@ describe('JSON Data Contracts (docs/schemas/*.schema.json)', () => {
     };
     (badStep.effects['ST09-001'].abilities[0].steps as unknown[])[0] = { action: 'UNKNOWN_STEP' };
     expect(validateSchema(badStep, effectSchema, effectSchema).length).toBeGreaterThan(0);
+
+    // Removed v2 steps and restriction rule must be rejected
+    for (const removed of [
+      { action: 'REVEAL_TOP', count: 1 },
+      { action: 'PAIR_FROM_HAND', target: { owner: 'SELF' } },
+      { action: 'RESTRICTION', rule: 'CAN_ATTACK_TURN_DEPLOYED', target: { owner: 'SELF' } },
+    ]) {
+      const badV2 = structuredClone(sampleEffect) as {
+        effects: Record<string, { abilities: Record<string, unknown>[] }>;
+      };
+      (badV2.effects['ST09-001'].abilities[0].steps as unknown[])[0] = removed;
+      expect(validateSchema(badV2, effectSchema, effectSchema).length).toBeGreaterThan(0);
+    }
 
     // Invalid EffectCondition kind discriminator
     const badCondition = structuredClone(sampleEffect) as {
@@ -215,6 +229,145 @@ describe('JSON Data Contracts (docs/schemas/*.schema.json)', () => {
     const badCol = structuredClone(sampleCol);
     badCol.cards[0].type = 'INVALID_TYPE';
     expect(validateSchema(badCol, collectionSchema, collectionSchema).length).toBeGreaterThan(0);
+  });
+
+  it('accepts a synthetic schemaVersion 3 EffectShardFile covering all new v3 AST shapes', () => {
+    const syntheticShard = {
+      schemaVersion: 3,
+      setPrefix: 'TST',
+      cardCount: 1,
+      effects: {
+        'TST-001': {
+          cardNo: 'TST-001',
+          sourcePrintId: 'TST-001',
+          name: 'Schema V3 Probe',
+          type: 'UNIT',
+          color: 'Blue',
+          keywords: [{ name: 'Repair', value: 1 }],
+          abilities: [
+            {
+              kind: 'EFFECT_CLAUSE',
+              clauseIndex: 0,
+              raw: 'Synthetic v3 clause',
+              timings: ['MAIN'],
+              oncePerTurn: false,
+              modalGroup: 'choice-1',
+              condition: {
+                kind: 'TARGET_STATE',
+                targetRef: 't1',
+                damaged: false,
+                cardTypes: ['UNIT', 'UNIT_TOKEN'],
+                anyNames: ['Gundam', 'Wing'],
+              },
+              steps: [
+                {
+                  action: 'CHOOSE_TARGETS',
+                  optional: false,
+                  targets: [
+                    {
+                      owner: 'ENEMY',
+                      bindId: 't1',
+                      cardTypes: ['UNIT', 'PILOT'],
+                      state: 'UNDAMAGED',
+                      excludeKeyword: 'Blocker',
+                      perPlayer: 'EACH_ENEMY_PLAYER',
+                      anyNames: ['Gundam', 'Zaku'],
+                      anyOf: [{ owner: 'ENEMY', lvMax: 3 }],
+                      count: 1,
+                    },
+                    {
+                      owner: 'ENEMY',
+                      lvMaxRef: { targetRef: 't1' },
+                      apMaxRef: { targetRef: 't1' },
+                      count: 1,
+                    },
+                  ],
+                },
+                {
+                  action: 'DEAL_DAMAGE',
+                  amount: 1,
+                  scaleBy: { metric: 'SELF_AP', divisor: 2, cardTypes: ['UNIT', 'COMMAND'] },
+                  target: { owner: 'ENEMY', targetRef: 't1' },
+                },
+                {
+                  action: 'LOOK_TOP',
+                  count: 4,
+                  pickedDestination: 'NONE',
+                  lookOptional: true,
+                  pickOptional: true,
+                  remainderPosition: 'TOP_OR_TRASH',
+                  deckOwner: 'ALL_PLAYERS',
+                },
+                {
+                  action: 'PAIR_CARD',
+                  fromZone: 'TRASH',
+                  target: { owner: 'SELF', self: true, cardType: 'UNIT' },
+                  pilotFilter: { owner: 'SELF', cardType: 'PILOT', zone: 'TRASH' },
+                },
+                {
+                  action: 'ACTIVATE_PAIRED_EFFECT',
+                  timing: 'MAIN',
+                  target: { owner: 'SELF', self: true },
+                },
+                {
+                  action: 'DEPLOY_TOKEN',
+                  count: 1,
+                  keywords: [{ name: 'Blocker', value: null }],
+                  tokenOptions: [{ name: 'OptA', ap: 2, hp: 2, keywords: [{ name: 'Breach', value: 1 }] }],
+                  cloneTarget: { owner: 'ENEMY', targetRef: 't1' },
+                },
+                {
+                  action: 'CAN_ATTACK_DEPLOY_TURN',
+                  target: { owner: 'SELF', self: true },
+                  defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', state: 'RESTED' },
+                  duration: 'THIS_TURN',
+                },
+              ],
+            },
+            {
+              kind: 'CONTINUOUS_MODIFIER',
+              clauseIndex: 1,
+              raw: 'Synthetic deploy attack modifier',
+              layer: 2,
+              activeIn: 'BATTLE_AREA',
+              modifier: {
+                type: 'CAN_ATTACK_DEPLOY_TURN',
+                target: { owner: 'SELF', self: true },
+                defenderFilter: { owner: 'ENEMY', cardType: 'UNIT' },
+              },
+            },
+            {
+              kind: 'CONTINUOUS_MODIFIER',
+              clauseIndex: 2,
+              raw: 'Synthetic cost reduction',
+              layer: 3,
+              activeIn: 'HAND',
+              modifier: {
+                type: 'COST_REDUCTION',
+                amount: 1,
+                target: { owner: 'SELF', cardType: 'COMMAND', zone: 'HAND' },
+              },
+            },
+            {
+              kind: 'REPLACEMENT_EFFECT',
+              clauseIndex: 3,
+              raw: 'Synthetic replacement',
+              scope: 'ACTIVE_ZONE',
+              intercepts: 'WOULD_REST',
+              subject: { owner: 'SELF', self: true },
+              interceptedTarget: { owner: 'SELF', cardType: 'UNIT', traits: ['Orb'] },
+              optional: true,
+              outcome: { kind: 'REST_OTHER', target: { owner: 'SELF', self: true } },
+              maxPerEventInstance: 1,
+            },
+          ],
+          synergy: { requires: [], enables: [] },
+          prerequisites: [],
+          effectStyles: [],
+        },
+      },
+    };
+    expect(validateSchema(syntheticShard, effectSchema, effectSchema)).toEqual([]);
   });
 
   it('documents every $defs name, property key, const, and enum value from effect-shard.schema.json in docs/CARD_EFFECT_JSON_GUIDE.md', () => {

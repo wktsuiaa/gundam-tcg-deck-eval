@@ -383,7 +383,7 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         { action: 'LOOK_TOP', count: 4, trait: 'Biological CPU', remainderPosition: 'BOTTOM' },
-        { action: 'PAIR_FROM_HAND', target: { owner: 'SELF', self: true, cardType: 'UNIT' }, pilotFilter: { owner: 'SELF', cardType: 'PILOT', count: 1, trait: 'Biological CPU', zone: 'DECK' } },
+        { action: 'PAIR_CARD', fromZone: 'DECK', target: { owner: 'SELF', self: true, cardType: 'UNIT' }, pilotFilter: { owner: 'SELF', cardType: 'PILOT', count: 1, trait: 'Biological CPU', zone: 'DECK' } },
       ],
     });
 
@@ -790,7 +790,8 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
           action: 'LOOK_TOP',
           count: 5,
           revealSearch: true,
-          optional: true,
+          pickedDestination: 'HAND',
+          pickOptional: true,
           randomRemainder: true,
           remainderPosition: 'BOTTOM',
           target: { owner: 'SELF', cardType: 'PILOT', count: 1, zone: 'DECK' },

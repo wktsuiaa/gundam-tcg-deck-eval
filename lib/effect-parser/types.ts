@@ -72,24 +72,52 @@ export interface LinkRequirement {
   raw: string;
 }
 
+export const EFFECT_SCHEMA_VERSION = 3 as const;
+
+export type TargetCardType =
+  | 'UNIT'
+  | 'PILOT'
+  | 'BASE'
+  | 'COMMAND'
+  | 'SHIELD'
+  | 'RESOURCE'
+  | 'CARD'
+  | 'EX_RESOURCE'
+  | 'UNIT_TOKEN';
+
+export interface TokenSpec {
+  ap?: number;
+  hp?: number;
+  name?: string;
+  traits?: string[];
+  keywords?: KeywordAbility[];
+  prohibitions?: ProhibitionRule[];
+  baseToken?: boolean;
+  exBase?: boolean;
+}
+
 export interface TargetSelector {
   owner: 'ENEMY' | 'SELF' | 'ANY' | 'ALL_PLAYERS';
+  bindId?: string;
+  targetRef?: string;
   self?: boolean;
-  cardType?: 'UNIT' | 'PILOT' | 'BASE' | 'COMMAND' | 'SHIELD' | 'RESOURCE' | 'CARD' | 'EX_RESOURCE' | 'UNIT_TOKEN';
+  cardType?: TargetCardType;
+  cardTypes?: TargetCardType[];
   count?: number | 'ALL' | 'UP_TO';
   maxCount?: number;
   countRef?: 'ENEMY_PLAYERS' | 'COUNTED_VALUE';
+  perPlayer?: 'EACH_PLAYER' | 'EACH_ENEMY_PLAYER';
   lvMin?: number;
   lvMax?: number;
-  lvMaxRef?: 'SELF_LV' | 'COUNTED_VALUE';
+  lvMaxRef?: 'SELF_LV' | 'COUNTED_VALUE' | { targetRef: string };
   lvRank?: 'LOWEST' | 'HIGHEST';
   apMin?: number;
   apMax?: number;
-  apMaxRef?: 'SELF_AP';
+  apMaxRef?: 'SELF_AP' | { targetRef: string };
   hpMin?: number;
   hpMax?: number;
   hpRank?: 'LOWEST' | 'HIGHEST';
-  state?: 'ACTIVE' | 'RESTED' | 'DAMAGED';
+  state?: 'ACTIVE' | 'RESTED' | 'DAMAGED' | 'UNDAMAGED';
   trait?: string;
   traits?: string[];
   color?: CardColor;
@@ -99,9 +127,12 @@ export interface TargetSelector {
   linked?: boolean;
   paired?: boolean | 'NONE';
   keyword?: KeywordName;
+  excludeKeyword?: KeywordName;
   hasDestroyedEffect?: boolean;
   nameContains?: string;
+  anyNames?: string[];
   excludeName?: string;
+  anyOf?: TargetSelector[];
   zone?: 'BATTLE_AREA' | 'TRASH' | 'HAND' | 'DECK' | 'SHIELD' | 'RESOURCE';
   other?: boolean;
   chosenBy?: 'SELF' | 'ENEMY';
@@ -116,15 +147,18 @@ export interface ScaleMetric {
     | 'ENEMY_PLAYER_COUNT'
     | 'RESTED_ENEMY_UNIT_COUNT'
     | 'SELF_DAMAGE'
+    | 'SELF_AP'
     | 'PAID_COST'
     | 'AFFECTED_COUNT'
     | 'DRAWN_COUNT';
   owner?: 'SELF' | 'ENEMY' | 'ANY';
   cardType?: 'UNIT' | 'PILOT' | 'BASE' | 'COMMAND' | 'CARD' | 'UNIT_TOKEN';
+  cardTypes?: ('UNIT' | 'PILOT' | 'BASE' | 'COMMAND' | 'CARD' | 'UNIT_TOKEN')[];
   traits?: string[];
   nameContains?: string;
   uniqueNames?: boolean;
   rested?: boolean;
+  divisor?: number;
 }
 
 export type EffectCondition =
@@ -216,6 +250,27 @@ export type EffectCondition =
       minCost?: number;
       other?: boolean;
     }
+  | {
+      kind: 'TARGET_STATE';
+      targetRef: string;
+      color?: CardColor;
+      traits?: string[];
+      linked?: boolean;
+      paired?: boolean;
+      damaged?: boolean;
+      rested?: boolean;
+      hpMin?: number;
+      hpMax?: number;
+      apMin?: number;
+      apMax?: number;
+      lvMin?: number;
+      lvMax?: number;
+      keyword?: KeywordName;
+      cardType?: 'UNIT' | 'PILOT' | 'BASE' | 'COMMAND' | 'UNIT_TOKEN';
+      cardTypes?: ('UNIT' | 'PILOT' | 'BASE' | 'COMMAND' | 'UNIT_TOKEN')[];
+      nameContains?: string;
+      anyNames?: string[];
+    }
   | { kind: 'EX_RESOURCE_USED_TO_PLAY' }
   | { kind: 'PHASE_AT_START_OF_OPPONENT_TURN' };
 
@@ -237,7 +292,9 @@ export type EffectDuration = 'THIS_TURN' | 'THIS_BATTLE' | 'NEXT_TURN' | 'CONTIN
 export type EffectStep =
   | { action: 'ADD_SELF_TO_HAND' }
   | { action: 'DEPLOY_SELF' }
+  | { action: 'CHOOSE_TARGETS'; targets: TargetSelector[]; optional?: boolean }
   | { action: 'ACTIVATE_MAIN_EFFECT'; target?: TargetSelector; fromDiscard?: boolean }
+  | { action: 'ACTIVATE_PAIRED_EFFECT'; timing: 'MAIN' | 'ACTION'; target: TargetSelector }
   | { action: 'DESTROY'; target: TargetSelector }
   | { action: 'DEAL_DAMAGE'; amount: number; scaleBy?: ScaleMetric; target: TargetSelector }
   | { action: 'MODIFY_AP'; delta: number; scaleBy?: ScaleMetric; duration?: EffectDuration; target: TargetSelector }
@@ -249,16 +306,44 @@ export type EffectStep =
   | { action: 'RETURN_TO_DECK'; position?: 'TOP' | 'BOTTOM' | 'SHUFFLE'; shuffle?: boolean; target: TargetSelector }
   | { action: 'DRAW'; count: number; scaleBy?: ScaleMetric; bothPlayers?: boolean; optional?: boolean; targetOwner?: 'SELF' | 'ENEMY' | 'ALL_PLAYERS' }
   | { action: 'DISCARD'; count: number; scaleBy?: ScaleMetric; targetOwner?: 'SELF' | 'ENEMY' | 'ALL_PLAYERS'; target?: TargetSelector; optional?: boolean }
-  | { action: 'LOOK_TOP'; count: number; revealSearch?: boolean; optional?: boolean; trashRest?: boolean; randomRemainder?: boolean; trait?: string; target?: TargetSelector; remainderPosition?: 'TOP' | 'BOTTOM' | 'TOP_OR_BOTTOM' | 'TRASH' }
-  | { action: 'REVEAL_TOP'; count: number }
+  | {
+      action: 'LOOK_TOP';
+      count: number;
+      pickedDestination?: 'HAND' | 'TOP' | 'DEPLOY' | 'PAIR' | 'NONE';
+      lookOptional?: boolean;
+      pickOptional?: boolean;
+      revealSearch?: boolean;
+      trashRest?: boolean;
+      randomRemainder?: boolean;
+      trait?: string;
+      target?: TargetSelector;
+      remainderPosition?: 'TOP' | 'BOTTOM' | 'TOP_OR_BOTTOM' | 'TOP_OR_TRASH' | 'TRASH';
+      deckOwner?: 'SELF' | 'ALL_PLAYERS';
+    }
   | { action: 'ADD_SHIELD_TO_HAND'; count: number }
   | { action: 'ADD_FROM_TRASH_TO_HAND'; target: TargetSelector }
   | { action: 'DEPLOY_FROM_TRASH'; free: boolean; rested?: boolean; target: TargetSelector }
   | { action: 'DEPLOY_FROM_HAND'; free?: boolean; rested?: boolean; target: TargetSelector }
   | { action: 'DEPLOY_FROM_TOP_DECK'; target: TargetSelector }
   | { action: 'PAIR_SELF_FROM_TRASH'; target: TargetSelector }
-  | { action: 'PAIR_FROM_HAND'; target: TargetSelector; pilotFilter?: TargetSelector }
-  | { action: 'DEPLOY_TOKEN'; count: number; maxCount?: number; rested?: boolean; ap?: number; hp?: number; name?: string; traits?: string[]; prohibitions?: ProhibitionRule[]; owner?: 'SELF' | 'ENEMY' | 'DESTROYED_OWNER'; baseToken?: boolean; exBase?: boolean }
+  | { action: 'PAIR_CARD'; fromZone: 'HAND' | 'TRASH' | 'DECK'; target: TargetSelector; pilotFilter?: TargetSelector }
+  | {
+      action: 'DEPLOY_TOKEN';
+      count: number;
+      maxCount?: number;
+      rested?: boolean;
+      ap?: number;
+      hp?: number;
+      name?: string;
+      traits?: string[];
+      keywords?: KeywordAbility[];
+      prohibitions?: ProhibitionRule[];
+      tokenOptions?: TokenSpec[];
+      cloneTarget?: TargetSelector;
+      owner?: 'SELF' | 'ENEMY' | 'DESTROYED_OWNER';
+      baseToken?: boolean;
+      exBase?: boolean;
+    }
   | { action: 'RECOVER_HP'; amount: number; target: TargetSelector }
   | { action: 'GRANT_KEYWORD'; keyword: KeywordAbility; scaleBy?: ScaleMetric; duration?: EffectDuration; target: TargetSelector }
   | { action: 'GRANT_TRAIT'; traits: string[]; duration?: EffectDuration; target: TargetSelector }
@@ -275,9 +360,10 @@ export type EffectStep =
     }
   | { action: 'ADD_RESOURCE'; count: number; ex?: boolean; rested?: boolean }
   | { action: 'PAY_RESOURCE'; amount: number; optional?: boolean }
-  | { action: 'COST_REDUCTION'; amount: number; lvDelta?: number; zone?: 'HAND' | 'TRASH'; perTarget?: ScaleMetric; exactCost?: number; exactLv?: number }
+  | { action: 'COST_REDUCTION'; amount: number; lvDelta?: number; zone?: 'HAND' | 'TRASH'; perTarget?: ScaleMetric; exactCost?: number; exactLv?: number; target?: TargetSelector }
   | { action: 'CANT_ATTACK'; duration?: EffectDuration; target: TargetSelector }
   | { action: 'ALLOW_ATTACK_ACTIVE'; target: TargetSelector; defenderFilter?: TargetSelector; duration?: EffectDuration }
+  | { action: 'CAN_ATTACK_DEPLOY_TURN'; target: TargetSelector; defenderFilter?: TargetSelector; duration?: EffectDuration }
   | { action: 'MILL'; count: number }
   | { action: 'EXILE'; target: TargetSelector }
   | { action: 'REVEAL_FROM_HAND'; target: TargetSelector }
@@ -292,7 +378,6 @@ export type EffectStep =
         | 'CANT_BE_PAIRED'
         | 'CANT_SET_ACTIVE'
         | 'CANT_BE_RESTED'
-        | 'CAN_ATTACK_TURN_DEPLOYED'
         | 'ONLY_ATTACK_WHEN_DEPLOYED'
         | 'DEPLOYED_RESTED'
         | 'INSTEAD_REST_TARGET'
@@ -344,7 +429,7 @@ export interface CompiledCardEffect {
 }
 
 export interface EffectShardFile {
-  schemaVersion: 2;
+  schemaVersion: typeof EFFECT_SCHEMA_VERSION;
   setPrefix: string;
   cardCount: number;
   effects: Record<string, CompiledCardEffect>;

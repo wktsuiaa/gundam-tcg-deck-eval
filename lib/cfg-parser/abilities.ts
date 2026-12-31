@@ -6,7 +6,13 @@ import type {
   KeywordAbility,
   LinkRequirement,
 } from '../effect-parser.ts';
-import { type AbilityAst, CUSTOM_HOOK_REGISTRY, type CfgParseResult } from './ast.ts';
+import {
+  type AbilityAst,
+  CUSTOM_HOOK_REGISTRY,
+  type CfgParseResult,
+  type ContinuousModifierAst,
+  type ProhibitionRule,
+} from './ast.ts';
 import { GundamLexer, clauseParser } from './grammar.ts';
 import { liftContinuousModifier, liftEffectClause, liftReplacementEffect } from './lift.ts';
 import { normalizeCardEffectText } from './normalize.ts';
@@ -245,6 +251,55 @@ export function getAbilityTimings(ab: AbilityAst): EffectTiming[] {
   }
 }
 
+function prohibitionRuleToStep(
+  rule: ProhibitionRule,
+  m: Extract<ContinuousModifierAst['modifier'], { type: 'PROHIBITION' }>,
+  duration: ContinuousModifierAst['duration']
+): EffectStep | null {
+  if (rule === 'CANT_ATTACK') {
+    return { action: 'CANT_ATTACK', duration, target: m.target };
+  }
+  if (
+    rule === 'CANT_RECEIVE_BATTLE_DAMAGE' ||
+    rule === 'CANT_RECEIVE_EFFECT_DAMAGE' ||
+    rule === 'CANT_RECEIVE_DAMAGE'
+  ) {
+    return {
+      action: 'DAMAGE_PROOF',
+      ...(m.damageMax !== undefined ? { maxDamage: m.damageMax } : {}),
+      damageType:
+        rule === 'CANT_RECEIVE_BATTLE_DAMAGE'
+          ? 'BATTLE'
+          : rule === 'CANT_RECEIVE_EFFECT_DAMAGE'
+          ? 'EFFECT'
+          : 'ANY',
+      duration,
+      target: m.target,
+      ...(m.sourceFilter ? { sourceFilter: m.sourceFilter } : {}),
+    };
+  }
+  if (
+    rule === 'CANT_SET_ACTIVE' ||
+    rule === 'CANT_BE_RESTED' ||
+    rule === 'CANT_BE_PAIRED' ||
+    rule === 'CANT_ACTIVATE_BLOCKER' ||
+    rule === 'CANT_BE_DESTROYED' ||
+    rule === 'CANT_BE_CHOSEN' ||
+    rule === 'CANT_BLOCK' ||
+    rule === 'CANT_CHOOSE_ENEMY_PLAYER' ||
+    rule === 'CANT_REDUCE_AP'
+  ) {
+    return {
+      action: 'RESTRICTION',
+      rule,
+      target: m.target,
+      ...(m.sourceFilter ? { sourceFilter: m.sourceFilter } : {}),
+      duration,
+    };
+  }
+  return null;
+}
+
 export function getAbilitySteps(ab: AbilityAst): EffectStep[] {
   switch (ab.kind) {
     case 'EFFECT_CLAUSE':
@@ -283,6 +338,7 @@ export function getAbilitySteps(ab: AbilityAst): EffectStep[] {
               ...(m.lvDelta !== undefined ? { lvDelta: m.lvDelta } : {}),
               ...(m.perTarget ? { perTarget: m.perTarget } : {}),
               ...(ab.activeIn === 'TRASH' ? { zone: 'TRASH' as const } : { zone: 'HAND' as const }),
+              target: m.target,
             },
           ];
         case 'GRANT_KEYWORD':
@@ -301,55 +357,25 @@ export function getAbilitySteps(ab: AbilityAst): EffectStep[] {
           return [{ action: 'NAME_ALIAS', alias: m.alias }];
         case 'GRANT_PILOT_MODE':
           return [{ action: 'GRANT_PILOT_MODE', pilotName: m.pilotName }];
-        case 'PROHIBITION':
-          if (m.rule === 'CANT_ATTACK') {
-            return [{ action: 'CANT_ATTACK', duration: ab.duration, target: m.target }];
-          }
-          if (
-            m.rule === 'CANT_RECEIVE_BATTLE_DAMAGE' ||
-            m.rule === 'CANT_RECEIVE_EFFECT_DAMAGE' ||
-            m.rule === 'CANT_RECEIVE_DAMAGE'
-          ) {
-            return [
-              {
-                action: 'DAMAGE_PROOF',
-                ...(m.damageMax !== undefined ? { maxDamage: m.damageMax } : {}),
-                damageType:
-                  m.rule === 'CANT_RECEIVE_BATTLE_DAMAGE'
-                    ? 'BATTLE'
-                    : m.rule === 'CANT_RECEIVE_EFFECT_DAMAGE'
-                    ? 'EFFECT'
-                    : 'ANY',
-                duration: ab.duration,
-                target: m.target,
-                ...(m.sourceFilter ? { sourceFilter: m.sourceFilter } : {}),
-              },
-            ];
-          }
-          if (
-            m.rule === 'CANT_SET_ACTIVE' ||
-            m.rule === 'CANT_BE_RESTED' ||
-            m.rule === 'CANT_BE_PAIRED' ||
-            m.rule === 'CANT_ACTIVATE_BLOCKER' ||
-            m.rule === 'CANT_BE_DESTROYED' ||
-            m.rule === 'CANT_BE_CHOSEN' ||
-            m.rule === 'CANT_BLOCK'
-          ) {
-            return [
-              {
-                action: 'RESTRICTION',
-                rule: m.rule,
-                target: m.target,
-                ...(m.sourceFilter ? { sourceFilter: m.sourceFilter } : {}),
-                duration: ab.duration,
-              },
-            ];
-          }
-          return [];
+        case 'PROHIBITION': {
+          const allRules = [m.rule, ...(m.additionalRules ?? [])];
+          return allRules
+            .map((rule) => prohibitionRuleToStep(rule, m, ab.duration))
+            .filter((step): step is EffectStep => step !== null);
+        }
         case 'ALLOW_ATTACK_ACTIVE':
           return [
             {
               action: 'ALLOW_ATTACK_ACTIVE',
+              target: m.target,
+              ...(m.defenderFilter ? { defenderFilter: m.defenderFilter } : {}),
+              ...(ab.duration ? { duration: ab.duration } : {}),
+            },
+          ];
+        case 'CAN_ATTACK_DEPLOY_TURN':
+          return [
+            {
+              action: 'CAN_ATTACK_DEPLOY_TURN',
               target: m.target,
               ...(m.defenderFilter ? { defenderFilter: m.defenderFilter } : {}),
               ...(ab.duration ? { duration: ab.duration } : {}),

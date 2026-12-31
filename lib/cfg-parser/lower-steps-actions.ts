@@ -339,8 +339,8 @@ export function lowerVerbActionSentence(
       {
         action: 'LOOK_TOP',
         count: cnt,
-        ...(revealSearch ? { revealSearch: true } : {}),
-        ...(optional ? { optional: true } : {}),
+        ...(revealSearch ? { revealSearch: true, pickedDestination: 'HAND' as const } : {}),
+        ...(optional ? { lookOptional: true } : {}),
         ...(trashRest ? { trashRest: true } : {}),
         ...(randomRemainder ? { randomRemainder: true } : {}),
         ...(traits.length > 0 ? { trait: traits[0] } : {}),
@@ -355,7 +355,7 @@ export function lowerVerbActionSentence(
       return [{ action: 'REVEAL_FROM_HAND', target: lowerTargetSelector(toks.slice(1)) }];
     }
     const cnt = parseIntTok(toks.find((t) => t.tokenType === NumberTok)) ?? 1;
-    return [{ action: 'REVEAL_TOP', count: cnt }];
+    return [{ action: 'LOOK_TOP', count: cnt, revealSearch: true, pickedDestination: 'NONE' }];
   }
 
   if (firstTok.tokenType === VPlace) {
@@ -426,7 +426,12 @@ export function lowerVerbActionSentence(
       if (!tgt.zone) tgt.zone = 'BATTLE_AREA';
       return [{ action: 'PAIR_SELF_FROM_TRASH', target: tgt }];
     }
-    return [{ action: 'PAIR_FROM_HAND', target: lowerTargetSelector(toks.slice(1)) }];
+    const fromZone = hasWordSeq(toks, ['from', 'your', 'trash'])
+      ? 'TRASH'
+      : hasWordSeq(toks, ['from', 'your', 'deck'])
+      ? 'DECK'
+      : 'HAND';
+    return [{ action: 'PAIR_CARD', fromZone, target: lowerTargetSelector(toks.slice(1)) }];
   }
 
   if (firstTok.tokenType === VPay) {

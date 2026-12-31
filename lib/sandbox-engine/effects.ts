@@ -188,9 +188,11 @@ export function resolveClausesForTiming(
         }))
       : [];
   const notes: string[] = [];
+  const resolvedModalGroups = new Set<string>();
   for (const ab of [...parsed.abilities, ...granted]) {
     if (ab.kind !== 'EFFECT_CLAUSE') continue;
     if (!ab.timings.includes(timing)) continue;
+    if (ab.modalGroup && resolvedModalGroups.has(ab.modalGroup)) continue;
     if (ab.pairFilter) {
       if (!selfUnit?.pairedPilot) continue;
       if (ab.pairFilter.lvMin !== undefined && (selfUnit.pairedPilot.lv ?? 1) < ab.pairFilter.lvMin) continue;
@@ -216,6 +218,7 @@ export function resolveClausesForTiming(
         continue;
       }
     }
+    if (ab.modalGroup) resolvedModalGroups.add(ab.modalGroup);
     notes.push(...resolveClause(state, side, ab, card, selfUnit, targetInstanceId, destroyedByBattle));
   }
   return notes;

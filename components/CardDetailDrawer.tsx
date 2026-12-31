@@ -7,6 +7,7 @@ import {
   CARD_COLOR_META,
   doesPilotLinkUnit,
   extractCardKeywords,
+  isCommandPilot,
 } from '@/lib/gundam-keywords';
 import { OFFICIAL_BAN_LIST, getCardRestrictionStatus } from '@/lib/deck-engine';
 import { CardArtwork } from '@/components/CardArtwork';
@@ -56,9 +57,11 @@ export function CardDetailDrawer({
     }
     const list = [...baseByNo.values()];
     if (activeCard.type === 'UNIT' && activeCard.link) {
-      return list.filter((p) => p.type === 'PILOT' && doesPilotLinkUnit(p, activeCard)).slice(0, 8);
+      return list
+        .filter((p) => (p.type === 'PILOT' || isCommandPilot(p)) && doesPilotLinkUnit(p, activeCard))
+        .slice(0, 8);
     }
-    if (activeCard.type === 'PILOT') {
+    if (activeCard.type === 'PILOT' || isCommandPilot(activeCard)) {
       return list.filter((u) => u.type === 'UNIT' && doesPilotLinkUnit(activeCard, u)).slice(0, 8);
     }
     return [];

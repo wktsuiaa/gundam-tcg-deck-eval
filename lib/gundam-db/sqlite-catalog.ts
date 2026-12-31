@@ -1,6 +1,17 @@
 import type { CardColor, CardFaq, CatalogPayload, GundamCardPrint, GundamPackage, RulesPayload } from '@/types/gundam';
-import { getEffectSetPrefix, type CompiledCardEffect } from '@/lib/effect-parser';
+import { EFFECT_SCHEMA_VERSION, getEffectSetPrefix, type CompiledCardEffect } from '@/lib/effect-parser';
 import { DEFAULT_RULES_PAYLOAD, type SqliteDatabase } from './connection';
+
+export const EFFECT_SCHEMA_VERSION_META_KEY = 'effectSchemaVersion';
+
+export function readEffectSchemaVersionFromSqlite(db: SqliteDatabase): number | null {
+  const row = db
+    .prepare('SELECT value FROM catalog_meta WHERE key = ?')
+    .get(EFFECT_SCHEMA_VERSION_META_KEY) as { value?: string } | null | undefined;
+  if (!row || typeof row.value !== 'string') return null;
+  const parsed = Number(row.value);
+  return Number.isInteger(parsed) ? parsed : null;
+}
 
 export function writeCatalogToSqlite(
   db: SqliteDatabase,
@@ -84,6 +95,7 @@ export function writeCatalogToSqlite(
     `);
     upsertMeta.run('syncedAt', syncedAt);
     upsertMeta.run('source', source);
+    upsertMeta.run(EFFECT_SCHEMA_VERSION_META_KEY, String(EFFECT_SCHEMA_VERSION));
 
     if (rules) {
       db.prepare(`

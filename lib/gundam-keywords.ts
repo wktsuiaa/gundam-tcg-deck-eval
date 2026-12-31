@@ -1,6 +1,6 @@
 import type { CardColor, GundamCardGroup, GundamCardPrint } from '@/types/gundam';
-import { getAbilityTimings, parseCardAbilities } from './cfg-parser.ts';
-import type { EffectTiming } from './effect-parser.ts';
+import { getAbilitySteps, getAbilityTimings, parseCardAbilities } from './cfg-parser.ts';
+import { flattenEffectSteps, type EffectTiming } from './effect-parser.ts';
 
 export interface KeywordDefinition {
   tag: string;
@@ -143,11 +143,14 @@ export function extractCardKeywords(
       const tag = TIMING_TO_KEYWORD_TAG[timing];
       if (tag) matchedTags.add(tag);
     }
-    if (ab.kind === 'CONTINUOUS_MODIFIER' && ab.modifier.type === 'GRANT_KEYWORD') {
-      matchedTags.add(`<${ab.modifier.keyword.name}`);
-    } else if (ab.kind === 'EFFECT_CLAUSE') {
-      for (const s of ab.steps) {
-        if (s.action === 'GRANT_KEYWORD') matchedTags.add(`<${s.keyword.name}`);
+    for (const s of flattenEffectSteps(getAbilitySteps(ab))) {
+      if (s.action === 'GRANT_KEYWORD') {
+        matchedTags.add(`<${s.keyword.name}`);
+      } else if (s.action === 'DEPLOY_TOKEN') {
+        for (const kw of s.keywords ?? []) matchedTags.add(`<${kw.name}`);
+        for (const opt of s.tokenOptions ?? []) {
+          for (const kw of opt.keywords ?? []) matchedTags.add(`<${kw.name}`);
+        }
       }
     }
   }
@@ -191,6 +194,24 @@ export function isCommandPilot(card: GundamCardPrint): boolean {
   return abilities.some(
     (ab) => ab.kind === 'CONTINUOUS_MODIFIER' && ab.modifier.type === 'GRANT_PILOT_MODE'
   );
+}
+
+/**
+ * Checks card type membership honoring Command Pilot zone identity:
+ * a Command Pilot remains COMMAND in Deck/Hand/Trash and counts as PILOT only in the Battle Area.
+ */
+export function matchesCardTypeInZone(
+  card: GundamCardPrint,
+  expected: string | string[],
+  zone: 'DECK' | 'HAND' | 'TRASH' | 'BATTLE_AREA' | 'SHIELD' | 'RESOURCE' = 'DECK'
+): boolean {
+  const types = Array.isArray(expected) ? expected : [expected];
+  if (types.length === 0 || types.includes('CARD')) return true;
+  if (types.includes(card.type)) return true;
+  if (types.includes('UNIT_TOKEN') && (card.cardNo === 'TOKEN' || card.type === 'UNIT TOKEN')) return true;
+  if (types.includes('UNIT') && card.type === 'UNIT TOKEN') return true;
+  if (zone === 'BATTLE_AREA' && types.includes('PILOT') && isCommandPilot(card)) return true;
+  return false;
 }
 
 /**

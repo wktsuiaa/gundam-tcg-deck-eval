@@ -110,11 +110,14 @@ export function analyzeCardMeta(card: GundamCardPrint, qty: number): CardGraphMe
       } else if (
         ab.modifier.type === 'PROHIBITION' &&
         ab.modifier.target.owner === 'SELF' &&
-        (ab.modifier.rule === 'CANT_RECEIVE_DAMAGE' ||
-          ab.modifier.rule === 'CANT_RECEIVE_EFFECT_DAMAGE' ||
-          ab.modifier.rule === 'CANT_RECEIVE_BATTLE_DAMAGE' ||
-          ab.modifier.rule === 'CANT_BE_DESTROYED' ||
-          ab.modifier.rule === 'CANT_BE_CHOSEN')
+        [ab.modifier.rule, ...(ab.modifier.additionalRules ?? [])].some(
+          (r) =>
+            r === 'CANT_RECEIVE_DAMAGE' ||
+            r === 'CANT_RECEIVE_EFFECT_DAMAGE' ||
+            r === 'CANT_RECEIVE_BATTLE_DAMAGE' ||
+            r === 'CANT_BE_DESTROYED' ||
+            r === 'CANT_BE_CHOSEN'
+        )
       ) {
         isBaseOrShieldProtector = true;
       } else if (ab.modifier.type === 'REDIRECT_ATTACK_TARGET') {
@@ -163,7 +166,7 @@ export function analyzeCardMeta(card: GundamCardPrint, qty: number): CardGraphMe
         'target' in s &&
         s.target &&
         s.target.owner === 'SELF' &&
-        s.target.cardType === 'BASE'
+        (s.target.cardType === 'BASE' || Boolean(s.target.cardTypes?.includes('BASE')))
     );
 
   const hasBounceOrDestroyOrDamage = steps.some(

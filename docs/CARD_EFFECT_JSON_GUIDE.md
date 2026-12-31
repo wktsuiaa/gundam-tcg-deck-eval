@@ -80,7 +80,7 @@ To inspect the original human-facing stats (`lv`, `cost`, `ap`, `hp`, `traits`, 
 
 | Field | Required | Type / Rule | Meaning |
 | :--- | :--- | :--- | :--- |
-| `schemaVersion` | Yes | `integer` (`const: 2`) | Format version of the compiled shard (`2`). |
+| `schemaVersion` | Yes | `integer` (`const: 3`) | Format version of the compiled shard (`3`). |
 | `setPrefix` | Yes | `string` (`^[A-Za-z0-9_-]+$`) | Card-number prefix grouped in this file (e.g. `"ST01"`, `"GD06"`, `"EB01"`, `"EXB"`, `"EXBP"`, `"EXR"`, `"EXRP"`, `"R"`, `"RP"`, `"T"`, or `"MISC"`). |
 | `cardCount` | Yes | `integer` (`minimum: 0`) | Total number of unique cards inside `effects`. |
 | `effects` | Yes | `Record<string, CompiledCardEffect>` | Map keyed by `cardNo` (sorted alphabetically) to its compiled card record. |
@@ -204,10 +204,10 @@ Represents a passive **Continuous Modifier** evaluated across rule layers while 
 | `oncePerTurn` | No | `boolean` | Rare cap if the passive rule has a per-turn limit. |
 | `condition` | No | `EffectCondition` | Passive **Guard Condition** (e.g. `IS_YOUR_TURN`) that must hold continuously. |
 | `duration` | No | `EffectDuration` | Lifetime (`"CONTINUOUS"` for static card text; `"THIS_TURN"` / `"THIS_BATTLE"` / `"NEXT_TURN"` when scoped). |
-| `modifier` | Yes | `oneOf` (11 variants) | The specific passive effect payload (see [Section 10.1](#101-continuous-modifier-payloads-modifier)). |
+| `modifier` | Yes | `oneOf` (12 variants) | The specific passive effect payload (see [Section 10.1](#101-continuous-modifier-payloads-modifier)). |
 
 **What `layer` (`2`, `3`, `4`) means:**
-- **Layer 2 (Identity, Keywords, Traits & Permissions):** Base traits, `NAME_ALIAS`, `GRANT_PILOT_MODE`, `GRANT_KEYWORD`, `GRANT_TRAIT`, and `ALLOW_ATTACK_ACTIVE`.
+- **Layer 2 (Identity, Keywords, Traits & Permissions):** Base traits, `NAME_ALIAS`, `GRANT_PILOT_MODE`, `GRANT_KEYWORD`, `GRANT_TRAIT`, `ALLOW_ATTACK_ACTIVE`, and `CAN_ATTACK_DEPLOY_TURN`.
 - **Layer 3 (Stats & Costs):** Additive `MODIFY_STAT` (`AP`/`HP` buffs or penalties) and `COST_REDUCTION`. Evaluated after Layer 2 so keyword/trait grants are already visible.
 - **Layer 4 (Prohibitions & Restrictions):** `"Can't"` rules (`PROHIBITION`), `FREEZE_AURA`, `RESTRICTION`, and `REDIRECT_ATTACK_TARGET`. Evaluated last so prohibitions override permissions.
 
@@ -222,7 +222,8 @@ Represents a **Replacement Effect** (`"would ... instead"`). It intercepts an ev
 | `raw` | Yes | `string` | Normalized source clause text. |
 | `scope` | Yes | `"ACTIVE_ZONE" \| "PAIRED" \| "LINKED"` | Whether the interceptor is active simply by being in play (`"ACTIVE_ZONE"`), only while paired (`"PAIRED"`), or only while linked (`"LINKED"`). |
 | `intercepts` | Yes | `"WOULD_BE_DESTROYED" \| "WOULD_TAKE_DAMAGE" \| "WOULD_REST" \| "WOULD_MOVE_ZONE"` | The game event caught before it resolves. |
-| `subject` | Yes | `TargetSelector` | Which permanent or player is about to suffer the intercepted event. |
+| `subject` | Yes | `TargetSelector` | Which permanent or player owns the replacement effect. |
+| `interceptedTarget` | No | `TargetSelector` | Optional filter distinguishing which card's event is intercepted from `subject` (for example, `friendly Base` on `GD03-079` or `1 friendly Unit` on `GD05-124`). |
 | `sourceFilter` | No | `TargetSelector` | Optional filter on what caused the intercepted event (e.g. enemy Unit with `apMaxRef: "SELF_AP"`). |
 | `pairFilter` | No | `PairFilter` | Optional Pilot restriction when `scope` is `"PAIRED"`. |
 | `oncePerTurn` | No | `boolean` | `true` if limited to once per turn. |
@@ -364,7 +365,7 @@ Costs printed before the colon (`：`, normalized as `<COST_SEP>`).
 
 ## 7. Guard Conditions (`EffectCondition`)
 
-`$defs/EffectCondition` is a `oneOf` union of **24 structured predicates** checked before resolving an ability or conditional step (`IF_CONDITION`). Every variant is tagged by `kind`.
+`$defs/EffectCondition` is a `oneOf` union of **25 structured predicates** checked before resolving an ability or conditional step (`IF_CONDITION`). Every variant is tagged by `kind`.
 
 | `kind` | Required Fields | Optional Fields | Plain-English Meaning |
 | :--- | :--- | :--- | :--- |
@@ -384,6 +385,7 @@ Costs printed before the colon (`：`, normalized as `<COST_SEP>`).
 | `"NOT"` | `kind`, `condition` (`EffectCondition`) | — | Logical **NOT** — nested condition must be false. |
 | `"BOARD_CARD_COUNT"` | `kind`, `owner` (`"SELF" \| "ENEMY" \| "ANY"`), `cardType` (`"UNIT" \| "PILOT" \| "BASE" \| "UNIT_TOKEN"`) | `min`, `max`, `other`, `rested`, `linked`, `paired`, `pairedPilotLvMax`, `color`, `notColor`, `traits`, `keyword`, `nameContains`, `lvMin`, `lvMax`, `apMax`, `hasDestroyedEffect` | Counts cards in play matching every supplied filter and checks `min <= count <= max`. `other: true` excludes the source card itself. |
 | `"SELF_STATE"` | `kind` | `color`, `traits`, `linked`, `paired`, `pairedPilotLvMax`, `damaged`, `hpMin`, `hpMax`, `lvMin`, `lvMax`, `keyword`, `destroyedBy` (`owner`, `traits`, `cardEffect`), `attackingTarget` (`"ENEMY_UNIT" \| "ENEMY_PLAYER" \| "DAMAGED_ENEMY_UNIT"`), `battlingEnemy` (`keyword`, `lvMax`, `damaged`, `hasDestroyedEffect`, `apMaxRef`: `"SELF_AP"`), `pairedWithUnit` (`traits`, `nameContains`, `linkNames`, `lvMin`) | Inspects the state of the card itself (or its combat target / paired Unit / destroyer). `cardEffect: true` checks destruction by effect; `linkNames` checks the paired Unit's `[Link]` pilot names. |
+| `"TARGET_STATE"` | `kind`, `targetRef` (`string`) | `color`, `traits`, `linked`, `paired`, `damaged`, `rested`, `hpMin`, `hpMax`, `apMin`, `apMax`, `lvMin`, `lvMax`, `keyword`, `cardType`, `cardTypes`, `nameContains`, `anyNames` | Inspects the state of the unit(s) bound earlier in the same clause under `bindId` matching `targetRef`. |
 | `"HAND_COUNT"` | `kind`, `owner` (`"SELF" \| "ENEMY"`) | `min`, `max` | Checks whether `owner`'s hand size is within `[min, max]`. |
 | `"SHIELD_COUNT"` | `kind`, `owner` (`"SELF" \| "ENEMY" \| "ANY"`) | `min`, `max` | Checks remaining Shields within `[min, max]`. |
 | `"RESOURCE_COUNT"` | `kind`, `owner` (`"SELF" \| "ENEMY"`) | `ex` (`boolean`), `min`, `max` | Checks Resource count (if `ex: true`, counts EX Resources specifically). |
@@ -408,30 +410,36 @@ Costs printed before the colon (`：`, normalized as `<COST_SEP>`).
 
 ---
 
-## 8. Target Selectors & Dynamic Scaling (`TargetSelector` & `ScaleMetric`)
+## 8. Target Selectors & Dynamic Scaling (`TargetSelector`, `TargetCardType`, `TokenSpec` & `ScaleMetric`)
 
-### 8.1 `TargetSelector` (`$defs/TargetSelector` — 32 Properties)
+### 8.1 `TargetCardType` (`$defs/TargetCardType`) & `TargetSelector` (`$defs/TargetSelector`)
+
+`TargetCardType` enumerates `"UNIT" | "PILOT" | "BASE" | "COMMAND" | "SHIELD" | "RESOURCE" | "CARD" | "EX_RESOURCE" | "UNIT_TOKEN"`.
 
 `TargetSelector` describes *which* cards or players an action, filter, or modifier targets. Only `owner` is required.
 
 | Property | Type / Allowed Values | Meaning |
 | :--- | :--- | :--- |
 | `owner` *(required)* | `"ENEMY" \| "SELF" \| "ANY" \| "ALL_PLAYERS"` | Whose cards/players are eligible. |
+| `bindId` | `string` | Clause-local identifier bound to the unit(s) selected by this selector. |
+| `targetRef` | `string` | References unit(s) bound earlier in the same clause by `bindId`. |
 | `self` | `boolean` | `true` means *"this card / this Unit itself"*. |
 | `other` | `boolean` | `true` excludes the source card itself (`"another ..."`). |
-| `cardType` | `"UNIT" \| "PILOT" \| "BASE" \| "COMMAND" \| "SHIELD" \| "RESOURCE" \| "CARD" \| "EX_RESOURCE" \| "UNIT_TOKEN"` | Restricts target kind (`"CARD"` matches any card type). |
+| `cardType` | `TargetCardType` | Restricts target kind (`"CARD"` matches any card type). |
+| `cardTypes` | `TargetCardType[]` | Disjunctive card-type list (for example, `["UNIT", "PILOT"]` without matching **Command Pilots** in Deck/Trash). |
 | `zone` | `"BATTLE_AREA" \| "TRASH" \| "HAND" \| "DECK" \| "SHIELD" \| "RESOURCE"` | Zone where the targets reside. |
 | `count` | `integer \| "ALL" \| "UP_TO"` | Exact number of targets (`1`), every matching target (`"ALL"`), or optional range (`"UP_TO"`, paired with `maxCount`). |
 | `maxCount` | `integer` | Upper bound when `count` is `"UP_TO"` (e.g. `"1 to 2"` → `count: "UP_TO", maxCount: 2`). |
 | `countRef` | `"ENEMY_PLAYERS" \| "COUNTED_VALUE"` | Dynamic count: 1 per enemy player (`"ENEMY_PLAYERS"`) or equal to a preceding `COUNT_UNITS` result (`"COUNTED_VALUE"`). |
+| `perPlayer` | `"EACH_PLAYER" \| "EACH_ENEMY_PLAYER"` | Quantifier indicating each player or each enemy player selects independently. |
 | `lvMin` / `lvMax` | `integer` | Inclusive Lv. bounds (`Lv.5 or lower` → `lvMax: 5`). |
-| `lvMaxRef` | `"SELF_LV" \| "COUNTED_VALUE"` | Dynamic Lv. cap equal to this card's Lv. or a `COUNT_UNITS` tally. |
+| `lvMaxRef` | `"SELF_LV" \| "COUNTED_VALUE" \| { targetRef }` | Dynamic Lv. cap equal to this card's Lv., a `COUNT_UNITS` tally, or the Lv. of a bound `targetRef`. |
 | `lvRank` | `"LOWEST" \| "HIGHEST"` | Selects only targets tied for lowest or highest Lv. |
 | `apMin` / `apMax` | `integer` | Inclusive AP bounds (`5 or less AP` → `apMax: 5`). |
-| `apMaxRef` | `"SELF_AP"` | Dynamic AP cap equal to this Unit's effective AP. |
+| `apMaxRef` | `"SELF_AP" \| { targetRef }` | Dynamic AP cap equal to this Unit's effective AP or a bound `targetRef`. |
 | `hpMin` / `hpMax` | `integer` | Inclusive current HP bounds (exact `1 HP` sets both `hpMin: 1` and `hpMax: 1`). |
 | `hpRank` | `"LOWEST" \| "HIGHEST"` | Selects only targets tied for lowest or highest HP. |
-| `state` | `"ACTIVE" \| "RESTED" \| "DAMAGED"` | Required board status. |
+| `state` | `"ACTIVE" \| "RESTED" \| "DAMAGED" \| "UNDAMAGED"` | Required board status. |
 | `trait` | `string` | Single required trait (e.g. `"G Generation"`). |
 | `traits` | `string[]` | List of accepted traits (matched as listed by the clause). |
 | `color` / `notColor` | `CardColor` | Requires (`color`) or excludes (`notColor`) a specific color. |
@@ -439,9 +447,12 @@ Costs printed before the colon (`：`, normalized as `<COST_SEP>`).
 | `linked` | `boolean` | `true` matches only linked Units; `false` matches unlinked Units. |
 | `paired` | `boolean \| "NONE"` | `true` = has a paired Pilot; `false` or `"NONE"` = has no paired Pilot. |
 | `keyword` | `KeywordName` | Target must have this keyword (e.g. `"Blocker"`). |
+| `excludeKeyword` | `KeywordName` | Target must **not** have this keyword (e.g. `"Breach"`). |
 | `hasDestroyedEffect` | `boolean` | `true` if target must possess a `【Destroyed】` ability. |
 | `nameContains` | `string` | Card name must contain this substring (e.g. `"Gundam Lfrith"`). |
+| `anyNames` | `string[]` | Card name matches any listed name substring (e.g. `["Gundam Lfrith", "Gundnode"]`). |
 | `excludeName` | `string` | Card name must **not** equal/contain this string. |
+| `anyOf` | `TargetSelector[]` | Disjunctive selector matching if any branch matches. |
 | `chosenBy` | `"SELF" \| "ENEMY"` | Identifies which player chooses when an effect instructs `"you and that player each choose"` (`ST12-013`). |
 
 ### 8.2 `ScaleMetric` (`$defs/ScaleMetric`)
@@ -450,19 +461,25 @@ Used in `scaleBy` (on `DEAL_DAMAGE`, `MODIFY_AP`, `MODIFY_HP`, `DRAW`, `DISCARD`
 
 | Field | Required | Type / Values | Meaning |
 | :--- | :--- | :--- | :--- |
-| `metric` | Yes | `"HAND_COUNT" \| "TRASH_COUNT" \| "BOARD_UNIT_COUNT" \| "ENEMY_UNIT_COUNT" \| "ENEMY_PLAYER_COUNT" \| "RESTED_ENEMY_UNIT_COUNT" \| "SELF_DAMAGE" \| "PAID_COST" \| "AFFECTED_COUNT" \| "DRAWN_COUNT"` | Quantity multiplied by `amount` or `delta`: hand size, trash count, board Units, enemy Units, enemy players, rested enemy Units, damage counters on self (`SELF_DAMAGE`), resources paid (`PAID_COST`), targets affected (`AFFECTED_COUNT`), or cards drawn (`DRAWN_COUNT`). |
+| `metric` | Yes | `"HAND_COUNT" \| "TRASH_COUNT" \| "BOARD_UNIT_COUNT" \| "ENEMY_UNIT_COUNT" \| "ENEMY_PLAYER_COUNT" \| "RESTED_ENEMY_UNIT_COUNT" \| "SELF_DAMAGE" \| "SELF_AP" \| "PAID_COST" \| "AFFECTED_COUNT" \| "DRAWN_COUNT"` | Quantity multiplied by `amount` or `delta`: hand size, trash count, board Units, enemy Units, enemy players, rested enemy Units, damage counters on self (`SELF_DAMAGE`), this Unit's effective AP (`SELF_AP`), resources paid (`PAID_COST`), targets affected (`AFFECTED_COUNT`), or cards drawn (`DRAWN_COUNT`). |
 | `owner` | No | `"SELF" \| "ENEMY" \| "ANY"` | Whose zone/board is counted. |
 | `cardType` | No | `"UNIT" \| "PILOT" \| "BASE" \| "COMMAND" \| "CARD" \| "UNIT_TOKEN"` | Filter counted cards by type. |
+| `cardTypes` | No | `("UNIT" \| "PILOT" \| "BASE" \| "COMMAND" \| "CARD" \| "UNIT_TOKEN")[]` | Disjunctive card-type filter for counted cards. |
 | `traits` | No | `string[]` | Filter counted cards by trait(s). |
 | `nameContains` | No | `string` | Filter counted cards by name substring. |
 | `uniqueNames` | No | `boolean` | `true` counts distinct card names rather than total copies (e.g. `GD03-089`). |
 | `rested` | No | `boolean` | `true` counts only rested cards. |
+| `divisor` | No | `integer` (`>= 1`) | Optional floor divisor (for example, `divisor: 4` on `GD03-033` computes `floor(SELF_AP / 4)`). |
+
+### 8.3 `TokenSpec` (`$defs/TokenSpec`)
+
+Used in `DEPLOY_TOKEN.tokenOptions` when an effect lets the player pick between multiple token profiles: `{ ap?, hp?, name?, traits?, keywords?, prohibitions?, baseToken?, exBase? }`.
 
 ---
 
 ## 9. Resolution Steps (`EffectStep`)
 
-`$defs/EffectStep` is a `oneOf` union of **37 action objects** discriminated by `action`. Steps inside `steps` execute in order from top to bottom.
+`$defs/EffectStep` is a `oneOf` union of **39 action objects** discriminated by `action`. Steps inside `steps` execute in order from top to bottom.
 
 ### 9.1 Self-Movement & Card Play
 
@@ -470,13 +487,15 @@ Used in `scaleBy` (on `DEAL_DAMAGE`, `MODIFY_AP`, `MODIFY_HP`, `DRAW`, `DISCARD`
 | :--- | :--- | :--- | :--- |
 | `"ADD_SELF_TO_HAND"` | `action` | — | Adds this card itself to its owner's hand (standard `【Burst】` on Pilots/Commands). |
 | `"DEPLOY_SELF"` | `action` | — | Deploys this card itself into play (standard `【Burst】` on Bases/Units). |
+| `"CHOOSE_TARGETS"` | `action`, `targets` (`TargetSelector[]`) | `optional` (`boolean`) | Pre-declares and binds one or more mandatory/optional targets atomically before subsequent steps execute (`targetRef`). |
 | `"ACTIVATE_MAIN_EFFECT"` | `action` | `target`, `fromDiscard` (`boolean`) | Triggers/resolves a card's `【Main】` effect (optionally from trash when `fromDiscard: true`). |
+| `"ACTIVATE_PAIRED_EFFECT"` | `action`, `timing` (`"MAIN" \| "ACTION"`), `target` | — | Resolves the matching `【Main】` or `【Action】` clause of the **Command Pilot** paired with `target` in place. |
 | `"DEPLOY_FROM_TRASH"` | `action`, `free` (`boolean`), `target` | `rested` (`boolean`) | Deploys `target` from trash (`free: true` = without paying its cost; `rested: true` = enters rested). |
 | `"DEPLOY_FROM_HAND"` | `action`, `target` | `free` (`boolean`), `rested` (`boolean`) | Deploys `target` from hand (`free` / `rested` optional). |
 | `"DEPLOY_FROM_TOP_DECK"` | `action`, `target` | — | Deploys a revealed qualifying card directly from the top of the deck. |
 | `"PAIR_SELF_FROM_TRASH"` | `action`, `target` | — | Pairs this Pilot card from the trash with `target` Unit. |
-| `"PAIR_FROM_HAND"` | `action`, `target` | `pilotFilter` (`TargetSelector`) | Pairs a Pilot (filtered by `pilotFilter`) from hand onto `target` Unit. |
-| `"DEPLOY_TOKEN"` | `action`, `count` (`integer`) | `maxCount` (`integer`), `rested` (`boolean`), `ap`, `hp`, `name`, `traits`, `prohibitions` (`ProhibitionRule[]`), `owner` (`"SELF" \| "ENEMY" \| "DESTROYED_OWNER"`), `baseToken` (`boolean`), `exBase` (`boolean`) | Creates `count` (up to `maxCount` when phrased `"1 to 2"`) Unit or Base/EX Base tokens (optionally entering `rested: true` with `prohibitions` such as `"CANT_BE_PAIRED"` / `"CANT_ATTACK"`). |
+| `"PAIR_CARD"` | `action`, `fromZone` (`"HAND" \| "TRASH" \| "DECK"`), `target` | `pilotFilter` (`TargetSelector`) | Pairs a Pilot (filtered by `pilotFilter`) from `fromZone` onto `target` Unit. |
+| `"DEPLOY_TOKEN"` | `action`, `count` (`integer`) | `maxCount` (`integer`), `rested` (`boolean`), `ap`, `hp`, `name`, `traits`, `keywords` (`KeywordAbility[]`), `prohibitions` (`ProhibitionRule[]`), `tokenOptions` (`TokenSpec[]`), `cloneTarget` (`TargetSelector`), `owner` (`"SELF" \| "ENEMY" \| "DESTROYED_OWNER"`), `baseToken` (`boolean`), `exBase` (`boolean`) | Creates `count` (up to `maxCount` when phrased `"1 to 2"`) Unit or Base/EX Base tokens, optionally granting `keywords`, `prohibitions`, choosing from `tokenOptions`, or cloning `cloneTarget`. |
 
 ### 9.2 Combat, Damage, Stats & Board Manipulation
 
@@ -500,8 +519,7 @@ Used in `scaleBy` (on `DEAL_DAMAGE`, `MODIFY_AP`, `MODIFY_HP`, `DRAW`, `DISCARD`
 | :--- | :--- | :--- | :--- |
 | `"DRAW"` | `action`, `count` (`integer`) | `scaleBy`, `bothPlayers` (`boolean`), `optional` (`boolean`), `targetOwner` (`"SELF" \| "ENEMY" \| "ALL_PLAYERS"`) | Draws `count` cards. |
 | `"DISCARD"` | `action`, `count` (`integer`) | `scaleBy`, `targetOwner` (`"SELF" \| "ENEMY" \| "ALL_PLAYERS"`), `target`, `optional` (`boolean`) | Discards `count` cards from hand. |
-| `"LOOK_TOP"` | `action`, `count` (`integer`) | `revealSearch` (`boolean`), `optional` (`boolean`), `trashRest` (`boolean`), `randomRemainder` (`boolean`), `trait`, `target`, `remainderPosition` (`"TOP" \| "BOTTOM" \| "TOP_OR_BOTTOM" \| "TRASH"`) | Looks at top `count` cards of deck, optionally (`optional`) searching/trashing/randomly (`randomRemainder`) reordering the rest. |
-| `"REVEAL_TOP"` | `action`, `count` (`integer`) | — | Reveals top `count` cards of the deck. |
+| `"LOOK_TOP"` | `action`, `count` (`integer`) | `pickedDestination` (`"HAND" \| "TOP" \| "DEPLOY" \| "PAIR" \| "NONE"`), `lookOptional` (`boolean`), `pickOptional` (`boolean`), `revealSearch` (`boolean`), `trashRest` (`boolean`), `randomRemainder` (`boolean`), `trait`, `target`, `remainderPosition` (`"TOP" \| "BOTTOM" \| "TOP_OR_BOTTOM" \| "TOP_OR_TRASH" \| "TRASH"`), `deckOwner` (`"SELF" \| "ALL_PLAYERS"`) | Looks at top `count` cards of `deckOwner`'s deck, distinguishes mandatory vs optional look (`lookOptional`) and pick (`pickOptional`), records where the picked card goes (`pickedDestination`), and places the remainder. |
 | `"REVEAL_FROM_HAND"` | `action`, `target` | — | Reveals matching card(s) from hand. |
 | `"ADD_SHIELD_TO_HAND"` | `action`, `count` (`integer`) | — | Moves `count` Shield cards into hand (typical Base `【Deploy】`). |
 | `"ADD_FROM_TRASH_TO_HAND"` | `action`, `target` | — | Recovers matching card(s) from trash to hand. |
@@ -509,7 +527,7 @@ Used in `scaleBy` (on `DEAL_DAMAGE`, `MODIFY_AP`, `MODIFY_HP`, `DRAW`, `DISCARD`
 | `"EXILE"` | `action`, `target` | — | Exiles `target` from the game (commonly from trash). |
 | `"ADD_RESOURCE"` | `action`, `count` (`integer`) | `ex` (`boolean`), `rested` (`boolean`) | Adds `count` Resources (`ex: true` = EX Resource tokens; `rested: true` = enters rested). |
 | `"PAY_RESOURCE"` | `action`, `amount` (`integer`) | `optional` (`boolean`) | Pays `amount` resources mid-resolution (`"You may pay ①"`). |
-| `"COST_REDUCTION"` | `action`, `amount` (`integer`) | `lvDelta` (`integer`), `zone` (`"HAND" \| "TRASH"`), `perTarget` (`ScaleMetric`), `exactCost` (`integer`), `exactLv` (`integer`) | Reduces play cost by `amount` (and Lv. by `lvDelta`), or sets fixed `exactCost` / `exactLv` (as in `EB01-039`). |
+| `"COST_REDUCTION"` | `action`, `amount` (`integer`) | `lvDelta` (`integer`), `zone` (`"HAND" \| "TRASH"`), `perTarget` (`ScaleMetric`), `exactCost` (`integer`), `exactLv` (`integer`), `target` (`TargetSelector`) | Reduces play cost by `amount` (and Lv. by `lvDelta`), or sets fixed `exactCost` / `exactLv` (as in `EB01-039`), preserving the reduced card's `target`. |
 
 ### 9.4 Grants, Identity, Combat Overrides & Restrictions
 
@@ -521,15 +539,16 @@ Used in `scaleBy` (on `DEAL_DAMAGE`, `MODIFY_AP`, `MODIFY_HP`, `DRAW`, `DISCARD`
 | `"NAME_ALIAS"` | `action`, `alias` (`string`) | — | Declares `"This card's name is also treated as [alias]"` (e.g. `GD02-098`). |
 | `"DAMAGE_PROOF"` | `action` | `amount`, `maxDamage`, `damageType` (`"BATTLE" \| "EFFECT" \| "ANY"`), `duration`, `target`, `sourceFilter` | Prevents or reduces damage (`amount` / `maxDamage`) of `damageType` from `sourceFilter` onto `target`. |
 | `"CANT_ATTACK"` | `action`, `target` | `duration` | Prevents `target` from declaring attacks for `duration`. |
-| `"ALLOW_ATTACK_ACTIVE"` | `action`, `target` | — | Allows attacking active enemy Units matching `target`. |
+| `"ALLOW_ATTACK_ACTIVE"` | `action`, `target` | `defenderFilter`, `duration` | Allows attacking active enemy Units matching `defenderFilter`. |
+| `"CAN_ATTACK_DEPLOY_TURN"` | `action`, `target` | `defenderFilter`, `duration` | Allows attacking on the turn deployed (optionally restricted to targets matching `defenderFilter`). |
 | `"REDIRECT_ATTACK_TARGET"` | `action`, `rule` (`"MUST_ATTACK_TARGET" \| "CANT_CHOOSE_TARGET" \| "CANT_CHOOSE_SAME_PLAYER"`), `target` | `attackerFilter`, `duration` | Forces or forbids attack target selection. |
 | `"REDIRECT_BATTLE_DAMAGE"` | `action`, `fromTarget`, `toTarget` | `duration` | Diverts battle damage from `fromTarget` to `toTarget` instead (e.g. `GD04-087`). |
 | `"FORCE_BATTLE_DAMAGE_STEP"` | `action`, `attacker`, `defender` | — | Forces a battle damage comparison between `attacker` and `defender` outside normal attack declaration. |
 | `"MODIFY_DAMAGE_DEALT"` | `action`, `delta` (`integer`) | `sourceFilter`, `targetFilter`, `duration` | Increases or decreases damage dealt by `delta` (`GD06-033`). |
-| `"RESTRICTION"` | `action`, `rule` (14 values below), `target` | `sourceFilter`, `duration` | Applies a temporary or continuous rule restriction to `target`. |
+| `"RESTRICTION"` | `action`, `rule` (13 values below), `target` | `sourceFilter`, `duration` | Applies a temporary or continuous rule restriction to `target`. |
 
-**`RESTRICTION.rule` Allowed Values (14):**
-`"CANT_BE_PAIRED"`, `"CANT_SET_ACTIVE"`, `"CANT_BE_RESTED"`, `"CAN_ATTACK_TURN_DEPLOYED"`, `"ONLY_ATTACK_WHEN_DEPLOYED"`, `"DEPLOYED_RESTED"`, `"INSTEAD_REST_TARGET"`, `"CANT_ACTIVATE_BLOCKER"`, `"CANT_BE_DESTROYED"`, `"CANT_BE_CHOSEN"`, `"CANT_BLOCK"`, `"CANT_CHOOSE_ENEMY_PLAYER"`, `"CANT_ATTACK"`, `"CANT_REDUCE_AP"`.
+**`RESTRICTION.rule` Allowed Values (13):**
+`"CANT_BE_PAIRED"`, `"CANT_SET_ACTIVE"`, `"CANT_BE_RESTED"`, `"ONLY_ATTACK_WHEN_DEPLOYED"`, `"DEPLOYED_RESTED"`, `"INSTEAD_REST_TARGET"`, `"CANT_ACTIVATE_BLOCKER"`, `"CANT_BE_DESTROYED"`, `"CANT_BE_CHOSEN"`, `"CANT_BLOCK"`, `"CANT_CHOOSE_ENEMY_PLAYER"`, `"CANT_ATTACK"`, `"CANT_REDUCE_AP"`.
 
 ### 9.5 Control Flow (`IF_CONDITION`, `IF_PREVIOUS_SUCCEEDED`, `GRANT_CLAUSE`)
 
@@ -545,7 +564,7 @@ Used in `scaleBy` (on `DEAL_DAMAGE`, `MODIFY_AP`, `MODIFY_HP`, `DRAW`, `DISCARD`
 
 ### 10.1 Continuous Modifier Payloads (`modifier`)
 
-Inside a `CONTINUOUS_MODIFIER`, `modifier` is a `oneOf` union of **11 shapes** discriminated by `type`:
+Inside a `CONTINUOUS_MODIFIER`, `modifier` is a `oneOf` union of **12 shapes** discriminated by `type`:
 
 | `modifier.type` | Required Fields | Optional Fields | Meaning |
 | :--- | :--- | :--- | :--- |
@@ -557,6 +576,7 @@ Inside a `CONTINUOUS_MODIFIER`, `modifier` is a `oneOf` union of **11 shapes** d
 | `"GRANT_PILOT_MODE"` | `type`, `pilotName` (`string`) | — | Command card can pair as a **Command Pilot** (`EB01-076`). |
 | `"PROHIBITION"` | `type`, `rule` (`ProhibitionRule`), `target` | `sourceFilter` (`TargetSelector`), `damageMax` (`integer`), `additionalRules` (`ProhibitionRule[]`) | Passive `"can't ..."` rule protecting or restricting `target` (e.g. `EB01-014`). |
 | `"ALLOW_ATTACK_ACTIVE"` | `type`, `target` | `defenderFilter` (`TargetSelector`) | Passive permission to attack active enemy Units (`EB01-031`, `ST02-001`). |
+| `"CAN_ATTACK_DEPLOY_TURN"` | `type`, `target` | `defenderFilter` (`TargetSelector`) | Passive Layer-2 permission to attack on the turn deployed (optionally limited to `defenderFilter`). |
 | `"FREEZE_AURA"` | `type`, `target` | — | Passive aura stopping matching enemy Units from setting active (`ST14-001`). |
 | `"RESTRICTION"` | `type`, `rule` (`string`), `target` | `sourceFilter` (`TargetSelector`) | Passive rule restriction (such as `DEPLOYED_RESTED`). |
 | `"REDIRECT_ATTACK_TARGET"` | `type`, `rule` (`"MUST_ATTACK_TARGET" \| "CANT_CHOOSE_TARGET" \| "CANT_CHOOSE_SAME_PLAYER"`), `target` | `attackerFilter` (`TargetSelector`) | Passive attack-target redirection or exclusion. |

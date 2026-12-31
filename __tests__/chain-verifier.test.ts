@@ -67,7 +67,7 @@ function makeCard(overrides: Partial<GundamCardPrint>): GundamCardPrint {
     packageCodes: [],
     ...overrides,
   };
-  return { ...base, compiledEffect: compileCardEffect(base) };
+  return { ...base, compiledEffect: overrides.compiledEffect ?? compileCardEffect(base) };
 }
 
 function makeUnit(id: string, card: GundamCardPrint, opts: Partial<ChainUnitInstance> = {}): ChainUnitInstance {
@@ -999,6 +999,601 @@ describe('Seam 3: Rules-Accurate Chain Verifier (Core Gates & 4-Layer Modifiers)
     expect(libAfterBattle.legal).toBe(true);
     if (libAfterBattle.legal) {
       expect(libAfterBattle.finalState.players.B.battleArea[0]?.damage).toBe(1);
+    }
+  });
+
+  it('enforces atomic CHOOSE_TARGETS with bindId/targetRef, { targetRef } refs, and TARGET_STATE', () => {
+    const cmd = makeCard({
+      cardNo: 'V3-CHOOSE',
+      printId: 'V3-CHOOSE',
+      type: 'COMMAND',
+      lv: 2,
+      cost: 1,
+      compiledEffect: {
+        cardNo: 'V3-CHOOSE',
+        sourcePrintId: 'V3-CHOOSE',
+        name: 'Atomic Choose',
+        type: 'COMMAND',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 0,
+            raw: 'Choose 2 distinct enemy Units; deal 2 damage to t1 if undamaged, and rest t2 <= Lv of t1.',
+            timings: ['MAIN'],
+            oncePerTurn: false,
+            steps: [
+              {
+                action: 'CHOOSE_TARGETS',
+                targets: [
+                  { owner: 'ENEMY', bindId: 't1', cardType: 'UNIT', count: 1 },
+                  { owner: 'ENEMY', bindId: 't2', cardType: 'UNIT', lvMaxRef: { targetRef: 't1' }, apMaxRef: { targetRef: 't1' }, count: 1 },
+                ],
+              },
+              {
+                action: 'IF_CONDITION',
+                condition: { kind: 'TARGET_STATE', targetRef: 't1', damaged: false },
+                thenSteps: [{ action: 'DEAL_DAMAGE', amount: 2, target: { owner: 'ENEMY', targetRef: 't1' } }],
+              },
+              { action: 'REST', target: { owner: 'ENEMY', targetRef: 't2' } },
+            ],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+
+    const singleState = makeBaseState({ turn: 4 });
+    singleState.players.A.activeResources = 4;
+    singleState.players.A.hand = [cmd];
+    singleState.players.B.battleArea = [makeUnit('B-ONLY', makeCard({ cardNo: 'BO', lv: 3, ap: 3, hp: 4 }), { deployedTurn: 1 })];
+    const failRes = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: singleState },
+      playLine: [{ type: 'PLAY_COMMAND', side: 'A', handIndex: 0 }],
+      witness: {},
+    });
+    expect(failRes.legal).toBe(false);
+    if (!failRes.legal) {
+      expect(failRes.reason).toBe('NO_LEGAL_TARGET');
+      expect(failRes.trace).toHaveLength(0);
+    }
+
+    const okState = makeBaseState({ turn: 4 });
+    okState.players.A.activeResources = 4;
+    okState.players.A.hand = [cmd];
+    okState.players.B.battleArea = [
+      makeUnit('B-BIG', makeCard({ cardNo: 'BB', lv: 4, ap: 4, hp: 4 }), { deployedTurn: 1 }),
+      makeUnit('B-SM', makeCard({ cardNo: 'BS', lv: 2, ap: 2, hp: 3 }), { deployedTurn: 1 }),
+    ];
+    const okRes = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: okState },
+      playLine: [{ type: 'PLAY_COMMAND', side: 'A', handIndex: 0 }],
+      witness: { targets: [['B-BIG'], ['B-SM']] },
+    });
+    expect(okRes.legal).toBe(true);
+    if (okRes.legal) {
+      const big = okRes.finalState.players.B.battleArea.find((u) => u.instanceId === 'B-BIG');
+      const sm = okRes.finalState.players.B.battleArea.find((u) => u.instanceId === 'B-SM');
+      expect(big?.damage).toBe(2);
+      expect(sm?.rested).toBe(true);
+    }
+  });
+
+  it('validates modalGroup branch legality independently on MAIN and Action Step PLAY_ACTION', () => {
+    const modalCmd = makeCard({
+      cardNo: 'V3-MODAL',
+      printId: 'V3-MODAL',
+      type: 'COMMAND',
+      lv: 2,
+      cost: 1,
+      compiledEffect: {
+        cardNo: 'V3-MODAL',
+        sourcePrintId: 'V3-MODAL',
+        name: 'Modal Probe',
+        type: 'COMMAND',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 0,
+            modalGroup: 'm1',
+            raw: 'Destroy 1 enemy Unit.',
+            timings: ['MAIN', 'ACTION'],
+            oncePerTurn: false,
+            steps: [{ action: 'DESTROY', target: { owner: 'ENEMY', cardType: 'UNIT', lvMin: 3, count: 1 } }],
+          },
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 1,
+            modalGroup: 'm1',
+            raw: 'Draw 1.',
+            timings: ['MAIN', 'ACTION'],
+            oncePerTurn: false,
+            steps: [{ action: 'DRAW', count: 1 }],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+
+    const mainState = makeBaseState({ turn: 4 });
+    mainState.players.A.activeResources = 4;
+    mainState.players.A.hand = [modalCmd];
+    mainState.players.A.deck = [makeCard({ cardNo: 'D1' })];
+    const mainBad = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: mainState },
+      playLine: [{ type: 'PLAY_COMMAND', side: 'A', handIndex: 0 }],
+      witness: { modalChoices: [0] },
+    });
+    expect(mainBad.legal).toBe(false);
+    if (!mainBad.legal) expect(mainBad.reason).toBe('NO_LEGAL_TARGET');
+
+    const mainOk = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: mainState },
+      playLine: [{ type: 'PLAY_COMMAND', side: 'A', handIndex: 0 }],
+      witness: { modalChoices: [1] },
+    });
+    expect(mainOk.legal).toBe(true);
+    if (mainOk.legal) expect(mainOk.finalState.players.A.hand.map((c) => c.cardNo)).toEqual(['D1']);
+
+    const actState = makeBaseState({ turn: 4 });
+    actState.players.A.battleArea = [makeUnit('A-ATK', makeCard({ cardNo: 'AA', ap: 2, hp: 3 }), { deployedTurn: 1 })];
+    actState.players.B.activeResources = 4;
+    actState.players.B.hand = [modalCmd];
+    actState.players.B.deck = [makeCard({ cardNo: 'BD1' })];
+    const actBad = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: actState },
+      playLine: [{ type: 'ATTACK_SHIELD', side: 'A', attackerId: 'A-ATK' }],
+      witness: {
+        actionSteps: [{ kind: 'PLAY_ACTION', side: 'B', handIndex: 0 }, { kind: 'PASS', side: 'A' }],
+        modalChoices: [0],
+      },
+    });
+    expect(actBad.legal).toBe(false);
+    if (!actBad.legal) expect(actBad.reason).toBe('NO_LEGAL_TARGET');
+  });
+
+  it('enforces Command Pilot zone identity in TRASH and resolves ACTIVATE_PAIRED_EFFECT in place', () => {
+    const cmdPilot = makeCard({
+      cardNo: 'V3-CMDPIL',
+      printId: 'V3-CMDPIL',
+      name: 'Command Pilot Probe',
+      type: 'COMMAND',
+      compiledEffect: {
+        cardNo: 'V3-CMDPIL',
+        sourcePrintId: 'V3-CMDPIL',
+        name: 'Command Pilot Probe',
+        type: 'COMMAND',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'CONTINUOUS_MODIFIER',
+            clauseIndex: 0,
+            raw: '【Pilot】[Probe]',
+            layer: 2,
+            activeIn: 'ANY',
+            modifier: { type: 'GRANT_PILOT_MODE', pilotName: 'Probe' },
+          },
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 1,
+            raw: '【Main】Draw 1.',
+            timings: ['MAIN'],
+            oncePerTurn: false,
+            steps: [{ action: 'DRAW', count: 1 }],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+    const activator = makeCard({
+      cardNo: 'V3-ACT',
+      printId: 'V3-ACT',
+      type: 'UNIT',
+      link: '[Probe]',
+      compiledEffect: {
+        cardNo: 'V3-ACT',
+        sourcePrintId: 'V3-ACT',
+        name: 'Activator Unit',
+        type: 'UNIT',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 0,
+            raw: 'Activate paired Main.',
+            timings: ['ACTIVATE_MAIN'],
+            oncePerTurn: false,
+            steps: [{ action: 'ACTIVATE_PAIRED_EFFECT', timing: 'MAIN', target: { owner: 'SELF', self: true } }],
+          },
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 1,
+            raw: 'Deploy Unit or Pilot from trash.',
+            timings: ['ACTIVATE_MAIN'],
+            oncePerTurn: false,
+            steps: [{ action: 'DEPLOY_FROM_TRASH', free: true, target: { owner: 'SELF', cardTypes: ['UNIT', 'PILOT'], zone: 'TRASH' } }],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+
+    const state = makeBaseState({ turn: 4 });
+    state.players.A.battleArea = [makeUnit('A-U', activator, { pairedPilot: cmdPilot, deployedTurn: 1 })];
+    state.players.A.trash = [cmdPilot];
+    state.players.A.deck = [makeCard({ cardNo: 'P-DRAW' })];
+
+    const res = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state },
+      playLine: [
+        { type: 'ACTIVATE_ABILITY', side: 'A', sourceId: 'A-U', clauseIndex: 0 },
+        { type: 'ACTIVATE_ABILITY', side: 'A', sourceId: 'A-U', clauseIndex: 1 },
+      ],
+      witness: {},
+    });
+    expect(res.legal).toBe(true);
+    if (res.legal) {
+      expect(res.finalState.players.A.hand.map((c) => c.cardNo)).toEqual(['P-DRAW']);
+      expect(res.finalState.players.A.battleArea[0]?.pairedPilot?.cardNo).toBe('V3-CMDPIL');
+      expect(res.finalState.players.A.battleArea).toHaveLength(1);
+      expect(res.finalState.players.A.trash).toHaveLength(1);
+    }
+  });
+
+  it('distinguishes FREEZE from CANT_SET_ACTIVE across PASS_TURN and SET_ACTIVE', () => {
+    const readyCmd = makeCard({
+      cardNo: 'V3-READY',
+      printId: 'V3-READY',
+      type: 'COMMAND',
+      lv: 1,
+      cost: 1,
+      compiledEffect: {
+        cardNo: 'V3-READY',
+        sourcePrintId: 'V3-READY',
+        name: 'Ready Unit',
+        type: 'COMMAND',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 0,
+            raw: 'Set 1 of your Units active.',
+            timings: ['MAIN'],
+            oncePerTurn: false,
+            steps: [{ action: 'SET_ACTIVE', target: { owner: 'SELF', cardType: 'UNIT', count: 1 } }],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+    const freezeCmd = makeCard({
+      cardNo: 'V3-FRZ',
+      printId: 'V3-FRZ',
+      type: 'COMMAND',
+      lv: 1,
+      cost: 1,
+      compiledEffect: {
+        cardNo: 'V3-FRZ',
+        sourcePrintId: 'V3-FRZ',
+        name: 'Freeze Probe',
+        type: 'COMMAND',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 0,
+            raw: 'Freeze 1 enemy Unit.',
+            timings: ['MAIN'],
+            oncePerTurn: false,
+            steps: [{ action: 'FREEZE', target: { owner: 'ENEMY', cardType: 'UNIT', count: 1 } }],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+    const lockCmd = makeCard({
+      cardNo: 'V3-LOCK',
+      printId: 'V3-LOCK',
+      type: 'COMMAND',
+      lv: 1,
+      cost: 1,
+      compiledEffect: {
+        cardNo: 'V3-LOCK',
+        sourcePrintId: 'V3-LOCK',
+        name: 'Cant Set Active Probe',
+        type: 'COMMAND',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 0,
+            raw: 'Enemy Unit cannot be set active until end of next turn.',
+            timings: ['MAIN'],
+            oncePerTurn: false,
+            steps: [{ action: 'RESTRICTION', rule: 'CANT_SET_ACTIVE', duration: 'NEXT_TURN', target: { owner: 'ENEMY', cardType: 'UNIT', count: 1 } }],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+
+    const frzState = makeBaseState({ turn: 4 });
+    frzState.players.A.activeResources = 4;
+    frzState.players.A.hand = [freezeCmd];
+    frzState.players.B.activeResources = 4;
+    frzState.players.B.hand = [readyCmd];
+    frzState.players.B.battleArea = [makeUnit('B-F', makeCard({ cardNo: 'BF' }), { rested: true, deployedTurn: 1 })];
+    const frzPass = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: frzState },
+      playLine: [
+        { type: 'PLAY_COMMAND', side: 'A', handIndex: 0 },
+        { type: 'PASS_TURN', side: 'A' },
+      ],
+      witness: { targets: [['B-F']] },
+    });
+    expect(frzPass.legal).toBe(true);
+    if (frzPass.legal) {
+      expect(frzPass.finalState.players.B.battleArea[0]?.rested).toBe(true);
+      expect(frzPass.finalState.players.B.battleArea[0]?.temporaryModifiers).toHaveLength(0);
+    }
+
+    const frzReady = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: frzState },
+      playLine: [
+        { type: 'PLAY_COMMAND', side: 'A', handIndex: 0 },
+        { type: 'PASS_TURN', side: 'A' },
+        { type: 'PLAY_COMMAND', side: 'B', handIndex: 0 },
+      ],
+      witness: { targets: [['B-F'], ['B-F']] },
+    });
+    expect(frzReady.legal).toBe(true);
+    if (frzReady.legal) expect(frzReady.finalState.players.B.battleArea[0]?.rested).toBe(false);
+
+    const lockState = makeBaseState({ turn: 4 });
+    lockState.players.A.activeResources = 4;
+    lockState.players.A.hand = [lockCmd];
+    lockState.players.B.activeResources = 4;
+    lockState.players.B.hand = [readyCmd];
+    lockState.players.B.battleArea = [makeUnit('B-L', makeCard({ cardNo: 'BL' }), { rested: true, deployedTurn: 1 })];
+    const lockRes = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: lockState },
+      playLine: [
+        { type: 'PLAY_COMMAND', side: 'A', handIndex: 0 },
+        { type: 'PASS_TURN', side: 'A' },
+        { type: 'PLAY_COMMAND', side: 'B', handIndex: 0 },
+      ],
+      witness: { targets: [['B-L'], ['B-L']] },
+    });
+    expect(lockRes.legal).toBe(true);
+    if (lockRes.legal) expect(lockRes.finalState.players.B.battleArea[0]?.rested).toBe(true);
+  });
+
+  it('supports CAN_ATTACK_DEPLOY_TURN with defenderFilter, DEPLOY_TOKEN options/clone, SELF_AP/divisor, and interceptedTarget REST_OTHER', () => {
+    const rushUnit = makeCard({
+      cardNo: 'V3-RUSH',
+      printId: 'V3-RUSH',
+      name: 'Rush Unit',
+      ap: 5,
+      hp: 4,
+      compiledEffect: {
+        cardNo: 'V3-RUSH',
+        sourcePrintId: 'V3-RUSH',
+        name: 'Rush Unit',
+        type: 'UNIT',
+        color: 'Red',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'CONTINUOUS_MODIFIER',
+            clauseIndex: 0,
+            raw: 'Can attack rested enemy Units on deploy turn.',
+            layer: 2,
+            activeIn: 'BATTLE_AREA',
+            modifier: {
+              type: 'CAN_ATTACK_DEPLOY_TURN',
+              target: { owner: 'SELF', self: true },
+              defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', traits: ['Zeon'] },
+            },
+          },
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 1,
+            raw: 'Deploy token option or clone and deal floor(SELF_AP / 2) damage.',
+            timings: ['ACTIVATE_MAIN'],
+            oncePerTurn: false,
+            steps: [
+              {
+                action: 'DEPLOY_TOKEN',
+                count: 1,
+                tokenOptions: [
+                  { name: 'Guard Opt', ap: 1, hp: 3, keywords: [{ name: 'Blocker', value: null }] },
+                  { name: 'Strike Opt', ap: 4, hp: 1, keywords: [{ name: 'First Strike', value: null }] },
+                ],
+              },
+              { action: 'DEPLOY_TOKEN', count: 1, cloneTarget: { owner: 'SELF', self: true } },
+              {
+                action: 'DEAL_DAMAGE',
+                amount: 1,
+                scaleBy: { metric: 'SELF_AP', divisor: 2 },
+                target: { owner: 'ENEMY', cardType: 'UNIT', traits: ['Zeon'], count: 1 },
+              },
+            ],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+    const zeonEnemy = makeCard({ cardNo: 'EN-Z', name: 'Zaku', traits: ['Zeon'], ap: 2, hp: 5 });
+    const fedEnemy = makeCard({ cardNo: 'EN-F', name: 'GM', traits: ['EFF'], ap: 2, hp: 5 });
+
+    const rushState = makeBaseState({ turn: 4 });
+    rushState.players.A.battleArea = [makeUnit('A-R', rushUnit, { deployedTurn: 4 })];
+    rushState.players.B.battleArea = [
+      makeUnit('B-Z', zeonEnemy, { rested: true, deployedTurn: 1 }),
+      makeUnit('B-F', fedEnemy, { rested: true, deployedTurn: 1 }),
+    ];
+
+    expect(evaluateUnitEffectiveState(rushState.players.A.battleArea[0], rushState, 'A').canAttack).toBe(true);
+    expect(evaluateUnitEffectiveState(rushState.players.A.battleArea[0], rushState, 'A').canAttackPlayer).toBe(false);
+
+    const shieldFail = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: rushState },
+      playLine: [{ type: 'ATTACK_SHIELD', side: 'A', attackerId: 'A-R' }],
+      witness: {},
+    });
+    expect(shieldFail.legal).toBe(false);
+    if (!shieldFail.legal) expect(shieldFail.reason).toBe('SUMMON_SICKNESS');
+
+    const nonMatchFail = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: rushState },
+      playLine: [{ type: 'ATTACK_UNIT', side: 'A', attackerId: 'A-R', targetId: 'B-F' }],
+      witness: {},
+    });
+    expect(nonMatchFail.legal).toBe(false);
+    if (!nonMatchFail.legal) expect(nonMatchFail.reason).toBe('SUMMON_SICKNESS');
+
+    const okRush = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: rushState },
+      playLine: [
+        { type: 'ACTIVATE_ABILITY', side: 'A', sourceId: 'A-R', clauseIndex: 1 },
+        { type: 'ATTACK_UNIT', side: 'A', attackerId: 'A-R', targetId: 'B-Z' },
+      ],
+      witness: { modalChoices: [1], targets: [['B-Z']] },
+    });
+    expect(okRush.legal).toBe(true);
+    if (okRush.legal) {
+      const optTok = okRush.finalState.players.A.battleArea[1];
+      const cloneTok = okRush.finalState.players.A.battleArea[2];
+      expect(optTok.card.name).toBe('Strike Opt');
+      expect(optTok.card.compiledEffect?.keywords[0]?.name).toBe('First Strike');
+      expect(cloneTok.card.name).toBe('Rush Unit');
+      expect(cloneTok.card.ap).toBe(5);
+      expect(okRush.finalState.players.B.battleArea.some((u) => u.instanceId === 'B-Z')).toBe(false);
+    }
+
+    // ReplacementEffectAst.interceptedTarget + REST_OTHER
+    const repBase = makeCard({
+      cardNo: 'V3-REPBASE',
+      printId: 'V3-REPBASE',
+      type: 'BASE',
+      compiledEffect: {
+        cardNo: 'V3-REPBASE',
+        sourcePrintId: 'V3-REPBASE',
+        name: 'Guard Base',
+        type: 'BASE',
+        color: 'White',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'REPLACEMENT_EFFECT',
+            clauseIndex: 0,
+            raw: 'Rest this Base instead of resting an (Orb) Unit.',
+            scope: 'ACTIVE_ZONE',
+            intercepts: 'WOULD_REST',
+            subject: { owner: 'SELF', self: true },
+            interceptedTarget: { owner: 'SELF', cardType: 'UNIT', traits: ['Orb'] },
+            optional: true,
+            outcome: { kind: 'REST_OTHER', target: { owner: 'SELF', self: true } },
+            maxPerEventInstance: 1,
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+    const restCmd = makeCard({
+      cardNo: 'V3-REST',
+      printId: 'V3-REST',
+      type: 'COMMAND',
+      lv: 1,
+      cost: 1,
+      compiledEffect: {
+        cardNo: 'V3-REST',
+        sourcePrintId: 'V3-REST',
+        name: 'Rest Enemy',
+        type: 'COMMAND',
+        color: 'Green',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 0,
+            raw: 'Rest 1 enemy Unit.',
+            timings: ['MAIN'],
+            oncePerTurn: false,
+            steps: [{ action: 'REST', target: { owner: 'ENEMY', cardType: 'UNIT', count: 1 } }],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+    const repState = makeBaseState({ turn: 4 });
+    repState.players.A.activeResources = 4;
+    repState.players.A.hand = [restCmd];
+    repState.players.B.base = { instanceId: 'B-BASE', card: repBase, damage: 0 };
+    repState.players.B.battleArea = [
+      makeUnit('B-ORB', makeCard({ cardNo: 'BO', traits: ['Orb'] }), { deployedTurn: 1 }),
+      makeUnit('B-NON', makeCard({ cardNo: 'BN', traits: ['Zeon'] }), { deployedTurn: 1 }),
+    ];
+
+    const nonMatchRep = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: repState },
+      playLine: [{ type: 'PLAY_COMMAND', side: 'A', handIndex: 0 }],
+      witness: { targets: [['B-NON']] },
+    });
+    expect(nonMatchRep.legal).toBe(true);
+    if (nonMatchRep.legal) {
+      expect(nonMatchRep.finalState.players.B.battleArea.find((u) => u.instanceId === 'B-NON')?.rested).toBe(true);
+      expect(nonMatchRep.finalState.players.B.base?.rested).toBeFalsy();
+    }
+
+    const matchRep = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: repState },
+      playLine: [{ type: 'PLAY_COMMAND', side: 'A', handIndex: 0 }],
+      witness: { targets: [['B-ORB']], replacementChoices: [{ accept: true }] },
+    });
+    expect(matchRep.legal).toBe(true);
+    if (matchRep.legal) {
+      expect(matchRep.finalState.players.B.battleArea.find((u) => u.instanceId === 'B-ORB')?.rested).toBe(false);
+      expect(matchRep.finalState.players.B.base?.rested).toBe(true);
+    }
+
+    repState.players.B.base.rested = true;
+    const exhaustedRep = verifyPlayLine({
+      mode: { kind: 'CONCRETE_SNAPSHOT', state: repState },
+      playLine: [{ type: 'PLAY_COMMAND', side: 'A', handIndex: 0 }],
+      witness: { targets: [['B-ORB']] },
+    });
+    expect(exhaustedRep.legal).toBe(true);
+    if (exhaustedRep.legal) {
+      expect(exhaustedRep.finalState.players.B.battleArea.find((u) => u.instanceId === 'B-ORB')?.rested).toBe(true);
     }
   });
 });

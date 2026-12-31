@@ -1,8 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { CatalogPayload, GundamCardPrint, GundamPackage, RulesPayload } from '@/types/gundam';
-import { type CompiledCardEffect, type EffectShardFile } from '@/lib/effect-parser';
-import { COLLECTIONS_DIR, DATA_DIR, DEFAULT_RULES_PAYLOAD, EFFECTS_DIR, PACKAGES_FILE, RULES_FILE, resolveSafeCollectionPath } from './connection';
+import { EFFECT_SCHEMA_VERSION, type CompiledCardEffect, type EffectShardFile } from '@/lib/effect-parser';
+import { COLLECTIONS_DIR, DATA_DIR, DEFAULT_RULES_PAYLOAD, PACKAGES_FILE, resolveSafeCollectionPath } from './connection';
 
 export async function readSplitJsonCatalog(
   dataDir = DATA_DIR
@@ -116,21 +116,29 @@ export async function readCompiledEffectsFromShards(
   for (const file of files) {
     const shardPath = path.resolve(effectsDir, file);
     if (!shardPath.startsWith(effectsDir + path.sep)) continue;
+    let parsed: EffectShardFile;
     try {
-      const parsed = JSON.parse(await fs.readFile(shardPath, 'utf-8')) as EffectShardFile;
-      for (const [cardNo, eff] of Object.entries(parsed.effects ?? {})) {
-        map.set(cardNo, eff);
-      }
+      parsed = JSON.parse(await fs.readFile(shardPath, 'utf-8')) as EffectShardFile;
     } catch {
-      // ignore malformed or missing shard
+      // ignore malformed or unreadable shard
+      continue;
+    }
+    if (parsed.schemaVersion !== EFFECT_SCHEMA_VERSION) {
+      throw new Error(
+        `Effect shard ${file} has schemaVersion ${String(parsed.schemaVersion)}, expected ${EFFECT_SCHEMA_VERSION}. Run "npm run compile:effects".`
+      );
+    }
+    for (const [cardNo, eff] of Object.entries(parsed.effects ?? {})) {
+      map.set(cardNo, eff);
     }
   }
   return map;
 }
 
-export async function getLatestShardMtimeMs(): Promise<number> {
+export async function getLatestShardMtimeMs(dataDir = DATA_DIR): Promise<number> {
   let latest = 0;
-  for (const target of [PACKAGES_FILE, RULES_FILE]) {
+  const targets = [path.resolve(dataDir, 'packages.json'), path.resolve(dataDir, 'rules.json')];
+  for (const target of targets) {
     try {
       const st = await fs.stat(target);
       if (st.mtimeMs > latest) latest = st.mtimeMs;
@@ -138,7 +146,7 @@ export async function getLatestShardMtimeMs(): Promise<number> {
       // ignore
     }
   }
-  for (const dir of [COLLECTIONS_DIR, EFFECTS_DIR]) {
+  for (const dir of [path.resolve(dataDir, 'collections'), path.resolve(dataDir, 'effects')]) {
     try {
       const files = await fs.readdir(dir);
       for (const f of files) {

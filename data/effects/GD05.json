@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "setPrefix": "GD05",
   "cardCount": 130,
   "effects": {
@@ -943,7 +943,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -1324,7 +1325,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "COMMAND",
@@ -2838,8 +2840,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt",
-        "Board / Deploy"
+        "Removal / Disrupt"
       ]
     },
     "GD05-058": {
@@ -3461,7 +3462,8 @@
               "action": "LOOK_TOP",
               "count": 4,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "COMMAND",
@@ -4759,6 +4761,7 @@
               "action": "LOOK_TOP",
               "count": 1,
               "revealSearch": true,
+              "pickedDestination": "HAND",
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
