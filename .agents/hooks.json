@@ -1,0 +1,28 @@
+{
+  "ponytail-before-edit": {
+    "PostToolUse": [
+      {
+        "matcher": "lookup_skill|lookup_skills|view_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/ponytail-gate.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|multi_replace_file_content|edit_file|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/ponytail-gate.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
