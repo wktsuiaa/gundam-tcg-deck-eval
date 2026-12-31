@@ -1202,25 +1202,47 @@
       "type": "string",
       "enum": [
         "DEPLOY_FROM_TRASH",
+        "SELF_DAMAGE",
+        "SPECIAL_MOVE_ENGINE",
+        "PAIRED_COMMAND_MAIN",
+        "PAIRED_COMMAND_ACTION",
+        "SELF_SACRIFICE_TRIGGER",
+        "SELF_SACRIFICE_FODDER",
         "TRASH_COUNT_FUEL",
         "AP_THRESHOLD_5",
         "DAMAGED_ENEMY_TARGET",
         "RESTED_ENEMY_TARGET",
-        "PLAYER_LV_UP",
-        "RESOURCE_RAMP",
         "AP_REDUCTION",
-        "SELF_DAMAGE"
+        "RESOURCE_RAMP",
+        "PLAYER_LV_UP",
+        "FRIENDLY_BASE_SUPPORT"
       ]
     },
     "EffectStyleTag": {
       "type": "string",
       "enum": [
-        "Attack / Ping",
-        "Board / Deploy",
-        "Removal / Disrupt",
-        "Draw / Recursion",
-        "Resource / Ramp",
-        "Link / Synergy"
+        "Direct Damage",
+        "AP Boost",
+        "Combat Keywords",
+        "Combat Mobility",
+        "Enemy Destroy",
+        "Bounce & Deck",
+        "Rest & Disrupt",
+        "AP Shrink",
+        "Blocker & Ready",
+        "Repair & Heal",
+        "Damage Shield",
+        "Token & Deploy",
+        "Card Draw",
+        "Deck Search",
+        "Trash Payoff",
+        "Ramp & Cost",
+        "Pair Utility",
+        "Link Payoff",
+        "Trash Fuel",
+        "Death Trigger",
+        "Self-Damage",
+        "Self-Sacrifice"
       ]
     },
     "CardSynergyProfile": {
@@ -1232,22 +1254,87 @@
         "enables": { "type": "array", "items": { "$ref": "#/$defs/SynergyNodeKey" } }
       }
     },
-    "EffectPrerequisite": {
+    "PrerequisiteCardType": {
+      "type": "string",
+      "enum": ["UNIT", "PILOT", "BASE", "COMMAND"]
+    },
+    "TeammateFilterSpec": {
       "type": "object",
-      "required": ["kind", "minCopies", "primaryClause", "reason"],
       "additionalProperties": false,
       "properties": {
-        "kind": { "type": "string", "enum": ["TRAIT", "COLOR", "CARD_TYPE", "NAME", "LINK"] },
-        "trait": { "type": "string" },
+        "cardType": { "$ref": "#/$defs/PrerequisiteCardType" },
+        "cardTypes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/PrerequisiteCardType" }
+        },
+        "traits": { "type": "array", "minItems": 1, "items": { "type": "string" } },
         "color": { "$ref": "#/$defs/CardColor" },
-        "cardType": { "type": "string", "enum": ["UNIT", "PILOT", "BASE", "COMMAND", "CARD"] },
-        "nameContains": { "type": "string" },
-        "anyNames": { "type": "array", "items": { "type": "string" } },
-        "anyTraits": { "type": "array", "items": { "type": "string" } },
-        "minCopies": { "type": "integer", "enum": [4, 8] },
-        "primaryClause": { "type": "boolean" },
-        "reason": { "type": "string" }
+        "notColor": { "$ref": "#/$defs/CardColor" },
+        "names": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "lvMin": { "type": "integer", "minimum": 0 },
+        "lvMax": { "type": "integer", "minimum": 0 },
+        "keyword": { "$ref": "#/$defs/KeywordName" },
+        "excludeKeyword": { "$ref": "#/$defs/KeywordName" },
+        "zone": { "type": "string", "enum": ["DECK", "HAND", "TRASH", "BATTLE_AREA"] }
       }
+    },
+    "HardEngineRequirement": {
+      "type": "string",
+      "enum": [
+        "DEPLOY_FROM_TRASH",
+        "SELF_DAMAGE",
+        "SELF_SACRIFICE",
+        "PAIRED_COMMAND_MAIN",
+        "PAIRED_COMMAND_ACTION"
+      ]
+    },
+    "EffectPrerequisite": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "drawWindow", "minHits", "primaryClause"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "TEAMMATE_FILTER" },
+            "filter": { "$ref": "#/$defs/TeammateFilterSpec" },
+            "anyOf": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "$ref": "#/$defs/TeammateFilterSpec" }
+            },
+            "drawWindow": { "type": "integer", "minimum": 1 },
+            "minHits": { "type": "integer", "minimum": 1 },
+            "primaryClause": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "cardType", "drawWindow", "minHits", "primaryClause"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "LINK" },
+            "cardType": { "type": "string", "enum": ["PILOT", "UNIT"] },
+            "names": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "traits": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "drawWindow": { "type": "integer", "minimum": 1 },
+            "minHits": { "type": "integer", "minimum": 1 },
+            "primaryClause": { "const": false }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "engine", "drawWindow", "minHits", "primaryClause"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "ENGINE" },
+            "engine": { "$ref": "#/$defs/HardEngineRequirement" },
+            "drawWindow": { "type": "integer", "minimum": 1 },
+            "minHits": { "type": "integer", "minimum": 1 },
+            "primaryClause": { "type": "boolean" }
+          }
+        }
+      ]
     },
     "ProhibitionRule": {
       "type": "string",

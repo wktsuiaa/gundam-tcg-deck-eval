@@ -54,7 +54,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Combat Mobility",
+        "Damage Shield"
       ]
     },
     "ST10-002": {
@@ -128,15 +129,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "Trash Payoff"
       ]
     },
     "ST10-003": {
@@ -173,7 +180,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal"
       ]
     },
     "ST10-005": {
@@ -254,8 +261,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Bounce & Deck",
+        "Pair Utility"
       ]
     },
     "ST10-007": {
@@ -325,24 +332,40 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyTraits": [
+          "traits": [
             "G Generation"
           ],
-          "minCopies": 4,
-          "reason": "Link requires (G Generation) Trait",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": false
+        },
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "COMMAND",
+            "lvMax": 4,
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Trash Payoff",
+        "Link Payoff"
       ]
     },
     "ST10-008": {
@@ -410,15 +433,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw",
+        "Trash Payoff",
+        "Trash Fuel"
       ]
     },
     "ST10-009": {
@@ -440,7 +470,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST10-010": {
@@ -462,7 +492,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST10-011": {
@@ -549,21 +579,21 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Kamille Bidan"
           ],
-          "anyTraits": [
+          "traits": [
             "G Generation",
             "Attack"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Kamille Bidan]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "Link Payoff"
       ]
     },
     "ST10-012": {
@@ -632,8 +662,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "AP Shrink",
+        "Pair Utility"
       ]
     },
     "ST10-013": {
@@ -715,7 +745,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "AP Boost",
+        "Repair & Heal"
       ]
     },
     "ST10-014": {
@@ -790,17 +821,23 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "HAND"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Resource / Ramp",
-        "Draw / Recursion"
+        "Card Draw",
+        "Ramp & Cost",
+        "Trash Fuel"
       ]
     },
     "ST10-015": {
@@ -868,21 +905,27 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "PAIRED_COMMAND_ACTION",
           "AP_REDUCTION"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "AP Shrink"
       ]
     },
     "ST10-016": {
@@ -935,20 +978,27 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal"
       ]
     }
   }

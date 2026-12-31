@@ -117,9 +117,9 @@ Shards omit volatile timestamps so repeated compiler runs are byte-for-byte idem
 | `color` | `CardColor` | `Blue \| Green \| Red \| Purple \| White \| Colorless`. |
 | `keywords` | `KeywordAbility[]` | Innate **Keyword Abilities** outside timing headers: `{ name: KeywordName, value: integer \| null }`. |
 | `abilities` | `AbilityAst[]` | Ordered AST nodes discriminated by `kind`: `EFFECT_CLAUSE`, `REPLACEMENT_EFFECT`, `CONTINUOUS_MODIFIER`, `CUSTOM_HOOK`, or `DIAGNOSTIC`. (`clauses` was removed in `schemaVersion: 2`.) |
-| `synergy` | `CardSynergyProfile` | `{ requires: SynergyNodeKey[], enables: SynergyNodeKey[] }` for Knowledge Map edges. |
-| `prerequisites` | `EffectPrerequisite[]` | Deck-composition requirements (`{ kind: "TRAIT" \| "COLOR" \| "CARD_TYPE" \| "NAME" \| "LINK", trait?, color?, cardType?, nameContains?, anyNames?, anyTraits?, minCopies: 4 \| 8, primaryClause, reason }`). |
-| `effectStyles` | `EffectStyleTag[]` | Pre-compiled **Effect Styles** (`Attack / Ping`, `Board / Deploy`, `Removal / Disrupt`, `Draw / Recursion`, `Resource / Ramp`, `Link / Synergy`). |
+| `synergy` | `CardSynergyProfile` | `{ requires: SynergyNodeKey[], enables: SynergyNodeKey[] }` across 15 Tier 1 (hard engine / exact-timing paired Command Pilot) and Tier 2 (verified setup-to-payoff) channels. |
+| `prerequisites` | `EffectPrerequisite[]` | Prose-free discriminated union (`TEAMMATE_FILTER` composite filter with `drawWindow`/`minHits`, `LINK`, or hard `ENGINE` requirement) evaluated via 50-card hypergeometric odds. |
+| `effectStyles` | `EffectStyleTag[]` | Pre-compiled system-computed **Effect Styles** (22 styles across 6 folders separating Payoffs from Setup/Self-Cost per `ADR-0008`). |
 
 ### `AbilityAst` Variants (`schemaVersion: 3`)
 

@@ -49,16 +49,22 @@
       },
       "prerequisites": [
         {
-          "kind": "NAME",
-          "nameContains": "Impulse Gundam",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires \"Impulse Gundam\" UNIT",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "names": [
+              "Impulse Gundam"
+            ],
+            "lvMin": 4,
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Trash Payoff"
       ]
     },
     "ST09-002": {
@@ -93,21 +99,31 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Minerva Squad",
-          "cardType": "UNIT",
-          "minCopies": 8,
-          "reason": "Requires (Minerva Squad) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Minerva Squad"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Trash Payoff",
+        "Death Trigger"
       ]
     },
     "ST09-003": {
@@ -163,30 +179,37 @@
           "TRASH_COUNT_FUEL",
           "AP_REDUCTION"
         ],
-        "enables": []
+        "enables": [
+          "DAMAGED_ENEMY_TARGET"
+        ]
       },
       "prerequisites": [
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Athrun Zala"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Athrun Zala]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "COLOR",
-          "color": "Purple",
-          "minCopies": 8,
-          "reason": "Requires 5+ Purple cards in trash",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "color": "Purple",
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Link / Synergy"
+        "Direct Damage",
+        "Combat Keywords",
+        "Trash Payoff",
+        "Link Payoff"
       ]
     },
     "ST09-004": {
@@ -227,13 +250,15 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "FRIENDLY_BASE_SUPPORT"
+        ],
         "enables": []
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy",
-        "Attack / Ping"
+        "Combat Keywords",
+        "Blocker & Ready"
       ]
     },
     "ST09-005": {
@@ -303,9 +328,18 @@
         ],
         "enables": []
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "ENGINE",
+          "engine": "DEPLOY_FROM_TRASH",
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": true
+        }
+      ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Enemy Destroy",
+        "Trash Payoff"
       ]
     },
     "ST09-007": {
@@ -327,7 +361,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST09-008": {
@@ -394,16 +428,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Minerva Squad",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Minerva Squad) Unit",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Minerva Squad"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Resource / Ramp"
+        "Ramp & Cost"
       ]
     },
     "ST09-009": {
@@ -459,7 +498,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Enemy Destroy"
       ]
     },
     "ST09-010": {
@@ -518,12 +557,14 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "TRASH_COUNT_FUEL"
+          "TRASH_COUNT_FUEL",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search",
+        "Trash Fuel"
       ]
     }
   }

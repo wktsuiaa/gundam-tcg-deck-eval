@@ -45,7 +45,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords",
+        "Combat Mobility"
       ]
     },
     "ST02-002": {
@@ -81,7 +82,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Resource / Ramp"
+        "Ramp & Cost"
       ]
     },
     "ST02-003": {
@@ -137,8 +138,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Direct Damage",
+        "Pair Utility"
       ]
     },
     "ST02-004": {
@@ -207,7 +208,9 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "Combat Mobility"
+      ]
     },
     "ST02-007": {
       "cardNo": "ST02-007",
@@ -243,7 +246,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST02-009": {
@@ -265,7 +268,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST02-010": {
@@ -357,19 +360,21 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Heero Yuy"
           ],
-          "anyTraits": [
+          "traits": [
             "Operation Meteor"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Heero Yuy]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "AP Boost",
+        "Repair & Heal",
+        "Link Payoff"
       ]
     },
     "ST02-011": {
@@ -443,20 +448,20 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Zechs Merquise"
           ],
-          "anyTraits": [
+          "traits": [
             "OZ"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Zechs Merquise]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Card Draw",
+        "Link Payoff"
       ]
     },
     "ST02-012": {
@@ -517,11 +522,13 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_MAIN"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "ST02-013": {
@@ -573,11 +580,13 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "ST02-014": {
@@ -645,7 +654,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt"
       ]
     },
     "ST02-015": {
@@ -694,11 +703,13 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search"
       ]
     },
     "ST02-016": {
@@ -790,19 +801,28 @@
         "requires": [
           "TRASH_COUNT_FUEL"
         ],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER",
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "NAME",
-          "nameContains": "Corsica Base",
-          "minCopies": 8,
-          "reason": "Requires 1+ Corsica Base cards in trash",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "names": [
+              "Corsica Base"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy",
+        "Trash Payoff"
       ]
     }
   }

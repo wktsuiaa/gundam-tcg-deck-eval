@@ -77,7 +77,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "Trash Payoff"
       ]
     },
     "EB01-002": {
@@ -178,27 +179,33 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyTraits": [
+          "traits": [
             "G Generation"
           ],
-          "minCopies": 4,
-          "reason": "Link requires (G Generation) Trait",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt",
-        "Link / Synergy"
+        "Combat Mobility",
+        "Rest & Disrupt",
+        "Link Payoff"
       ]
     },
     "EB01-003": {
@@ -256,9 +263,9 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy",
-        "Removal / Disrupt",
-        "Draw / Recursion"
+        "Rest & Disrupt",
+        "Repair & Heal",
+        "Card Draw"
       ]
     },
     "EB01-004": {
@@ -327,8 +334,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy",
-        "Attack / Ping"
+        "Direct Damage",
+        "Repair & Heal"
       ]
     },
     "EB01-005": {
@@ -385,7 +392,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw"
       ]
     },
     "EB01-006": {
@@ -439,7 +446,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal"
       ]
     },
     "EB01-007": {
@@ -525,15 +532,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal",
+        "Trash Payoff"
       ]
     },
     "EB01-009": {
@@ -590,7 +603,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt"
       ]
     },
     "EB01-010": {
@@ -666,15 +679,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage",
+        "Trash Payoff"
       ]
     },
     "EB01-011": {
@@ -696,7 +715,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "EB01-012": {
@@ -751,12 +770,12 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": [
-          "AP_THRESHOLD_5"
-        ]
+        "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "EB01-014": {
       "cardNo": "EB01-014",
@@ -798,7 +817,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "EB01-015": {
@@ -854,15 +873,18 @@
       ],
       "synergy": {
         "requires": [
+          "SELF_SACRIFICE_TRIGGER",
           "RESTED_ENEMY_TARGET"
         ],
         "enables": [
+          "SELF_SACRIFICE_FODDER",
           "DAMAGED_ENEMY_TARGET"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage",
+        "Death Trigger"
       ]
     },
     "EB01-016": {
@@ -910,12 +932,17 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw",
+        "Death Trigger"
       ]
     },
     "EB01-018": {
@@ -965,7 +992,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal"
       ]
     },
     "EB01-019": {
@@ -1015,7 +1042,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "EB01-020": {
@@ -1076,17 +1103,17 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyTraits": [
+          "traits": [
             "Durability"
           ],
-          "minCopies": 4,
-          "reason": "Link requires (Durability) Trait",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Board / Deploy"
+        "Repair & Heal",
+        "Link Payoff"
       ]
     },
     "EB01-021": {
@@ -1141,26 +1168,37 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) Pilot",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 8,
-          "reason": "Requires 2+ (G Generation) UNIT cards in trash",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Link / Synergy",
-        "Resource / Ramp"
+        "Combat Keywords",
+        "Trash Payoff",
+        "Ramp & Cost",
+        "Pair Utility"
       ]
     },
     "EB01-022": {
@@ -1216,24 +1254,34 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_FODDER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_TRIGGER",
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "PILOT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) Pilot",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping",
-        "Link / Synergy",
-        "Removal / Disrupt",
-        "Board / Deploy"
+        "Combat Keywords",
+        "Token & Deploy",
+        "Pair Utility",
+        "Self-Sacrifice"
       ]
     },
     "EB01-023": {
@@ -1278,7 +1326,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search"
       ]
     },
     "EB01-024": {
@@ -1339,7 +1387,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage",
+        "Combat Keywords"
       ]
     },
     "EB01-025": {
@@ -1425,17 +1474,23 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Resource / Ramp",
-        "Link / Synergy",
-        "Board / Deploy"
+        "Damage Shield",
+        "Trash Payoff",
+        "Ramp & Cost",
+        "Pair Utility"
       ]
     },
     "EB01-026": {
@@ -1527,23 +1582,34 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) target",
-          "primaryClause": false
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": true
         },
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
-          "primaryClause": false
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords",
+        "Trash Payoff"
       ]
     },
     "EB01-028": {
@@ -1598,7 +1664,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "EB01-029": {
@@ -1639,11 +1705,13 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "DAMAGED_ENEMY_TARGET"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "EB01-030": {
@@ -1691,16 +1759,23 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 8,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "lvMin": 3,
+            "lvMax": 3,
+            "zone": "DECK"
+          },
+          "drawWindow": 3,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search"
       ]
     },
     "EB01-031": {
@@ -1739,7 +1814,9 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "Combat Mobility"
+      ]
     },
     "EB01-032": {
       "cardNo": "EB01-032",
@@ -1808,7 +1885,9 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "EB01-034": {
       "cardNo": "EB01-034",
@@ -1865,25 +1944,32 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyTraits": [
+          "traits": [
             "G Generation"
           ],
-          "minCopies": 4,
-          "reason": "Link requires (G Generation) Trait",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 8,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "lvMin": 3,
+            "lvMax": 3,
+            "zone": "DECK"
+          },
+          "drawWindow": 3,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Deck Search",
+        "Link Payoff"
       ]
     },
     "EB01-035": {
@@ -1938,16 +2024,23 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "lvMin": 3,
+            "lvMax": 3,
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "EB01-036": {
@@ -1989,7 +2082,9 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "EB01-037": {
       "cardNo": "EB01-037",
@@ -2037,7 +2132,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "EB01-038": {
@@ -2073,7 +2168,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Resource / Ramp"
+        "Ramp & Cost"
       ]
     },
     "EB01-039": {
@@ -2119,7 +2214,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Resource / Ramp"
+        "Ramp & Cost"
       ]
     },
     "EB01-040": {
@@ -2179,7 +2274,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "EB01-041": {
@@ -2239,8 +2334,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping",
-        "Removal / Disrupt"
+        "Combat Keywords",
+        "Bounce & Deck"
       ]
     },
     "EB01-042": {
@@ -2303,7 +2398,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "EB01-043": {
@@ -2363,9 +2458,21 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "keyword": "Blocker",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": true
+        }
+      ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "AP Shrink"
       ]
     },
     "EB01-044": {
@@ -2423,8 +2530,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy",
-        "Removal / Disrupt"
+        "Bounce & Deck",
+        "Blocker & Ready"
       ]
     },
     "EB01-045": {
@@ -2480,9 +2587,9 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping",
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Combat Keywords",
+        "Bounce & Deck",
+        "Pair Utility"
       ]
     },
     "EB01-046": {
@@ -2538,8 +2645,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "AP Shrink",
+        "Pair Utility"
       ]
     },
     "EB01-047": {
@@ -2602,16 +2709,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Combat Keywords",
+        "Trash Payoff",
+        "Pair Utility"
       ]
     },
     "EB01-048": {
@@ -2633,7 +2746,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "EB01-049": {
@@ -2681,16 +2794,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "keyword": "Blocker",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "EB01-050": {
@@ -2755,9 +2874,21 @@
           "AP_REDUCTION"
         ]
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "lvMin": 3,
+            "zone": "DECK"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "AP Shrink",
+        "Trash Fuel"
       ]
     },
     "EB01-051": {
@@ -2828,7 +2959,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Bounce & Deck"
       ]
     },
     "EB01-053": {
@@ -2865,7 +2996,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "EB01-055": {
@@ -2917,7 +3048,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "EB01-056": {
@@ -3013,9 +3144,22 @@
         "requires": [],
         "enables": []
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "lvMin": 3,
+            "lvMax": 3,
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Bounce & Deck"
       ]
     },
     "EB01-058": {
@@ -3057,7 +3201,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "EB01-059": {
@@ -3119,17 +3263,17 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Daryl Lorenz"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Daryl Lorenz]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Resource / Ramp"
+        "Ramp & Cost",
+        "Link Payoff"
       ]
     },
     "EB01-060": {
@@ -3201,16 +3345,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Bounce & Deck",
+        "Trash Payoff",
+        "Pair Utility"
       ]
     },
     "EB01-061": {
@@ -3286,17 +3436,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "Pair Utility"
       ]
     },
     "EB01-062": {
@@ -3366,7 +3521,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw"
       ]
     },
     "EB01-063": {
@@ -3426,7 +3581,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal"
       ]
     },
     "EB01-064": {
@@ -3482,7 +3637,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "EB01-065": {
@@ -3565,29 +3720,34 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Meir Siva"
           ],
-          "anyTraits": [
+          "traits": [
             "G Generation",
             "Attack"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Meir Siva]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Combat Keywords",
+        "Link Payoff"
       ]
     },
     "EB01-066": {
@@ -3659,16 +3819,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Combat Mobility",
+        "Pair Utility"
       ]
     },
     "EB01-067": {
@@ -3728,17 +3894,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 8,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "DECK"
+          },
+          "drawWindow": 3,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Deck Search",
+        "Pair Utility"
       ]
     },
     "EB01-068": {
@@ -3798,27 +3969,30 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
         "enables": []
       },
       "prerequisites": [
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Chall Acustica"
           ],
-          "anyTraits": [
+          "traits": [
             "G Generation",
             "Attack"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Chall Acustica]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Link Payoff",
+        "Death Trigger"
       ]
     },
     "EB01-069": {
@@ -3885,8 +4059,22 @@
           "AP_THRESHOLD_5"
         ]
       },
-      "prerequisites": [],
-      "effectStyles": []
+      "prerequisites": [
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "keyword": "Blocker",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": false
+        }
+      ],
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "EB01-070": {
       "cardNo": "EB01-070",
@@ -3970,20 +4158,21 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Daryl Lorenz"
           ],
-          "anyTraits": [
+          "traits": [
             "G Generation",
             "Support"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Daryl Lorenz]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "AP Boost",
+        "Link Payoff"
       ]
     },
     "EB01-071": {
@@ -4048,20 +4237,21 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Ittou Tsurugi"
           ],
-          "anyTraits": [
+          "traits": [
             "G Generation",
             "Attack"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Ittou Tsurugi]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "AP Boost",
+        "Link Payoff"
       ]
     },
     "EB01-072": {
@@ -4145,10 +4335,22 @@
           "RESTED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "keyword": "Blocker",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
-        "Link / Synergy",
-        "Removal / Disrupt"
+        "Rest & Disrupt",
+        "Pair Utility"
       ]
     },
     "EB01-073": {
@@ -4203,7 +4405,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw"
       ]
     },
     "EB01-074": {
@@ -4323,16 +4525,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt"
       ]
     },
     "EB01-075": {
@@ -4388,7 +4595,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt"
       ]
     },
     "EB01-076": {
@@ -4448,20 +4655,28 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal"
       ]
     },
     "EB01-077": {
@@ -4529,16 +4744,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt"
       ]
     },
     "EB01-078": {
@@ -4582,7 +4802,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search"
       ]
     },
     "EB01-079": {
@@ -4640,16 +4860,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "EB01-080": {
@@ -4714,10 +4939,15 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "Combat Mobility"
+      ]
     },
     "EB01-081": {
       "cardNo": "EB01-081",
@@ -4784,7 +5014,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Bounce & Deck"
       ]
     },
     "EB01-082": {
@@ -4853,7 +5083,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Bounce & Deck"
       ]
     },
     "EB01-083": {
@@ -4906,7 +5136,9 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "EB01-084": {
       "cardNo": "EB01-084",
@@ -4975,10 +5207,16 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [],
-      "effectStyles": []
+      "effectStyles": [
+        "Rest & Disrupt",
+        "Blocker & Ready"
+      ]
     },
     "EB01-085": {
       "cardNo": "EB01-085",
@@ -5063,22 +5301,28 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "RESTED_ENEMY_TARGET"
+          "RESTED_ENEMY_TARGET",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "color": "Blue",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "color": "Blue",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Rest & Disrupt"
       ]
     },
     "EB01-086": {
@@ -5155,20 +5399,28 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal",
+        "Link Payoff"
       ]
     },
     "EB01-087": {
@@ -5263,21 +5515,28 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "color": "Green",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "color": "Green",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal"
       ]
     },
     "EB01-088": {
@@ -5342,20 +5601,30 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "AP_THRESHOLD_5"
+          "AP_THRESHOLD_5",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "lvMin": 3,
+            "lvMax": 3,
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "EB01-089": {
       "cardNo": "EB01-089",
@@ -5436,20 +5705,29 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "G Generation",
-          "color": "White",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (G Generation) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "G Generation"
+            ],
+            "color": "White",
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "Blocker & Ready"
+      ]
     },
     "EB01-090": {
       "cardNo": "EB01-090",
@@ -5525,11 +5803,13 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Bounce & Deck"
       ]
     }
   }

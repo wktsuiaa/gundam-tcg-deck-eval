@@ -9,11 +9,15 @@ import type {
 } from '@/types/gundam';
 import { doesPilotLinkUnit } from '@/lib/gundam-keywords';
 import {
+  evaluatePrerequisiteOdds,
+  formatPrerequisiteLabel,
+  matchesEffectPrerequisite,
+} from '@/lib/effect-parser';
+import {
   SYNERGY_EDGE_LABELS,
   analyzeCardMeta,
   extractLinkSearchHint,
   layoutSynergyPods,
-  matchesSelectorTraitOrName,
 } from './synergy-graph-meta';
 
 export function buildDeckSynergyGraph(
@@ -89,22 +93,24 @@ export function buildDeckSynergyGraph(
     }
   }
 
-  // 2. AST-Targeted Trait / Name Synergies + Passive Trait Clusters
+  // 2. AST-Targeted Composite Trait / Name Synergies + Passive Trait Clusters
   for (const m of metas) {
     const prereqs = m.card.compiledEffect?.prerequisites ?? [];
     for (const p of prereqs) {
-      if (p.kind !== 'TRAIT' && p.kind !== 'NAME') continue;
+      if (p.kind !== 'TEAMMATE_FILTER') continue;
+      const spec = p.filter ?? p.anyOf?.[0];
+      if (!spec?.traits?.length && !spec?.names?.length && !spec?.keyword) continue;
+      const tag = spec.traits?.[0] ? `(${spec.traits[0]})` : spec.names?.[0] ?? (spec.keyword ? `<${spec.keyword}>` : 'Match');
+      const label = formatPrerequisiteLabel(p);
       for (const other of metas) {
         if (other.card.cardNo === m.card.cardNo) continue;
-        if (p.cardType && p.cardType !== 'CARD' && other.card.type !== p.cardType) continue;
-        if (matchesSelectorTraitOrName(other.card, p.trait, p.anyTraits, p.nameContains, p.anyNames)) {
-          const tag = p.trait ? `(${p.trait})` : p.nameContains ?? p.anyNames?.[0] ?? 'Match';
+        if (matchesEffectPrerequisite(other.card, p, m.card)) {
           addEdge(
             m.card.cardNo,
             other.card.cardNo,
             'TRAIT_SYNERGY',
             tag,
-            `${m.card.name} interacts with ${tag} card ${other.card.name} (${p.reason}).`
+            `${m.card.name} interacts with ${tag} card ${other.card.name} (${label}).`
           );
         }
       }
@@ -194,20 +200,20 @@ export function buildDeckSynergyGraph(
     }
   }
 
-  // 4. Removal / Bounce / Destruction Triggers & Trash Fuel
-  const destructionTriggers = metas.filter((m) => m.hasDestructionTrigger);
+  // 4. Self-Sacrifice -> Death Triggers & Trash Fuel (zero enemy-removal to friendly 【Destroyed】 links)
+  const destructionTriggers = metas.filter((m) => m.requires.has('SELF_SACRIFICE_TRIGGER'));
   const trashPayoffs = metas.filter(
     (m) => m.requires.has('TRASH_COUNT_FUEL') || m.requires.has('DEPLOY_FROM_TRASH')
   );
   for (const m of metas) {
-    if (m.hasBounceOrDestroyOrDamage) {
+    if (m.enables.has('SELF_SACRIFICE_TRIGGER')) {
       for (const dt of destructionTriggers) {
         addEdge(
           m.card.cardNo,
           dt.card.cardNo,
           'REMOVAL_TRIGGER',
-          'Trigger Chain',
-          `${m.card.name} interacts with destruction-trigger timing on ${dt.card.name}.`
+          'Sacrifice → Death Trigger',
+          `${m.card.name} sacrifices friendly Units to trigger ${dt.card.name}.`
         );
       }
     }
@@ -245,17 +251,22 @@ export function buildDeckSynergyGraph(
   const topEndNodes = metas.filter((m) => (m.card.lv ?? 0) >= 5 || (m.card.cost ?? 0) >= 4);
   for (const payoff of metas) {
     for (const key of payoff.requires) {
-      if (key === 'TRASH_COUNT_FUEL' || key === 'DEPLOY_FROM_TRASH') continue;
+      if (key === 'TRASH_COUNT_FUEL' || key === 'DEPLOY_FROM_TRASH' || key === 'SELF_SACRIFICE_TRIGGER') continue;
       for (const enabler of metas) {
-        if (enabler.enables.has(key)) {
-          addEdge(
-            enabler.card.cardNo,
-            payoff.card.cardNo,
-            'RESOURCE_ENGINE',
-            SYNERGY_EDGE_LABELS[key],
-            `${enabler.card.name} enables ${SYNERGY_EDGE_LABELS[key]} for ${payoff.card.name}.`
-          );
+        if (!enabler.enables.has(key)) continue;
+        if (
+          (key === 'PAIRED_COMMAND_MAIN' || key === 'PAIRED_COMMAND_ACTION') &&
+          !doesPilotLinkUnit(enabler.card, payoff.card)
+        ) {
+          continue;
         }
+        addEdge(
+          enabler.card.cardNo,
+          payoff.card.cardNo,
+          'RESOURCE_ENGINE',
+          SYNERGY_EDGE_LABELS[key],
+          `${enabler.card.name} enables ${SYNERGY_EDGE_LABELS[key]} for ${payoff.card.name}.`
+        );
       }
     }
   }
@@ -297,6 +308,8 @@ export function buildDeckSynergyGraph(
     flawsByCard.set(flaw.cardNo, list);
   };
 
+  const deckEntries = metas.map((x) => ({ card: x.card, qty: x.qty }));
+
   for (const m of metas) {
     const cardNo = m.card.cardNo;
     const linkDeg = linkDegreeMap.get(cardNo) ?? 0;
@@ -337,17 +350,9 @@ export function buildDeckSynergyGraph(
       }
       for (const p of m.card.compiledEffect?.prerequisites ?? []) {
         if (p.kind === 'LINK') continue;
-        const matchingCopies = metas
-          .filter((other) => {
-            if (other.card.cardNo === cardNo) return false;
-            if (p.cardType && p.cardType !== 'CARD' && other.card.type !== p.cardType) return false;
-            if (p.kind === 'COLOR') return other.card.color === p.color;
-            if (p.kind === 'CARD_TYPE') return true;
-            return matchesSelectorTraitOrName(other.card, p.trait, p.anyTraits, p.nameContains, p.anyNames);
-          })
-          .reduce((sum, other) => sum + other.qty, 0);
-        if (matchingCopies < p.minCopies) {
-          reasons.push(`${p.reason} (${matchingCopies}/${p.minCopies} copies)`);
+        const odds = evaluatePrerequisiteOdds(m.card, p, deckEntries, 50);
+        if (odds.status !== 'RELIABLE') {
+          reasons.push(`${formatPrerequisiteLabel(p)} (${odds.displayText})`);
         }
       }
       if (earlyEnablerCopies < 6) {

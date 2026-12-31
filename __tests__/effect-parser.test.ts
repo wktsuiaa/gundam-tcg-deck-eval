@@ -5,8 +5,14 @@ import type { GundamCardPrint } from '@/types/gundam';
 import { getAbilitySteps, parseCardAbilities, type AbilityAst } from '@/lib/cfg-parser';
 import {
   compileCardEffect,
+  evaluateCardPairSynergy,
+  evaluateCardPrerequisitesInDeck,
+  evaluateEffectStyleRules,
+  evaluatePrerequisiteOdds,
   extractEffectPrerequisites,
+  formatPrerequisiteLabel,
   getEffectSetPrefix,
+  matchesEffectPrerequisite,
   type CompiledCardEffect,
   type EffectShardFile,
   type EffectStep,
@@ -178,13 +184,23 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
     });
 
     const prereq112 = extractEffectPrerequisites(gd112);
-    expect(prereq112.some((p) => p.trait === 'MF' && p.primaryClause && p.minCopies === 4)).toBe(true);
+    expect(
+      prereq112.some(
+        (p) => p.kind === 'TEAMMATE_FILTER' && p.filter?.traits?.includes('MF') && p.primaryClause && p.minHits === 1
+      )
+    ).toBe(true);
 
     const prereq121 = extractEffectPrerequisites(corpus.get('GD05-121')!);
-    expect(prereq121.some((p) => p.trait === 'MF' && !p.primaryClause)).toBe(true);
+    expect(
+      prereq121.some((p) => p.kind === 'TEAMMATE_FILTER' && p.filter?.traits?.includes('MF') && !p.primaryClause)
+    ).toBe(true);
 
     const prereq4116 = extractEffectPrerequisites(corpus.get('GD04-116')!);
-    expect(prereq4116.some((p) => p.trait === 'Minerva Squad' && p.minCopies === 8)).toBe(true);
+    expect(
+      prereq4116.some(
+        (p) => p.kind === 'TEAMMATE_FILTER' && p.filter?.traits?.includes('Minerva Squad') && p.minHits === 2
+      )
+    ).toBe(true);
   });
 
   it('parses GD06-001, GD06-002, GD06-003, and GD06-009 with exact triggers, conditions, and 1 HP selector', () => {
@@ -292,7 +308,7 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
       raw: '[Athrun Zala]',
     });
     expect(
-      st09003.prerequisites.some((p) => p.kind === 'LINK' && p.cardType === 'PILOT' && p.anyNames?.includes('Athrun Zala') && !p.primaryClause)
+      st09003.prerequisites.some((p) => p.kind === 'LINK' && p.cardType === 'PILOT' && p.names?.includes('Athrun Zala') && !p.primaryClause)
     ).toBe(true);
 
     const gd01088 = compileCardEffect(corpus.get('GD01-088')!);
@@ -302,7 +318,7 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
       names: ['Banagher Links'],
     });
     expect(
-      gd01088.prerequisites.some((p) => p.kind === 'LINK' && p.cardType === 'UNIT' && p.anyNames?.includes('Banagher Links') && !p.primaryClause)
+      gd01088.prerequisites.some((p) => p.kind === 'LINK' && p.cardType === 'UNIT' && p.names?.includes('Banagher Links') && !p.primaryClause)
     ).toBe(true);
 
     const eb01076 = compileCardEffect(corpus.get('EB01-076')!);
@@ -423,7 +439,7 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
     const st14015 = compileCardEffect(corpus.get('ST14-015')!);
     expect(st14015.synergy.enables).toEqual(expect.arrayContaining(['RESOURCE_RAMP', 'PLAYER_LV_UP']));
     expect(st14015.synergy.requires).toEqual([]);
-    expect(st14015.effectStyles).toContain('Resource / Ramp');
+    expect(st14015.effectStyles).toContain('Ramp & Cost');
 
     const st14009 = compileCardEffect(corpus.get('ST14-009')!);
     expect(st14009.synergy.enables).toContain('RESOURCE_RAMP');
@@ -446,7 +462,8 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
 
     const eb01039 = compileCardEffect(corpus.get('EB01-039')!);
     expect(eb01039.synergy.enables).not.toContain('RESOURCE_RAMP');
-    expect(eb01039.effectStyles).toContain('Resource / Ramp');
+    expect(eb01039.synergy.enables).not.toContain('AP_THRESHOLD_5');
+    expect(eb01039.effectStyles).toContain('Ramp & Cost');
 
     const enemyDiscard = compileCardEffect({
       cardNo: 'TST-EDISC',
@@ -458,6 +475,8 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
       effect: '【Main】Your opponent discards 1 card.',
     });
     expect(enemyDiscard.synergy.enables).not.toContain('TRASH_COUNT_FUEL');
+    expect(enemyDiscard.effectStyles).toContain('Rest & Disrupt');
+    expect(enemyDiscard.effectStyles).not.toContain('Trash Fuel');
 
     // Q2 AST coverage expansion: ab.cost, scaleBy/perTarget, trash-consuming steps (excluding ADD_FROM_TRASH_TO_HAND)
     const gd01023 = compileCardEffect(corpus.get('GD01-023')!);
@@ -497,9 +516,9 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
     const gd02010 = compileCardEffect(corpus.get('GD02-010')!);
     expect(gd02010.synergy.requires).not.toContain('SELF_DAMAGE');
 
-    // Q3b & Q5 Resource activation classified under Resource / Ramp Effect Style
+    // Q3b & Q5 Resource activation classified under Ramp & Cost Effect Style
     const st01011 = compileCardEffect(corpus.get('ST01-011')!);
-    expect(st01011.effectStyles).toContain('Resource / Ramp');
+    expect(st01011.effectStyles).toContain('Ramp & Cost');
   });
 
   it('preserves additionalRules, COST_REDUCTION.target, and CAN_ATTACK_DEPLOY_TURN in getAbilitySteps', () => {
@@ -561,27 +580,320 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
       },
     ]);
 
-    // Self-drawback prohibitions do not falsely add Board / Deploy Effect Style
-    expect(compileCardEffect(corpus.get('GD02-018')!).effectStyles).not.toContain('Board / Deploy');
+    // Self-drawback prohibitions do not falsely add Damage Shield Effect Style
+    expect(compileCardEffect(corpus.get('GD02-018')!).effectStyles).toEqual([]);
   });
 
   it('extracts discardFilter/self-discount prerequisites and board-condition synergy channels accurately', () => {
     const prereq023 = extractEffectPrerequisites(corpus.get('GD01-023')!);
-    expect(prereq023.some((p) => p.cardType === 'UNIT' && p.anyTraits?.includes('Zeon'))).toBe(true);
-    expect(prereq023.some((p) => p.cardType === 'PILOT' && p.trait === 'Newtype')).toBe(true);
+    expect(
+      prereq023.some(
+        (p) => p.kind === 'TEAMMATE_FILTER' && p.filter?.cardType === 'UNIT' && p.filter.traits?.includes('Zeon')
+      )
+    ).toBe(true);
+    expect(
+      prereq023.some(
+        (p) =>
+          p.kind === 'TEAMMATE_FILTER' &&
+          p.filter?.cardType === 'PILOT' &&
+          p.filter.traits?.includes('Newtype') &&
+          p.filter.lvMax === 3
+      )
+    ).toBe(true);
 
     const prereq075 = extractEffectPrerequisites(corpus.get('GD04-075')!);
     expect(prereq075).toHaveLength(1);
-    expect(prereq075[0]).toMatchObject({ kind: 'TRAIT', trait: 'UN', primaryClause: false });
+    expect(prereq075[0]).toMatchObject({
+      kind: 'TEAMMATE_FILTER',
+      filter: { traits: ['UN', 'Superpower Bloc'] },
+      primaryClause: false,
+    });
 
     const prereq070 = extractEffectPrerequisites(corpus.get('GD01-070')!);
     expect(prereq070.every((p) => !p.primaryClause)).toBe(true);
 
     const prereq016 = extractEffectPrerequisites(corpus.get('ST02-016')!);
-    expect(prereq016.some((p) => p.kind === 'NAME' && p.nameContains === 'Corsica Base')).toBe(true);
+    expect(
+      prereq016.some((p) => p.kind === 'TEAMMATE_FILTER' && p.filter?.names?.includes('Corsica Base'))
+    ).toBe(true);
 
     expect(compileCardEffect(corpus.get('GD01-098')!).synergy.requires).toContain('AP_REDUCTION');
     expect(compileCardEffect(corpus.get('GD05-067')!).synergy.requires).toContain('RESTED_ENEMY_TARGET');
     expect(compileCardEffect(corpus.get('GD06-037')!).synergy.requires).toContain('DAMAGED_ENEMY_TARGET');
+  });
+});
+
+describe('ADR-0008 Declarative Effect Style, Composite Effect Prerequisite, Hypergeometric Odds, and 3-Tier Card Synergy Rulebook', () => {
+  const corpus = loadCorpus();
+  const hydrate = (cardNo: string): GundamCardPrint => {
+    const raw = corpus.get(cardNo)!;
+    return { ...raw, compiledEffect: compileCardEffect(raw) };
+  };
+
+  it('enforces all 7 Effect Style sorting rules across canonical corpus cards and emits RuleHit traces without storing prose in shards', () => {
+    // 1. Enemy-owner gating + Setup/Self-Cost separation: GD05-049 vs GD05-052 Sazabi, GD01-005 Unicorn, GD02-058 Ryusei-Go
+    const sazabi049 = hydrate('GD05-049');
+    expect(sazabi049.compiledEffect!.effectStyles).toEqual(['Combat Keywords', 'Enemy Destroy', 'Self-Sacrifice']);
+
+    const sazabi052 = hydrate('GD05-052');
+    expect(sazabi052.compiledEffect!.effectStyles).toEqual(['Trash Payoff', 'Trash Fuel', 'Self-Sacrifice']);
+    expect(sazabi052.compiledEffect!.effectStyles).not.toContain('Enemy Destroy');
+
+    const unicorn005 = hydrate('GD01-005');
+    expect(unicorn005.compiledEffect!.effectStyles).toEqual(['Pair Utility', 'Link Payoff', 'Trash Fuel', 'Death Trigger']);
+    expect(unicorn005.compiledEffect!.effectStyles).not.toContain('Bounce & Deck');
+
+    const ryuseiGo = hydrate('GD02-058');
+    expect(ryuseiGo.compiledEffect!.effectStyles).toEqual(['Card Draw', 'Trash Fuel', 'Self-Damage']);
+    expect(ryuseiGo.compiledEffect!.effectStyles).not.toContain('Direct Damage');
+
+    // Previously untagged functional cards now earn accurate Effect Styles
+    expect(hydrate('EB01-013').compiledEffect!.effectStyles).toEqual(['AP Boost']);
+    expect(hydrate('GD01-016').compiledEffect!.effectStyles).toEqual(['Ramp & Cost']);
+
+    // 2. Protective-only Damage Shield (self-downsides never earn Damage Shield)
+    expect(hydrate('ST01-009').compiledEffect!.effectStyles).toEqual(['Blocker & Ready']);
+    expect(hydrate('ST01-009').compiledEffect!.effectStyles).not.toContain('Damage Shield');
+    expect(hydrate('GD02-018').compiledEffect!.effectStyles).toEqual([]);
+
+    // 3. Friendly-only SET_ACTIVE routing
+    expect(hydrate('GD01-069').compiledEffect!.effectStyles).toEqual(['Blocker & Ready']);
+    expect(hydrate('GD01-069').compiledEffect!.effectStyles).not.toContain('Combat Mobility');
+    expect(hydrate('GD02-069').compiledEffect!.effectStyles).toEqual(['Combat Mobility', 'Link Payoff']);
+    expect(hydrate('GD02-069').compiledEffect!.effectStyles).not.toContain('Blocker & Ready');
+    expect(hydrate('GD02-069').compiledEffect!.effectStyles).not.toContain('Rest & Disrupt');
+    expect(hydrate('EB01-005').compiledEffect!.effectStyles).toEqual(['Card Draw']);
+    expect(hydrate('EB01-005').compiledEffect!.effectStyles).not.toContain('Blocker & Ready');
+    expect(hydrate('EB01-005').compiledEffect!.effectStyles).not.toContain('Combat Mobility');
+
+    // 4. Mass "all Units" sweeper -> Direct Damage only (never Self-Damage)
+    expect(hydrate('GD01-024').compiledEffect!.effectStyles).toEqual(['Direct Damage', 'Combat Keywords']);
+    expect(hydrate('GD01-024').compiledEffect!.effectStyles).not.toContain('Self-Damage');
+
+    // 5. LOOK_TOP destination routing: GD01-045 DEPLOY -> Token & Deploy (not Deck Search)
+    expect(hydrate('GD01-045').compiledEffect!.effectStyles).toEqual(['Token & Deploy', 'Pair Utility']);
+    expect(hydrate('GD01-045').compiledEffect!.effectStyles).not.toContain('Deck Search');
+
+    // 6. DEPLOY_TOKEN owner === 'SELF' only: GD06-115 gets Token & Deploy for friendly Sazabi, ignores opponent Nu Gundam's <First Strike>
+    expect(hydrate('GD06-115').compiledEffect!.effectStyles).toEqual(['Enemy Destroy', 'Token & Deploy']);
+    expect(hydrate('GD06-115').compiledEffect!.effectStyles).not.toContain('Combat Keywords');
+
+    // Opponent-only DEPLOY_TOKEN never earns Token & Deploy
+    const opponentGiftOnly = evaluateEffectStyleRules({
+      keywords: [],
+      abilities: [
+        {
+          kind: 'EFFECT_CLAUSE',
+          clauseIndex: 0,
+          raw: 'Opponent deploys 1 token.',
+          timings: ['MAIN'],
+          oncePerTurn: false,
+          steps: [{ action: 'DEPLOY_TOKEN', count: 1, ap: 2, hp: 2, owner: 'ENEMY' }],
+        },
+      ],
+    });
+    expect(opponentGiftOnly.styles).not.toContain('Token & Deploy');
+
+    // 7. 【Burst】 indicator preserved on Burst-only cards alongside real Effect Style + RuleHit trace
+    const gfredEval = evaluateEffectStyleRules(hydrate('GD03-048').compiledEffect!);
+    expect(gfredEval.styles).toEqual(['Token & Deploy']);
+    expect(gfredEval.burst).toEqual({ hasBurst: true, burstOnly: true });
+    expect(gfredEval.hits).toHaveLength(1);
+    expect(gfredEval.hits[0].ruleId).toBe('style:token-deploy');
+
+    // Shards remain free of explanatory prose on prerequisites
+    for (const prereq of hydrate('GD01-045').compiledEffect!.prerequisites) {
+      expect('reason' in prereq).toBe(false);
+    }
+  });
+
+  it('evaluates composite teammate filters and hard mechanical engines with 50-card hypergeometric Dead/Shaky/Reliable odds', () => {
+    // GD01-045 Duel Gundam (Assault Shroud): composite (ZAFT) + UNIT + Lv.<=4 in top 3 cards
+    const duel = hydrate('GD01-045');
+    expect(duel.compiledEffect!.prerequisites).toEqual([
+      {
+        kind: 'TEAMMATE_FILTER',
+        filter: { cardType: 'UNIT', traits: ['ZAFT'], lvMax: 4, zone: 'DECK' },
+        drawWindow: 3,
+        minHits: 1,
+        primaryClause: true,
+      },
+    ]);
+    const zaftHighLv = hydrate('GD06-050'); // Lv.7 ZAFT Unit — fails lvMax: 4
+    const zaftLowLv = hydrate('ST09-006'); // Lv.4 ZAFT Unit — matches all composite fields
+    const duelPrereq = duel.compiledEffect!.prerequisites[0];
+    expect(matchesEffectPrerequisite(zaftHighLv, duelPrereq, duel)).toBe(false);
+    expect(matchesEffectPrerequisite(zaftLowLv, duelPrereq, duel)).toBe(true);
+    expect(formatPrerequisiteLabel(duelPrereq)).toBe('Requires Lv.<=4 (ZAFT) UNIT');
+
+    const duelDead = evaluatePrerequisiteOdds(duel, duelPrereq, [{ card: zaftHighLv, qty: 16 }], 50);
+    expect(duelDead.status).toBe('DEAD');
+    expect(duelDead.hitPct).toBe(0);
+    expect(duelDead.displayText).toBe('Dead · 0% (0 matches)');
+
+    const duelShaky = evaluatePrerequisiteOdds(duel, duelPrereq, [{ card: zaftLowLv, qty: 8 }], 50);
+    expect(duelShaky.status).toBe('SHAKY');
+    expect(duelShaky.hitPct).toBe(41);
+    expect(duelShaky.displayText).toBe('Shaky · 41% (8 matches)');
+
+    const duelReliable = evaluatePrerequisiteOdds(duel, duelPrereq, [{ card: zaftLowLv, qty: 12 }], 50);
+    expect(duelReliable.status).toBe('RELIABLE');
+    expect(duelReliable.hitPct).toBe(57);
+    expect(duelReliable.displayText).toBe('Reliable · 57% (12 matches)');
+
+    // GD01-069 Strike Rouge: composite White + UNIT + <Blocker> checked on the SAME teammate
+    const strikeRouge = hydrate('GD01-069');
+    const rougePrereq = strikeRouge.compiledEffect!.prerequisites[0];
+    expect(rougePrereq).toEqual({
+      kind: 'TEAMMATE_FILTER',
+      filter: { cardType: 'UNIT', color: 'White', keyword: 'Blocker', zone: 'BATTLE_AREA' },
+      drawWindow: 9,
+      minHits: 1,
+      primaryClause: true,
+    });
+    const whitePilot = hydrate('GD05-097'); // White PILOT (no Blocker)
+    const blueBlocker = [...corpus.values()]
+      .map((c) => ({ ...c, compiledEffect: compileCardEffect(c) }))
+      .find((c) => c.type === 'UNIT' && c.color === 'Blue' && c.compiledEffect.keywords.some((k) => k.name === 'Blocker'))!;
+    const whiteBlocker = hydrate('ST01-009'); // White UNIT with <Blocker>
+
+    const rougeMixDead = evaluateCardPrerequisitesInDeck(
+      strikeRouge,
+      [
+        { card: whitePilot, qty: 8 },
+        { card: blueBlocker, qty: 8 },
+      ],
+      50
+    );
+    expect(rougeMixDead.worstStatus).toBe('DEAD');
+    expect(rougeMixDead.hasDeadPrimary).toBe(true);
+    expect(rougeMixDead.primaryReliability).toBe(0);
+
+    const rougeShaky = evaluateCardPrerequisitesInDeck(strikeRouge, [{ card: whiteBlocker, qty: 3 }], 50);
+    expect(rougeShaky.worstStatus).toBe('SHAKY');
+    expect(rougeShaky.items[0].hitPct).toBe(46);
+
+    const rougeReliable = evaluateCardPrerequisitesInDeck(strikeRouge, [{ card: whiteBlocker, qty: 4 }], 50);
+    expect(rougeReliable.worstStatus).toBe('RELIABLE');
+    expect(rougeReliable.items[0].hitPct).toBe(56);
+
+    // Hard mechanical engine check: GD03-062 GX-Bit requires DEPLOY_FROM_TRASH
+    const gxBit = hydrate('GD03-062');
+    expect(gxBit.compiledEffect!.prerequisites).toContainEqual({
+      kind: 'ENGINE',
+      engine: 'DEPLOY_FROM_TRASH',
+      drawWindow: 9,
+      minHits: 1,
+      primaryClause: true,
+    });
+    expect(evaluateCardPrerequisitesInDeck(gxBit, [{ card: whiteBlocker, qty: 12 }], 50).worstStatus).toBe('DEAD');
+    expect(evaluateCardPrerequisitesInDeck(gxBit, [{ card: hydrate('ST09-001'), qty: 4 }], 50).worstStatus).toBe('RELIABLE');
+  });
+
+  it('evaluates 3-Tier Rule-Verified Card Synergy with exact Command Pilot timing, hard engines, and zero false edges', () => {
+    // Red/White MF: exact 【Main】 vs 【Action】 paired Command Pilot timing
+    const gundamRose = hydrate('GD05-044');
+    const roseScreamer = hydrate('GD05-113'); // [George de Sand] Command Pilot with 【Main】
+    const shadowGundam = hydrate('GD06-066'); // (Gundam Fighter) Unit re-firing 【Action】
+    const sturmUndDrang = hydrate('GD06-119'); // (Gundam Fighter) Command Pilot with 【Action】
+
+    const roseEdges = evaluateCardPairSynergy(roseScreamer, gundamRose);
+    expect(roseEdges.some((e) => e.tier === 1 && e.kind === 'LINK_PAIR')).toBe(true);
+    expect(roseEdges.some((e) => e.tier === 1 && e.kind === 'PAIRED_COMMAND_LOOP' && e.channel === 'PAIRED_COMMAND_MAIN')).toBe(true);
+
+    // Rose Screamer (MAIN) does NOT trigger Shadow Gundam's 【Action】 loop, and Sturm und Drang (ACTION) does NOT loop with Gundam Rose
+    const mismatchShadow = evaluateCardPairSynergy(roseScreamer, shadowGundam);
+    expect(mismatchShadow.some((e) => e.kind === 'PAIRED_COMMAND_LOOP')).toBe(false);
+    const mismatchRose = evaluateCardPairSynergy(sturmUndDrang, gundamRose);
+    expect(mismatchRose.some((e) => e.kind === 'PAIRED_COMMAND_LOOP')).toBe(false);
+
+    // Shadow Gundam + Sturm und Drang forms an exact Tier 1 【Action】 Command Pilot loop
+    const shadowEdges = evaluateCardPairSynergy(sturmUndDrang, shadowGundam);
+    expect(shadowEdges.some((e) => e.tier === 1 && e.kind === 'LINK_PAIR')).toBe(true);
+    expect(shadowEdges.some((e) => e.tier === 1 && e.kind === 'PAIRED_COMMAND_LOOP' && e.channel === 'PAIRED_COMMAND_ACTION')).toBe(true);
+
+    // Hard engine triggers: (Special Move) Commands -> Shining Gundam (Super Mode), Shining Gundam (Meikyo Shisui), Domon Kasshu
+    const shiningSuper = hydrate('GD05-068');
+    const shiningMeikyo = hydrate('GD06-071');
+    const domon = hydrate('GD05-097');
+    for (const payoff of [shiningSuper, shiningMeikyo, domon]) {
+      const edges = evaluateCardPairSynergy(roseScreamer, payoff);
+      expect(edges.some((e) => e.tier === 1 && e.kind === 'HARD_ENGINE' && e.channel === 'SPECIAL_MOVE_ENGINE')).toBe(true);
+    }
+
+    // Broad single-trait (MF) pool stays Tier 2 (never promoted to Tier 1 to avoid arrow flooding)
+    const mfBroadEdges = evaluateCardPairSynergy(shiningMeikyo, roseScreamer);
+    expect(mfBroadEdges.some((e) => e.tier === 2 && e.kind === 'BROAD_TRAIT_PREREQ')).toBe(true);
+    expect(mfBroadEdges.some((e) => e.tier === 1 && e.kind === 'COMPOSITE_PREREQ')).toBe(false);
+
+    // Hard engine trigger: Self-Damage (GD02-058 Ryusei-Go -> ST05-001 Barbatos)
+    const selfDmgEdges = evaluateCardPairSynergy(hydrate('GD02-058'), hydrate('ST05-001'));
+    expect(selfDmgEdges.some((e) => e.tier === 1 && e.kind === 'HARD_ENGINE' && e.channel === 'SELF_DAMAGE')).toBe(true);
+
+    // Tier 2 Self-Sacrifice -> Death Trigger (GD05-049/052 Sazabi <-> GD05-053 Quess's Jagd Doga & GD05-129 Axis)
+    const sazabi049 = hydrate('GD05-049');
+    const sazabi052 = hydrate('GD05-052');
+    const quessDoga = hydrate('GD05-053');
+    const axis = hydrate('GD05-129');
+    expect(
+      evaluateCardPairSynergy(sazabi049, quessDoga).some(
+        (e) => e.tier === 2 && e.channel === 'SELF_SACRIFICE_TRIGGER'
+      )
+    ).toBe(true);
+    expect(
+      evaluateCardPairSynergy(sazabi052, axis).some(
+        (e) => e.tier === 2 && e.channel === 'SELF_SACRIFICE_TRIGGER'
+      )
+    ).toBe(true);
+
+    // ZERO enemy-removal -> friendly 【Destroyed】 edges
+    const enemyRemovalOnly: GundamCardPrint = {
+      ...hydrate('GD06-115'),
+      cardNo: 'TST-EREM',
+      printId: 'TST-EREM',
+      name: 'Enemy Removal Probe',
+      traits: [],
+      effect: '【Main】Choose 1 enemy Unit. Destroy it.',
+      compiledEffect: compileCardEffect({
+        cardNo: 'TST-EREM',
+        printId: 'TST-EREM',
+        name: 'Enemy Removal Probe',
+        type: 'COMMAND',
+        color: 'Purple',
+        ap: null,
+        effect: '【Main】Choose 1 enemy Unit. Destroy it.',
+      }),
+    };
+    expect(evaluateCardPairSynergy(enemyRemovalOnly, quessDoga)).toEqual([]);
+
+    // ZERO AP+ edges on base AP >= 5 cards or from cost -N cards (GD01-016 Jegan)
+    const ap5BaseUnit: GundamCardPrint = {
+      ...hydrate('GD01-054'),
+      cardNo: 'TST-AP5',
+      printId: 'TST-AP5',
+      name: 'Base 5AP Payoff Probe',
+      ap: 5,
+      traits: [],
+      compiledEffect: compileCardEffect({
+        cardNo: 'TST-AP5',
+        printId: 'TST-AP5',
+        name: 'Base 5AP Payoff Probe',
+        type: 'UNIT',
+        color: 'Red',
+        ap: 5,
+        effect: 'While this Unit has 5 or more AP, it gains <Breach 3>.',
+      }),
+    };
+    expect(ap5BaseUnit.compiledEffect!.synergy.requires).not.toContain('AP_THRESHOLD_5');
+    expect(
+      evaluateCardPairSynergy(hydrate('GD05-128'), ap5BaseUnit).some((e) => e.channel === 'AP_THRESHOLD_5')
+    ).toBe(false);
+    expect(
+      evaluateCardPairSynergy(hydrate('GD01-016'), hydrate('GD01-054')).some((e) => e.channel === 'AP_THRESHOLD_5')
+    ).toBe(false);
+
+    // Tier 1 composite teammate filter edge: GD01-045 Duel Gundam <- ST09-006 (Lv.4 ZAFT Unit)
+    const duelComposite = evaluateCardPairSynergy(hydrate('ST09-006'), hydrate('GD01-045'));
+    expect(duelComposite.some((e) => e.tier === 1 && e.kind === 'COMPOSITE_PREREQ')).toBe(true);
   });
 });

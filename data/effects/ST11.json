@@ -94,17 +94,23 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Marine",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Marine)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Marine"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Board / Deploy"
+        "Bounce & Deck",
+        "Damage Shield",
+        "Pair Utility"
       ]
     },
     "ST11-002": {
@@ -155,16 +161,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Marine",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Marine) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Marine"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "ST11-003": {
@@ -212,16 +223,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Marine",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Marine)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Marine"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST11-004": {
@@ -258,11 +274,13 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Token & Deploy"
       ]
     },
     "ST11-005": {
@@ -284,7 +302,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Repair & Heal"
       ]
     },
     "ST11-006": {
@@ -366,17 +384,35 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Marine",
-          "cardType": "UNIT",
-          "minCopies": 8,
-          "reason": "Requires (Marine)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Marine"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": true
+        },
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Marine"
+            ],
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 2,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy",
-        "Draw / Recursion"
+        "Damage Shield",
+        "Trash Payoff"
       ]
     },
     "ST11-007": {
@@ -451,21 +487,31 @@
         }
       ],
       "synergy": {
-        "requires": [],
-        "enables": []
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
+        "enables": [
+          "SELF_SACRIFICE_FODDER"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Marine",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Marine)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Marine"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw",
+        "Death Trigger"
       ]
     },
     "ST11-010": {
@@ -487,7 +533,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "ST11-011": {
@@ -543,16 +589,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Marine",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Marine) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Marine"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "AP Boost",
+        "Pair Utility"
       ]
     },
     "ST11-012": {
@@ -624,17 +676,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Marine",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Marine) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Marine"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Board / Deploy"
+        "Damage Shield",
+        "Pair Utility"
       ]
     },
     "ST11-013": {
@@ -734,8 +791,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt",
-        "Draw / Recursion"
+        "Bounce & Deck",
+        "Card Draw"
       ]
     },
     "ST11-014": {
@@ -799,20 +856,27 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Marine",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Marine) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Marine"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "ST11-015": {
@@ -869,16 +933,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Marine",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Marine) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Marine"
+            ],
+            "lvMax": 4,
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Trash Payoff"
       ]
     },
     "ST11-016": {
@@ -957,12 +1027,13 @@
           "RESTED_ENEMY_TARGET"
         ],
         "enables": [
-          "DAMAGED_ENEMY_TARGET"
+          "DAMAGED_ENEMY_TARGET",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     }
   }

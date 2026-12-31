@@ -102,16 +102,16 @@ To inspect the original human-facing stats (`lv`, `cost`, `ap`, `hp`, `traits`, 
 
 ### `EffectStyleTag` (`$defs/EffectStyleTag`)
 
-Closed vocabulary of six **Effect Style** tags pre-compiled into `effectStyles[]`:
+Closed vocabulary of 22 system-computed **Effect Styles** across 6 folders (separating Payoffs from Setup/Self-Cost per `ADR-0008`), pre-compiled into `effectStyles[]` without storing prose:
 
-| Value | Meaning |
-| :--- | :--- |
-| `"Attack / Ping"` | Direct `DEAL_DAMAGE` steps or evasion/damage keywords (`<Breach>`, `<First Strike>`, `<High-Maneuver>`, `<Suppression>`). |
-| `"Board / Deploy"` | Defensive board presence (`DEPLOY_TOKEN`, `DAMAGE_PROOF`, `RECOVER_HP`, self `RESTRICTION`, non-forced `REDIRECT_ATTACK_TARGET`, `<Blocker>`, `<Repair>`). |
-| `"Removal / Disrupt"` | Enemy disruption or removal (`DESTROY`, `BOUNCE`, `REST`, `FREEZE`, negative `MODIFY_AP`, enemy `RESTRICTION`, `MUST_ATTACK_TARGET`). |
-| `"Draw / Recursion"` | Card flow and trash recovery (`DRAW`, `LOOK_TOP`, `REVEAL_TOP`, `ADD_FROM_TRASH_TO_HAND`, `DEPLOY_FROM_TRASH`). |
-| `"Resource / Ramp"` | Resource acceleration, cost relief, or Resource activation (`ADD_RESOURCE`, `COST_REDUCTION`, `SET_ACTIVE` targeting `RESOURCE` / `EX_RESOURCE`). |
-| `"Link / Synergy"` | Pair/link mechanics (`WHEN_PAIRED`, `WHEN_LINKED`, `DURING_PAIR`, `DURING_LINK`, `PAIR_SELF_FROM_TRASH`, `PAIR_FROM_HAND`, `<Support>`). |
+| Folder | Role | Effect Styles |
+| :--- | :--- | :--- |
+| **Offense & Combat** | Payoff | `"Direct Damage"`, `"AP Boost"`, `"Combat Keywords"`, `"Combat Mobility"` |
+| **Enemy Removal & Control** | Payoff | `"Enemy Destroy"`, `"Bounce & Deck"`, `"Rest & Disrupt"`, `"AP Shrink"` |
+| **Defense & Board** | Payoff | `"Blocker & Ready"`, `"Repair & Heal"`, `"Damage Shield"`, `"Token & Deploy"` |
+| **Cards, Trash & Resources** | Payoff | `"Card Draw"`, `"Deck Search"`, `"Trash Payoff"`, `"Ramp & Cost"` |
+| **Pairing & Links** | Payoff | `"Pair Utility"`, `"Link Payoff"` |
+| **Setup & Self-Cost** | Setup | `"Trash Fuel"`, `"Death Trigger"`, `"Self-Damage"`, `"Self-Sacrifice"` |
 
 ---
 
@@ -623,38 +623,37 @@ Inside `REPLACEMENT_EFFECT.outcome`, `kind` specifies what replaces the intercep
 
 ### 11.1 `CardSynergyProfile` (`$defs/CardSynergyProfile` & `SynergyNodeKey`)
 
-`synergy` powers the deck builder's Knowledge Map with two arrays (`requires` and `enables`) using nine canonical `SynergyNodeKey` mechanics:
+`synergy` stores compact `{ requires, enables }` channel arrays across 15 canonical `SynergyNodeKey` mechanics split into Tier 1 (hard engines and exact-timing paired **Command Pilot** loops) and Tier 2 (verified Setup-to-Payoff chains):
 
-| `SynergyNodeKey` | When in `enables` (Card Produces This) | When in `requires` (Card Wants This) |
-| :--- | :--- | :--- |
-| `"DEPLOY_FROM_TRASH"` | Deploys cards from trash (`DEPLOY_FROM_TRASH`). | Has a bonus/condition for being deployed from trash (`DEPLOYED_FROM_ZONE: "trash"`). |
-| `"TRASH_COUNT_FUEL"` | Fills your own trash (`DISCARD` with non-enemy target, `cost.discardCount`, `MILL`, `LOOK_TOP` with `trashRest`). | Scales or pays from your own trash (`TRASH_COUNT_AT_LEAST` with `owner !== "ENEMY"`, `cost.exileFromTrashCount`, `scaleBy` / `perTarget` `TRASH_COUNT`, `DEPLOY_FROM_TRASH`, `PAIR_SELF_FROM_TRASH`, `EXILE` with `zone: "TRASH"` and `owner !== "ENEMY"`). |
-| `"AP_THRESHOLD_5"` | Boosts friendly AP (`MODIFY_AP` positive on `SELF`, `<Support>`). | Checks `SELF_AP_AT_LEAST` with `minAp >= 5`. |
-| `"DAMAGED_ENEMY_TARGET"` | Deals effect damage to enemy cards (`DEAL_DAMAGE` on `ENEMY`). | Targets `state: "DAMAGED"` enemies. |
-| `"RESTED_ENEMY_TARGET"` | Rests enemy cards (`REST` on `owner: "ENEMY"`). | Targets `state: "RESTED"` enemies or scales by `RESTED_ENEMY_UNIT_COUNT`. |
-| `"PLAYER_LV_UP"` | Places regular (non-EX) Resources (`ADD_RESOURCE` with `!ex`). | Checks `PLAYER_LV_AT_LEAST` (`You are Lv.X or higher`) or non-EX `RESOURCE_COUNT` (`!ex`, `owner !== "ENEMY"`, `max !== 0`). |
-| `"RESOURCE_RAMP"` | Places temporary EX Resources (`ADD_RESOURCE` with `ex: true`). | Checks `RESOURCE_COUNT` (`ex: true`, `owner !== "ENEMY"`, `max !== 0`), `EX_RESOURCE_USED_TO_PLAY`, or EX-Resource trigger timings (`WHEN_PLACE_EX_RESOURCE`, `WHEN_EXILE_EX_RESOURCE`, `WHEN_PLAY_CARD_WITH_EX_RESOURCE`). |
-| `"AP_REDUCTION"` | Reduces enemy Unit AP (`MODIFY_AP` on non-`SELF` with negative `delta`). | Targets `apMax` / `apMaxRef` enemy Units or reacts to `WHEN_AP_REDUCED`. |
-| `"SELF_DAMAGE"` | Deals effect damage to friendly units (`DEAL_DAMAGE` on `owner: "SELF"`). | Checks `SELF_STATE.damaged` or reacts to non-enemy effect damage (`WHEN_RECEIVE_DAMAGE` with `damageType: "EFFECT"` and `damageSource !== "ENEMY"`). |
+| `SynergyNodeKey` | Tier | When in `enables` (Card Produces This) | When in `requires` (Card Wants This) |
+| :--- | :--- | :--- | :--- |
+| `"DEPLOY_FROM_TRASH"` | 1 | Deploys cards from trash (`DEPLOY_FROM_TRASH`). | Requires being deployed from trash (`DEPLOYED_FROM_ZONE: "trash"`). |
+| `"SELF_DAMAGE"` | 1 | Deals effect damage explicitly to friendly Units (`DEAL_DAMAGE` with `owner: "SELF"`). | Checks `SELF_STATE.damaged`, `SELF_DAMAGE` scale, or non-enemy effect damage triggers. |
+| `"SPECIAL_MOVE_ENGINE"` | 1 | `(Special Move)` `COMMAND` card. | Triggers when activating or discarding a `(Special Move)` `COMMAND`. |
+| `"PAIRED_COMMAND_MAIN"` | 1 | **Command Pilot** with a `【Main】` clause. | Unit re-firing `ACTIVATE_PAIRED_EFFECT { timing: "MAIN" }` (verified with Link compatibility). |
+| `"PAIRED_COMMAND_ACTION"` | 1 | **Command Pilot** with an `【Action】` clause. | Unit re-firing `ACTIVATE_PAIRED_EFFECT { timing: "ACTION" }` (verified with Link compatibility). |
+| `"SELF_SACRIFICE_TRIGGER"` | 2 | Friendly self-sacrifice (`DESTROY` with `owner: "SELF"` or self-destroy cost; never enemy removal). | Friendly `【Destroyed】`, `WHEN_UNIT_DESTROYED`, or `UNIT_DESTROYED_BY_EFFECT` payoffs. |
+| `"SELF_SACRIFICE_FODDER"` | 2 | Friendly `DEPLOY_TOKEN` (`owner === "SELF"`) or `UNIT` with friendly death trigger. | Friendly self-sacrifice effect (`DESTROY` on `owner: "SELF"`). |
+| `"TRASH_COUNT_FUEL"` | 2 | Fills your own trash (friendly `DISCARD`, `cost.discardCount`, `MILL`, `LOOK_TOP` trashing remainder). | Scales or pays from your own trash (`TRASH_COUNT_AT_LEAST`, `DEVELOPMENT_EXILE`, `cost.exileFromTrashCount`, `DEPLOY_FROM_TRASH`, `PAIR_SELF_FROM_TRASH`, trash `EXILE`). |
+| `"AP_THRESHOLD_5"` | 2 | Teammate friendly `MODIFY_AP > 0` or `<Support>` (never `COST_REDUCTION`, never Unit self-only AP buff). | Checks `SELF_AP_AT_LEAST` (`minAp >= 5`) only when printed base `AP < 5`. |
+| `"DAMAGED_ENEMY_TARGET"` | 2 | Non-friendly `DEAL_DAMAGE`. | Targets `state: "DAMAGED"` enemy Units or `battlingEnemy.damaged`. |
+| `"RESTED_ENEMY_TARGET"` | 2 | Enemy `REST` or `FREEZE`. | Targets `state: "RESTED"` enemies or scales by `RESTED_ENEMY_UNIT_COUNT`. |
+| `"AP_REDUCTION"` | 2 | Non-friendly `MODIFY_AP < 0`. | Targets `apMax` / `apMaxRef` enemy Units or reacts to `WHEN_AP_REDUCED`. |
+| `"RESOURCE_RAMP"` | 2 | Places temporary EX Resources (`ADD_RESOURCE` with `ex: true`). | Checks EX Resource triggers or friendly `RESOURCE_COUNT` (`ex: true`, `max !== 0`). |
+| `"PLAYER_LV_UP"` | 2 | Places regular Resources (`ADD_RESOURCE` with `!ex`). | Checks `PLAYER_LV_AT_LEAST` or non-EX `RESOURCE_COUNT` (`max !== 0`). |
+| `"FRIENDLY_BASE_SUPPORT"` | 2 | `BASE` cards. | Non-Base card checking `FRIENDLY_BASE_IN_PLAY` or targeting a friendly `BASE`. |
 
 *(Negated `NOT` conditions are excluded from `requires`, and enemy-owned counts/discards never emit friendly fuel requirements.)*
 
-### 11.2 `EffectPrerequisite` (`$defs/EffectPrerequisite`)
+### 11.2 `EffectPrerequisite` (`$defs/EffectPrerequisite`, `$defs/TeammateFilterSpec`, `$defs/PrerequisiteCardType`, `$defs/HardEngineRequirement`)
 
-Lists deck-building support requirements inferred from `abilities` so the deck builder warns if a card lacks partners.
+Compact, prose-free discriminated union describing composite teammate filters (`TeammateFilterSpec` with `PrerequisiteCardType` values `"UNIT" | "PILOT" | "BASE" | "COMMAND"`), Link hints, and hard mechanical engine requirements (`HardEngineRequirement`) evaluated against a 50-card deck via hypergeometric hit odds (`Dead 0%`, `Shaky 1–49%`, `Reliable 50%+`). Human-readable labels are formatted on demand (`formatPrerequisiteLabel`) and never stored in shards.
 
-| Field | Required | Type / Values | Meaning |
-| :--- | :--- | :--- | :--- |
-| `kind` | Yes | `"TRAIT" \| "COLOR" \| "CARD_TYPE" \| "NAME" \| "LINK"` | Type of deck support needed. |
-| `trait` | No | `string` | Required single trait (e.g. `"White Base Team"`). |
-| `color` | No | `CardColor` | Required card color. |
-| `cardType` | No | `"UNIT" \| "PILOT" \| "BASE" \| "COMMAND" \| "CARD"` | Required card type of the supporting cards. |
-| `nameContains` | No | `string` | Required name substring in supporting cards. |
-| `anyNames` | No | `string[]` | Any one of these Pilot/Unit names satisfies the requirement (used for `LINK`). |
-| `anyTraits` | No | `string[]` | Any one of these traits satisfies the requirement. |
-| `minCopies` | Yes | `4 \| 8` | Minimum deck copy density recommended to activate this prerequisite reliably (`4` for secondary/Link/standard; `8` for heavy build-around thresholds). |
-| `primaryClause` | Yes | `boolean` | `true` if the card's main non-Burst payoff depends on this prerequisite; `false` for secondary bonuses or `LINK` hints. |
-| `reason` | Yes | `string` | Human-readable explanation shown in deck validation UI (e.g. `"Requires (White Base Team) Pilot"`). |
+| Variant `kind` | Fields | Meaning |
+| :--- | :--- | :--- |
+| `"TEAMMATE_FILTER"` | `filter?` (`TeammateFilterSpec`), `anyOf?` (`TeammateFilterSpec[]`), `drawWindow`, `minHits`, `primaryClause` | Composite teammate filter checking `cardType`/`cardTypes`, `traits`, `color`/`notColor`, `names`, `lvMin`/`lvMax`, `keyword`/`excludeKeyword`, and `zone` together on the same teammate (`drawWindow` = top `N` for `LOOK_TOP`, `9` by Turn 4 otherwise). |
+| `"LINK"` | `cardType` (`"PILOT" \| "UNIT"`), `names?`, `traits?`, `drawWindow`, `minHits`, `primaryClause: false` | Structured **Link Requirement** partner hint (always secondary). |
+| `"ENGINE"` | `engine` (`"DEPLOY_FROM_TRASH" \| "SELF_DAMAGE" \| "SELF_SACRIFICE" \| "PAIRED_COMMAND_MAIN" \| "PAIRED_COMMAND_ACTION"`), `drawWindow`, `minHits`, `primaryClause` | Hard mechanical engine requirement that cannot activate without matching enabler cards. |
 
 ---
 
@@ -696,11 +695,11 @@ Lists deck-building support requirements inferred from `abilities` so the deck b
   ],
   "synergy": { "requires": [], "enables": ["AP_THRESHOLD_5"] },
   "prerequisites": [],
-  "effectStyles": ["Board / Deploy"]
+  "effectStyles": ["AP Boost", "Repair & Heal", "Pair Utility"]
 }
 ```
 
-**How to read it:** Line 1 is an innate keyword (`Repair`, `value: 2`), so it sits in `keywords` (reminder text in parentheses is stripped). Line 2 has no trigger action—it is an always-on stat modifier (`layer: 3`) active only in `BATTLE_AREA` while paired (`requiresPair: true`) and during your turn (`condition.kind: "IS_YOUR_TURN"`), adding `+1` `AP` to `ALL` `SELF` `UNIT`s. Because it boosts friendly AP, `synergy.enables` gains `"AP_THRESHOLD_5"`, while innate `<Repair 2>` places `"Board / Deploy"` in `effectStyles`.
+**How to read it:** Line 1 is an innate keyword (`Repair`, `value: 2`), so it sits in `keywords` (reminder text in parentheses is stripped). Line 2 has no trigger action—it is an always-on stat modifier (`layer: 3`) active only in `BATTLE_AREA` while paired (`requiresPair: true`) and during your turn (`condition.kind: "IS_YOUR_TURN"`), adding `+1` `AP` to `ALL` `SELF` `UNIT`s. Because it boosts teammate AP, `synergy.enables` gains `"AP_THRESHOLD_5"`, while the paired AP boost and innate `<Repair 2>` yield `["AP Boost", "Repair & Heal", "Pair Utility"]` in `effectStyles`.
 
 ---
 

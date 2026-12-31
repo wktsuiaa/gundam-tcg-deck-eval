@@ -438,3 +438,22 @@ export interface EffectShardFile {
   cardCount: number;
   effects: Record<string, CompiledCardEffect>;
 }
+
+export interface RuleHit {
+  ruleId: string;
+  label: string;
+  summary: string;
+  weight?: number;
+  threshold?: number;
+  detail?: string;
+}
+
+export interface DeclarativeRule<TContext, TOutput = string> {
+  id: string;
+  output: TOutput;
+  label: string;
+  summary: string;
+  weight?: number;
+  threshold?: number;
+  predicate: (ctx: TContext) => boolean;
+}

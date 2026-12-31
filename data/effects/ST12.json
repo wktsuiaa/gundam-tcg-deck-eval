@@ -91,10 +91,22 @@
           "DAMAGED_ENEMY_TARGET"
         ]
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "PILOT",
+            "lvMin": 5,
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Direct Damage",
+        "Pair Utility"
       ]
     },
     "ST12-002": {
@@ -150,7 +162,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "ST12-003": {
@@ -207,7 +219,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "ST12-004": {
@@ -229,7 +241,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "ST12-005": {
@@ -275,7 +287,8 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Draw / Recursion"
+        "Card Draw",
+        "Trash Fuel"
       ]
     },
     "ST12-006": {
@@ -360,8 +373,9 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Combat Keywords",
+        "Trash Payoff",
+        "Pair Utility"
       ]
     },
     "ST12-007": {
@@ -413,17 +427,17 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "M'Quve"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [M'Quve]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Combat Keywords",
+        "Link Payoff"
       ]
     },
     "ST12-008": {
@@ -487,14 +501,31 @@
         }
       ],
       "synergy": {
-        "requires": [],
+        "requires": [
+          "SELF_SACRIFICE_TRIGGER"
+        ],
         "enables": [
+          "SELF_SACRIFICE_FODDER",
           "TRASH_COUNT_FUEL"
         ]
       },
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "lvMin": 6,
+            "zone": "TRASH"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
+          "primaryClause": false
+        }
+      ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Trash Payoff",
+        "Trash Fuel",
+        "Death Trigger"
       ]
     },
     "ST12-010": {
@@ -590,7 +621,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "ST12-012": {
@@ -692,22 +723,23 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Ple-Twelve",
             "Marida Cruz"
           ],
-          "anyTraits": [
+          "traits": [
             "Earth Federation",
             "Cyber-Newtype"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Ple-Twelve] / [Marida Cruz]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Deck Search",
+        "Link Payoff",
+        "Trash Fuel"
       ]
     },
     "ST12-013": {
@@ -815,7 +847,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "ST12-014": {
@@ -916,11 +948,13 @@
         "requires": [
           "AP_REDUCTION"
         ],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt"
+        "Enemy Destroy"
       ]
     },
     "ST12-015": {
@@ -1026,8 +1060,9 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Removal / Disrupt",
-        "Attack / Ping"
+        "Direct Damage",
+        "Enemy Destroy",
+        "Self-Damage"
       ]
     },
     "ST12-016": {
@@ -1112,12 +1147,13 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "DAMAGED_ENEMY_TARGET"
+          "DAMAGED_ENEMY_TARGET",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     }
   }

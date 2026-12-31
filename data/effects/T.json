@@ -127,7 +127,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "T-009": {
@@ -149,7 +149,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "T-010": {
@@ -171,7 +171,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "T-011": {
@@ -193,7 +193,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "T-012": {
@@ -260,9 +260,7 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": [
-        "Board / Deploy"
-      ]
+      "effectStyles": []
     },
     "T-015": {
       "cardNo": "T-015",
@@ -418,9 +416,7 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": [
-        "Board / Deploy"
-      ]
+      "effectStyles": []
     },
     "T-023": {
       "cardNo": "T-023",
@@ -486,7 +482,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "T-027": {
@@ -553,9 +549,7 @@
         "enables": []
       },
       "prerequisites": [],
-      "effectStyles": [
-        "Board / Deploy"
-      ]
+      "effectStyles": []
     },
     "T-030": {
       "cardNo": "T-030",
@@ -576,7 +570,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Board / Deploy"
+        "Blocker & Ready"
       ]
     },
     "T-031": {
@@ -643,7 +637,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "T-035": {
@@ -665,7 +659,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "T-036": {
@@ -687,7 +681,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords"
       ]
     },
     "T-037": {
@@ -700,7 +694,9 @@
       "abilities": [],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [],
       "effectStyles": []

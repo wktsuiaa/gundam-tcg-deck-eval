@@ -1,4 +1,12 @@
-import type { DeckGenerationConstraints, EffectStyleTag, HexagonAxes, StrategyBlueprint, TacticalStyleTag } from '@/types/gundam';
+import type {
+  DeckGenerationConstraints,
+  EffectStyleFolder,
+  EffectStyleTag,
+  HexagonAxes,
+  StrategyBlueprint,
+  TacticalStyleTag,
+} from '@/types/gundam';
+import { EFFECT_STYLE_RULES, type EffectStyleRole } from '@/lib/effect-parser';
 
 export interface StrategyStyleMeta {
   tag: TacticalStyleTag;
@@ -42,48 +50,32 @@ export const TACTICAL_STYLE_META: StrategyStyleMeta[] = [
 export interface EffectStyleMeta {
   tag: EffectStyleTag;
   label: string;
+  folder: EffectStyleFolder;
+  role: EffectStyleRole;
   description: string;
   primaryAxis: keyof HexagonAxes;
 }
 
-export const EFFECT_STYLE_META: EffectStyleMeta[] = [
-  {
-    tag: 'Attack / Ping',
-    label: 'Attack / Ping',
-    description: 'Deals direct damage, boosts AP, or packs <Breach>, <First Strike>, <High-Maneuver>, <Suppression>.',
-    primaryAxis: 'attack',
-  },
-  {
-    tag: 'Board / Deploy',
-    label: 'Board / Deploy',
-    description: 'Deploys tokens or extra bodies, and holds the board with <Blocker>, <Repair> and damage proofing.',
-    primaryAxis: 'defense',
-  },
-  {
-    tag: 'Removal / Disrupt',
-    label: 'Removal / Disrupt',
-    description: 'Destroys, bounces, rests or shrinks (AP-X) enemy Units to clear threats.',
-    primaryAxis: 'control',
-  },
-  {
-    tag: 'Draw / Recursion',
-    label: 'Draw / Recursion',
-    description: 'Draws or searches cards and recovers Units, Pilots or Commands from the Trash.',
-    primaryAxis: 'liquidity',
-  },
-  {
-    tag: 'Resource / Ramp',
-    label: 'Resource / Ramp',
-    description: 'Adds active/EX Resources or reduces play costs to accelerate Lv.5+ threats.',
-    primaryAxis: 'liquidity',
-  },
-  {
-    tag: 'Link / Synergy',
-    label: 'Link / Synergy',
-    description: 'Rewards Pilot–Unit pairing with 【When Paired】 / 【When Linked】 triggers, <Support> and re-pairing.',
-    primaryAxis: 'synergy',
-  },
-];
+const FOLDER_PRIMARY_AXIS: Record<EffectStyleFolder, keyof HexagonAxes> = {
+  'Offense & Combat': 'attack',
+  'Enemy Removal & Control': 'control',
+  'Defense & Board': 'defense',
+  'Cards, Trash & Resources': 'liquidity',
+  'Pairing & Links': 'synergy',
+  'Setup & Self-Cost': 'synergy',
+};
+
+export const EFFECT_STYLE_META: EffectStyleMeta[] = EFFECT_STYLE_RULES.map((rule) => ({
+  tag: rule.output,
+  label: rule.label,
+  folder: rule.folder,
+  role: rule.role,
+  description: rule.summary,
+  primaryAxis:
+    rule.output === 'Combat Mobility' || rule.output === 'Token & Deploy'
+      ? 'aggro'
+      : FOLDER_PRIMARY_AXIS[rule.folder],
+}));
 
 export const DEFAULT_CONSTRAINTS: DeckGenerationConstraints = {
   allowedPackageCodes: [],
@@ -143,22 +135,7 @@ export const LEGACY_STRATEGY_MAP: Record<string, TacticalStyleTag> = {
   'Balanced Midrange': 'Midrange / Value',
 };
 
-export const LEGACY_EFFECT_STYLE_MAP: Record<string, EffectStyleTag> = {
-  'AP Deduction': 'Removal / Disrupt',
-  Destroy: 'Removal / Disrupt',
-  'Damage Proof': 'Board / Deploy',
-  Repair: 'Board / Deploy',
-  Bounce: 'Removal / Disrupt',
-  'Rest Lock': 'Removal / Disrupt',
-  'Direct Damage': 'Attack / Ping',
-  'Draw & Search': 'Draw / Recursion',
-  'Trash Recursion': 'Draw / Recursion',
-  'Resource Ramp': 'Resource / Ramp',
-  'Combat Keywords': 'Attack / Ping',
-  'Token Deploy': 'Board / Deploy',
-};
-
-/** Reads a persisted blueprint, upgrading legacy strategy / effect-style names and the old `tempo` axis. */
+/** Reads a persisted blueprint, upgrading legacy strategy names and clearing legacy Effect Style selections per ADR-0008. */
 export function normalizeBlueprint(raw?: StrategyBlueprint): StrategyBlueprint {
   if (!raw) return DEFAULT_BLUEPRINT;
   const isStrategy = (t: string): t is TacticalStyleTag => TACTICAL_STYLE_META.some((m) => m.tag === t);
@@ -168,12 +145,9 @@ export function normalizeBlueprint(raw?: StrategyBlueprint): StrategyBlueprint {
   const strategies = [...(Array.isArray(raw.styles) ? raw.styles : []), legacyPrimary ?? '']
     .map((t) => (isStrategy(t) ? t : LEGACY_STRATEGY_MAP[t]))
     .filter((t): t is TacticalStyleTag => Boolean(t));
+  // Clean-slate ADR-0008 policy: drop old 6 / legacy Effect Style names without auto-mapping.
   const effectStyles = [
-    ...new Set(
-      (Array.isArray(raw.effectStyles) ? raw.effectStyles : [])
-        .map((t) => (isEffectStyle(t) ? t : LEGACY_EFFECT_STYLE_MAP[t]))
-        .filter((t): t is EffectStyleTag => Boolean(t))
-    ),
+    ...new Set((Array.isArray(raw.effectStyles) ? raw.effectStyles : []).filter((t): t is EffectStyleTag => isEffectStyle(t))),
   ].slice(0, 2);
 
   // Legacy `tempo` measured curve and ramp, not ping damage, so it is dropped rather than carried into `attack`.

@@ -1,4 +1,5 @@
 import type { CompiledCardEffect, EffectClause, EffectDuration, KeywordName } from '@/lib/effect-parser';
+import type { EffectStyleFolder, EffectStyleTag } from './effect-styles';
 
 export type CardColor = 'Blue' | 'Green' | 'Red' | 'Purple' | 'White' | 'Colorless';
 
@@ -153,13 +154,7 @@ export type TacticalStyleTag =
   | 'Link / Synergy Combo'
   | 'Burn / Ping';
 
-export type EffectStyleTag =
-  | 'Attack / Ping'
-  | 'Board / Deploy'
-  | 'Removal / Disrupt'
-  | 'Draw / Recursion'
-  | 'Resource / Ramp'
-  | 'Link / Synergy';
+export type { EffectStyleFolder, EffectStyleTag };
 
 export interface HexagonAxes {
   aggro: number;

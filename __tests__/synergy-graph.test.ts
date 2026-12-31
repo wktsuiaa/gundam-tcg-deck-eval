@@ -260,7 +260,7 @@ describe('buildDeckSynergyGraph', () => {
       lv: 2,
       cost: 1,
       traits: [],
-      effect: 'Draw 2 cards, then discard 1 card.',
+      effect: '【Main】Draw 2. Then, discard 1.',
     });
     const trashScaler = makeCard({
       cardNo: 'U-022',
@@ -269,7 +269,7 @@ describe('buildDeckSynergyGraph', () => {
       lv: 4,
       cost: 3,
       traits: ['Zeon'],
-      effect: '【Attack】While you have 5 or more cards in your trash, deal 2 damage to 1 enemy Unit.',
+      effect: '【Attack】If there are 5 or more cards in your trash, choose 1 enemy Unit. Deal 2 damage to it.',
     });
 
     const { deck, byPrintId, byCardNo } = buildTestDeck([
@@ -288,12 +288,12 @@ describe('buildDeckSynergyGraph', () => {
       )
     ).toBe(true);
     expect(
-      graph.edges.some(
-        (e) =>
-          e.layer === 'REMOVAL_TRIGGER' &&
-          ((e.source === 'C-021' && e.target === 'U-022') || (e.source === 'C-020' && e.target === 'U-021'))
-      )
+      graph.edges.some((e) => e.layer === 'REMOVAL_TRIGGER' && e.source === 'C-021' && e.target === 'U-022')
     ).toBe(true);
+    // ADR-0008 invariant: enemy removal never creates a synergy edge to friendly 【Destroyed】 Units
+    expect(
+      graph.edges.some((e) => e.source === 'C-020' && e.target === 'U-021')
+    ).toBe(false);
   });
 
   it('flags Isolated Tech Cards and Unsupported High-Level Payoffs lacking early enablers', () => {

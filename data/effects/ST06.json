@@ -63,28 +63,33 @@
         {
           "kind": "LINK",
           "cardType": "PILOT",
-          "anyNames": [
+          "names": [
             "Amate Yuzuriha (Machu)"
           ],
-          "anyTraits": [
+          "traits": [
             "Machu"
           ],
-          "minCopies": 4,
-          "reason": "Link requires [Amate Yuzuriha (Machu)]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Clan)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Clan"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Attack / Ping"
+        "Combat Keywords",
+        "Link Payoff"
       ]
     },
     "ST06-002": {
@@ -146,16 +151,21 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Clan)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Clan"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Attack / Ping"
+        "Direct Damage"
       ]
     },
     "ST06-003": {
@@ -205,7 +215,7 @@
       },
       "prerequisites": [],
       "effectStyles": [
-        "Link / Synergy"
+        "AP Boost"
       ]
     },
     "ST06-004": {
@@ -282,16 +292,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Clan) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Clan"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping"
+        "AP Boost",
+        "Combat Keywords"
       ]
     },
     "ST06-006": {
@@ -368,15 +384,22 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Clan) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Clan"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "Combat Mobility"
+      ]
     },
     "ST06-008": {
       "cardNo": "ST06-008",
@@ -462,28 +485,33 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Amate Yuzuriha (Machu)"
           ],
-          "anyTraits": [
+          "traits": [
             "Clan",
             "Newtype"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Amate Yuzuriha (Machu)]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "minCopies": 8,
-          "reason": "Requires (Clan) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "traits": [
+              "Clan"
+            ],
+            "zone": "DECK"
+          },
+          "drawWindow": 1,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Deck Search",
+        "Link Payoff"
       ]
     },
     "ST06-010": {
@@ -555,29 +583,34 @@
         {
           "kind": "LINK",
           "cardType": "UNIT",
-          "anyNames": [
+          "names": [
             "Shuji Itō"
           ],
-          "anyTraits": [
+          "traits": [
             "Clan",
             "Newtype"
           ],
-          "minCopies": 4,
-          "reason": "Links with Unit matching [Shuji Itō]",
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         },
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Clan)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Clan"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Link / Synergy",
-        "Draw / Recursion"
+        "Deck Search",
+        "Link Payoff"
       ]
     },
     "ST06-011": {
@@ -641,20 +674,29 @@
       "synergy": {
         "requires": [],
         "enables": [
+          "PAIRED_COMMAND_MAIN",
+          "PAIRED_COMMAND_ACTION",
           "AP_THRESHOLD_5"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Clan) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Clan"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost"
+      ]
     },
     "ST06-012": {
       "cardNo": "ST06-012",
@@ -702,15 +744,24 @@
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "minCopies": 8,
-          "reason": "Requires (Clan) target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardTypes": [
+              "UNIT",
+              "PILOT"
+            ],
+            "traits": [
+              "Clan"
+            ],
+            "zone": "DECK"
+          },
+          "drawWindow": 3,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Draw / Recursion"
+        "Deck Search"
       ]
     },
     "ST06-013": {
@@ -777,20 +828,27 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "PAIRED_COMMAND_ACTION"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Clan) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Clan"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": true
         }
       ],
       "effectStyles": [
-        "Board / Deploy"
+        "Damage Shield"
       ]
     },
     "ST06-014": {
@@ -880,20 +938,29 @@
       "synergy": {
         "requires": [],
         "enables": [
-          "AP_THRESHOLD_5"
+          "AP_THRESHOLD_5",
+          "FRIENDLY_BASE_SUPPORT"
         ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Clan)",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Clan"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
-      "effectStyles": []
+      "effectStyles": [
+        "AP Boost",
+        "Link Payoff"
+      ]
     },
     "ST06-015": {
       "cardNo": "ST06-015",
@@ -969,20 +1036,28 @@
       ],
       "synergy": {
         "requires": [],
-        "enables": []
+        "enables": [
+          "FRIENDLY_BASE_SUPPORT"
+        ]
       },
       "prerequisites": [
         {
-          "kind": "TRAIT",
-          "trait": "Clan",
-          "cardType": "UNIT",
-          "minCopies": 4,
-          "reason": "Requires (Clan) UNIT target",
+          "kind": "TEAMMATE_FILTER",
+          "filter": {
+            "cardType": "UNIT",
+            "traits": [
+              "Clan"
+            ],
+            "zone": "BATTLE_AREA"
+          },
+          "drawWindow": 9,
+          "minHits": 1,
           "primaryClause": false
         }
       ],
       "effectStyles": [
-        "Attack / Ping"
+        "Combat Keywords",
+        "Link Payoff"
       ]
     }
   }
