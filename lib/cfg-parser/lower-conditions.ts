@@ -1,5 +1,6 @@
 import { type IToken } from 'chevrotain';
 import type { EffectCondition } from '../effect-parser.ts';
+import type { LoweringState } from './lowering-state.ts';
 import { KeywordTag, LvPrefix, NumberTok, ParenToken, TimingTag } from './tokens.ts';
 import {
   extractAllTraitsFromTokens,
@@ -14,7 +15,29 @@ import {
 
 import { parseBoardFilterCondition, parseTrashAtLeast } from './lower-condition-filters.ts';
 
-export function lowerSingleCondition(rawToks: IToken[]): EffectCondition | undefined {
+function isPlainUnitCountBoardCondition(bf: Extract<EffectCondition, { kind: 'BOARD_CARD_COUNT' }>): boolean {
+  return (
+    bf.cardType === 'UNIT' &&
+    bf.min !== undefined &&
+    bf.max === undefined &&
+    !bf.other &&
+    !bf.rested &&
+    !bf.linked &&
+    !bf.paired &&
+    bf.pairedPilotLvMax === undefined &&
+    !bf.color &&
+    !bf.notColor &&
+    !bf.traits?.length &&
+    !bf.keyword &&
+    !bf.nameContains &&
+    bf.lvMin === undefined &&
+    bf.lvMax === undefined &&
+    bf.apMax === undefined &&
+    !bf.hasDestroyedEffect
+  );
+}
+
+export function lowerSingleCondition(rawToks: IToken[], state?: LoweringState): EffectCondition | undefined {
   let toks = rawToks;
   const firstLow = toks[0]?.image.toLowerCase();
   if (firstLow === 'if' || firstLow === 'while') toks = toks.slice(1);
@@ -129,11 +152,18 @@ export function lowerSingleCondition(rawToks: IToken[]): EffectCondition | undef
   }
 
   // Turn history predicates
+  if (hasWordSeq(toks, ['opponent', 'has', 'discarded'])) {
+    return { kind: 'TURN_HISTORY', event: 'OPPONENT_DISCARDED_BY_EFFECT' };
+  }
   if (hasWordSeq(toks, ['activated']) && hasWordSeq(toks, ['command', "card's"])) {
     return { kind: 'TURN_HISTORY', event: 'ACTIVATED_COMMAND', traits: extractAllTraitsFromTokens(toks) };
   }
   if (hasWordSeq(toks, ['one', 'of', 'your', 'units', 'has', 'been', 'destroyed'])) {
     return { kind: 'TURN_HISTORY', event: 'UNIT_DESTROYED_BY_EFFECT', traits: extractAllTraitsFromTokens(toks) };
+  }
+  if (hasWordSeq(toks, ['one', 'of', 'your']) && hasAnyWord(toks, ['unit', 'units']) && hasWordSeq(toks, ['is', 'deployed'])) {
+    const traits = extractAllTraitsFromTokens(toks);
+    return { kind: 'TURN_HISTORY', event: 'FRIENDLY_UNIT_DEPLOYED', ...(traits.length > 0 ? { traits } : {}) };
   }
   if (hasWordSeq(toks, ['you', 'have', 'paid'])) {
     const costTok = toks.find((t) => parseResCostValue(t) !== undefined);
@@ -158,6 +188,48 @@ export function lowerSingleCondition(rawToks: IToken[]): EffectCondition | undef
   }
   if (hasWordSeq(toks, ['not', 'set', 'one', 'of', 'your', 'resources', 'as', 'active'])) {
     return { kind: 'NOT', condition: { kind: 'TURN_HISTORY', event: 'SET_RESOURCE_ACTIVE_BY_EFFECT' } };
+  }
+
+  // Combat predicates MUST precede the general "this/it is ... Unit" attribute matcher
+  if (hasWordSeq(toks, ['is', 'attacking']) || hasWordSeq(toks, ['are', 'attacking'])) {
+    const tgt = hasWordSeq(toks, ['damaged', 'enemy', 'unit'])
+      ? 'DAMAGED_ENEMY_UNIT'
+      : hasWordSeq(toks, ['enemy', 'player'])
+      ? 'ENEMY_PLAYER'
+      : 'ENEMY_UNIT';
+    return { kind: 'SELF_STATE', attackingTarget: tgt };
+  }
+  if (hasWordSeq(toks, ['this', 'unit', 'is', 'battling'])) {
+    const kws = extractKeywordsFromTokens(toks);
+    const lv = parseLvConstraintFromTokens(toks);
+    const hasDestroyed =
+      toks.some((t) => t.tokenType === TimingTag && t.image === '【Destroyed】') &&
+      hasAnyWord(toks, ['effect']);
+    return {
+      kind: 'SELF_STATE',
+      battlingEnemy: {
+        ...(kws.length > 0 ? { keyword: kws[0].name } : {}),
+        ...(lv.lvMax !== undefined ? { lvMax: lv.lvMax } : {}),
+        ...(hasAnyWord(toks, ['damaged']) ? { damaged: true } : {}),
+        ...(hasDestroyed ? { hasDestroyedEffect: true } : {}),
+      },
+    };
+  }
+
+  // Bound-target ("it ...") predicates emit TARGET_STATE when a clause-local bindId is active
+  if (toks[0]?.image.toLowerCase() === 'it' && state?.lastBindId) {
+    if (hasWordSeq(toks, ['it', 'has']) && toks.some((t) => t.tokenType === KeywordTag)) {
+      const kws = extractKeywordsFromTokens(toks);
+      if (kws.length > 0) {
+        return { kind: 'TARGET_STATE', targetRef: state.lastBindId, keyword: kws[0].name };
+      }
+    }
+    if (hasWordSeq(toks, ['it', 'is', 'damaged'])) {
+      return { kind: 'TARGET_STATE', targetRef: state.lastBindId, damaged: true };
+    }
+    if (hasWordSeq(toks, ['it', 'is', 'a', 'unit', 'card'])) {
+      return { kind: 'TARGET_STATE', targetRef: state.lastBindId, cardType: 'UNIT' };
+    }
   }
 
   // Self state predicates
@@ -195,22 +267,6 @@ export function lowerSingleCondition(rawToks: IToken[]): EffectCondition | undef
     const n = parseIntTok(toks.find((t) => t.tokenType === NumberTok));
     if (n !== undefined) return { kind: 'SELF_STATE', hpMin: n, hpMax: n };
   }
-  if (
-    (toks[0]?.image.toLowerCase() === 'this' || toks[0]?.image.toLowerCase() === 'it') &&
-    hasAnyWord(toks, ['is']) &&
-    !hasWordSeq(toks, ['in', 'play']) &&
-    (hasAnyWord(toks, ['unit']) || parseColorToken(toks).color !== undefined || toks.some((t) => t.tokenType === ParenToken))
-  ) {
-    const col = parseColorToken(toks);
-    const traits = extractAllTraitsFromTokens(toks);
-    const isLink = hasWordSeq(toks, ['link', 'unit']);
-    return {
-      kind: 'SELF_STATE',
-      ...(col.color ? { color: col.color } : {}),
-      ...(traits.length > 0 ? { traits } : {}),
-      ...(isLink ? { linked: true } : {}),
-    };
-  }
   if (hasWordSeq(toks, ['this', 'unit', 'is', 'destroyed', 'by'])) {
     return {
       kind: 'SELF_STATE',
@@ -221,32 +277,28 @@ export function lowerSingleCondition(rawToks: IToken[]): EffectCondition | undef
       },
     };
   }
-  if (hasWordSeq(toks, ['is', 'attacking']) || hasWordSeq(toks, ['are', 'attacking'])) {
-    const tgt = hasWordSeq(toks, ['damaged', 'enemy', 'unit'])
-      ? 'DAMAGED_ENEMY_UNIT'
-      : hasWordSeq(toks, ['enemy', 'player'])
-      ? 'ENEMY_PLAYER'
-      : 'ENEMY_UNIT';
-    return { kind: 'SELF_STATE', attackingTarget: tgt };
-  }
-  if (hasWordSeq(toks, ['this', 'unit', 'is', 'battling'])) {
-    const kws = extractKeywordsFromTokens(toks);
-    const lv = parseLvConstraintFromTokens(toks);
-    const hasDestroyed =
-      toks.some((t) => t.tokenType === TimingTag && t.image === '【Destroyed】') &&
-      hasAnyWord(toks, ['effect']);
-    return {
-      kind: 'SELF_STATE',
-      battlingEnemy: {
-        ...(kws.length > 0 ? { keyword: kws[0].name } : {}),
-        ...(lv.lvMax !== undefined ? { lvMax: lv.lvMax } : {}),
-        ...(hasAnyWord(toks, ['damaged']) ? { damaged: true } : {}),
-        ...(hasDestroyed ? { hasDestroyedEffect: true } : {}),
-      },
-    };
+  if (
+    (toks[0]?.image.toLowerCase() === 'this' || toks[0]?.image.toLowerCase() === 'it') &&
+    hasAnyWord(toks, ['is']) &&
+    !hasWordSeq(toks, ['in', 'play']) &&
+    (hasAnyWord(toks, ['unit']) || parseColorToken(toks).color !== undefined || toks.some((t) => t.tokenType === ParenToken))
+  ) {
+    const col = parseColorToken(toks);
+    const traits = extractAllTraitsFromTokens(toks);
+    const isLink = hasWordSeq(toks, ['link', 'unit']);
+    // Never emit an empty { kind: 'SELF_STATE' } guard
+    if (col.color || traits.length > 0 || isLink) {
+      return {
+        kind: 'SELF_STATE',
+        ...(col.color ? { color: col.color } : {}),
+        ...(traits.length > 0 ? { traits } : {}),
+        ...(isLink ? { linked: true } : {}),
+      };
+    }
+    return undefined;
   }
 
-  // Fallback structured board filter (no RAW_CONDITION!)
+  // Fallback structured board filter
   if (
     hasAnyWord(toks, ['unit', 'units', 'pilot', 'pilots', 'base', 'bases', 'token', 'tokens']) &&
     (hasWordSeq(toks, ['in', 'play']) ||
@@ -255,18 +307,11 @@ export function lowerSingleCondition(rawToks: IToken[]): EffectCondition | undef
       hasWordSeq(toks, ['there', 'are']) ||
       hasWordSeq(toks, ['at', 'the', 'start']))
   ) {
-    // Legacy UNIT_COUNT_AT_LEAST check for simple "N or more [friendly/enemy] Units are in play"
-    if (
-      !toks.some((t) => t.tokenType === ParenToken || t.tokenType === KeywordTag || t.tokenType === LvPrefix) &&
-      !hasAnyWord(toks, ['rested', 'link', 'token', 'tokens', 'ap'])
-    ) {
-      const bf = parseBoardFilterCondition(toks);
-      if (bf.kind === 'BOARD_CARD_COUNT' && bf.cardType === 'UNIT' && bf.min !== undefined && bf.max === undefined) {
-        return { kind: 'UNIT_COUNT_AT_LEAST', owner: bf.owner, count: bf.min };
-      }
-      return bf;
+    const bf = parseBoardFilterCondition(toks);
+    if (bf.kind === 'BOARD_CARD_COUNT' && isPlainUnitCountBoardCondition(bf)) {
+      return { kind: 'UNIT_COUNT_AT_LEAST', owner: bf.owner, count: bf.min! };
     }
-    return parseBoardFilterCondition(toks);
+    return bf;
   }
 
   return undefined;
@@ -274,7 +319,23 @@ export function lowerSingleCondition(rawToks: IToken[]): EffectCondition | undef
 
 const CONJUNCTION_STARTERS = new Set(['you', 'there', 'it', 'no', 'this', 'a', 'an', 'friendly', 'enemy', 'another']);
 
-export function lowerConditionTokens(rawToks: IToken[]): EffectCondition | undefined {
+function splitCompoundCondition(toks: IToken[], conj: 'and' | 'or'): IToken[][] {
+  const parts: IToken[][] = [];
+  let start = 0;
+  for (let i = 0; i < toks.length - 1; i += 1) {
+    if (toks[i].image.toLowerCase() !== conj) continue;
+    const nextWord = toks[i + 1].image.toLowerCase();
+    if (conj === 'or' && ['more', 'less', 'lower', 'higher'].includes(nextWord)) continue;
+    if (CONJUNCTION_STARTERS.has(nextWord) || toks[i + 1].tokenType === NumberTok) {
+      parts.push(toks.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(toks.slice(start));
+  return parts;
+}
+
+export function lowerConditionTokens(rawToks: IToken[], state?: LoweringState): EffectCondition | undefined {
   let toks = rawToks;
   const first = toks[0]?.image.toLowerCase();
   if (first === 'if' || first === 'while') toks = toks.slice(1);
@@ -290,32 +351,33 @@ export function lowerConditionTokens(rawToks: IToken[]): EffectCondition | undef
   ) {
     const rest = toks.slice(4);
     const subStart = rest[0]?.image.toLowerCase() === 'and' ? rest.slice(1) : rest;
-    const right = lowerSingleCondition(subStart);
+    const right = lowerSingleCondition(subStart, state);
     if (right) return { kind: 'ALL_OF', conditions: [{ kind: 'IS_YOUR_TURN' }, right] };
     return { kind: 'IS_YOUR_TURN' };
   }
 
-  // Split compound "A and B" when B starts a distinct predicate
-  const parts: IToken[][] = [];
-  let start = 0;
-  for (let i = 0; i < toks.length - 1; i += 1) {
-    if (toks[i].image.toLowerCase() === 'and') {
-      const nextWord = toks[i + 1].image.toLowerCase();
-      if (CONJUNCTION_STARTERS.has(nextWord) || toks[i + 1].tokenType === NumberTok) {
-        parts.push(toks.slice(start, i));
-        start = i + 1;
-      }
+  const andParts = splitCompoundCondition(toks, 'and');
+  if (andParts.length > 1) {
+    const conds = andParts.map((p) => lowerSingleCondition(p, state));
+    if (conds.some((c) => !c)) {
+      state?.diagnostics.push({
+        code: 'NO_LOWERING',
+        message: `Partially unlowered AND condition: ${toks.map((t) => t.image).join(' ')}`,
+      });
+      return undefined;
+    }
+    return { kind: 'ALL_OF', conditions: conds as EffectCondition[] };
+  }
+
+  const orParts = splitCompoundCondition(toks, 'or');
+  if (orParts.length > 1) {
+    const conds = orParts.map((p) => lowerSingleCondition(p, state));
+    if (conds.every(Boolean)) {
+      return { kind: 'ANY_OF', conditions: conds as EffectCondition[] };
     }
   }
-  parts.push(toks.slice(start));
 
-  if (parts.length > 1) {
-    const conds = parts.map(lowerSingleCondition).filter((c): c is EffectCondition => Boolean(c));
-    if (conds.length > 1) return { kind: 'ALL_OF', conditions: conds };
-    if (conds.length === 1) return conds[0];
-  }
-
-  return lowerSingleCondition(toks);
+  return lowerSingleCondition(toks, state);
 }
 
 export function combineConditions(

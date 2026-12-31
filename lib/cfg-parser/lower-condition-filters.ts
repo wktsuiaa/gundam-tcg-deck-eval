@@ -33,7 +33,16 @@ export function parseTrashAtLeast(toks: IToken[]): EffectCondition | undefined {
       break;
     }
   }
-  if (numVal === undefined) return undefined;
+  if (numVal === undefined) {
+    if (
+      hasWordSeq(toks, ['a', 'card']) ||
+      (hasAnyWord(toks, ['a', 'an']) && hasAnyWord(toks, ['card', 'unit', 'pilot', 'base', 'command']))
+    ) {
+      numVal = 1;
+    } else {
+      return undefined;
+    }
+  }
 
   const traits = extractAllTraitsFromTokens(toks);
   const col = parseColorToken(toks);

@@ -1,10 +1,20 @@
 import { type IToken } from 'chevrotain';
 import type { EffectStep, TargetSelector } from '../effect-parser.ts';
-import type { ProhibitionRule } from './ast.ts';
-import { lowerScaleMetric, lowerTargetSelector } from './lower-selectors.ts';
+import {
+  type LoweringState,
+  allocateBindId,
+  findScaleSlice,
+  hasMeaningfulFilter,
+  mapDualOrSingle,
+  SELF_UNIT_TARGET,
+  refSelector,
+  resolveSubjectTokens,
+} from './lowering-state.ts';
+import { lowerFilterSelector, lowerScaleMetric, lowerTargetSelector, stripFilterCount } from './lower-selectors.ts';
+import { lowerTokenDeploySentence, parseTokenParenSpecs } from './lower-token-deploy.ts';
 import {
   NumberTok,
-  ParenToken,
+  TimingTag,
   VActivate,
   VAdd,
   VCount,
@@ -26,134 +36,13 @@ import {
 } from './tokens.ts';
 import {
   extractAllTraitsFromTokens,
-  extractBrackets,
-  extractTraitsFromParenString,
   findWordSeq,
   hasAnyWord,
   hasWordSeq,
   parseIntTok,
   parseResCostValue,
-  stripParens,
 } from './token-utils.ts';
 
-export interface LoweringState {
-  chosenTarget?: TargetSelector;
-  chosenTargets?: TargetSelector[];
-  depth: number;
-}
-
-export const SELF_UNIT_TARGET: TargetSelector = { owner: 'SELF', self: true, cardType: 'UNIT' };
-
-export function resolveSubjectTokens(toks: IToken[], state: LoweringState): TargetSelector {
-  const head = toks[0]?.image.toLowerCase();
-  if (
-    (head === 'it' || head === 'its' || head === 'them' || head === 'they' || head === 'their' || head === 'that' || head === 'those') &&
-    state.chosenTarget
-  ) {
-    return state.chosenTarget;
-  }
-  if (
-    hasWordSeq(toks, ['that', 'unit']) ||
-    hasWordSeq(toks, ['those', 'units']) ||
-    hasWordSeq(toks, ['that', 'enemy', 'unit']) ||
-    hasWordSeq(toks, ['the', 'chosen', 'unit']) ||
-    hasWordSeq(toks, ['the', 'revealed', 'card'])
-  ) {
-    return state.chosenTarget ?? lowerTargetSelector(toks);
-  }
-  if (toks.length === 1 && (head === 'it' || head === 'they')) {
-    return state.chosenTarget ?? SELF_UNIT_TARGET;
-  }
-  return lowerTargetSelector(toks);
-}
-
-function parseTokenParenSpecs(toks: IToken[]): {
-  ap?: number;
-  hp?: number;
-  traits: string[];
-  prohibitions: ProhibitionRule[];
-} {
-  const traits: string[] = [];
-  const prohibitions: ProhibitionRule[] = [];
-  let ap: number | undefined;
-  let hp: number | undefined;
-  for (const t of toks) {
-    if (t.tokenType !== ParenToken) continue;
-    const inner = stripParens(t.image);
-    const parts = inner.split('<DOT>');
-    for (const part of parts) {
-      const p = part.trim();
-      const low = p.toLowerCase();
-      if (p.startsWith('(') && p.endsWith(')')) {
-        for (const tr of extractTraitsFromParenString(p)) {
-          if (tr && !traits.includes(tr)) traits.push(tr);
-        }
-      } else if (p.toUpperCase().startsWith('AP')) {
-        const v = Number.parseInt(p.slice(2), 10);
-        if (!Number.isNaN(v)) ap = v;
-      } else if (p.toUpperCase().startsWith('HP')) {
-        const v = Number.parseInt(p.slice(2), 10);
-        if (!Number.isNaN(v)) hp = v;
-      } else if (p.startsWith('<') && p.endsWith('>')) {
-        // Token keyword tags like <High-Maneuver> / <Breach 3> live outside trait list.
-      } else if (low.includes("can't") || low.includes('cannot')) {
-        if (low.includes('be paired') && !prohibitions.includes('CANT_BE_PAIRED')) {
-          prohibitions.push('CANT_BE_PAIRED');
-        }
-        if (low.includes('choose the enemy player') && !prohibitions.includes('CANT_CHOOSE_ENEMY_PLAYER')) {
-          prohibitions.push('CANT_CHOOSE_ENEMY_PLAYER');
-        }
-        if (low.includes('be blocked') && !prohibitions.includes('CANT_BLOCK')) {
-          prohibitions.push('CANT_BLOCK');
-        }
-        if (/\battack\b/.test(low) && !low.includes('attack target') && !prohibitions.includes('CANT_ATTACK')) {
-          prohibitions.push('CANT_ATTACK');
-        }
-      } else if (parts.length === 1 && p) {
-        if (!traits.includes(p)) traits.push(p);
-      }
-    }
-  }
-  return { ...(ap !== undefined ? { ap } : {}), ...(hp !== undefined ? { hp } : {}), traits, prohibitions };
-}
-
-function lowerSingleTokenDeploy(sliceToks: IToken[]): Extract<EffectStep, { action: 'DEPLOY_TOKEN' }> {
-  let cnt = parseIntTok(sliceToks.find((t) => t.tokenType === NumberTok)) ?? 1;
-  let maxCount: number | undefined;
-  for (let i = 0; i < sliceToks.length - 2; i += 1) {
-    if (
-      sliceToks[i].tokenType === NumberTok &&
-      sliceToks[i + 1]?.image.toLowerCase() === 'to' &&
-      sliceToks[i + 2]?.tokenType === NumberTok
-    ) {
-      cnt = parseIntTok(sliceToks[i]) ?? cnt;
-      maxCount = parseIntTok(sliceToks[i + 2]);
-      break;
-    }
-  }
-  const names = extractBrackets(sliceToks);
-  const specs = parseTokenParenSpecs(sliceToks);
-  const rested = hasAnyWord(sliceToks, ['rested']);
-  const owner = hasWordSeq(sliceToks, ['that', 'was', 'destroyed'])
-    ? ('DESTROYED_OWNER' as const)
-    : hasWordSeq(sliceToks, ['enemy', 'player'])
-    ? ('ENEMY' as const)
-    : ('SELF' as const);
-  return {
-    action: 'DEPLOY_TOKEN',
-    count: cnt,
-    ...(maxCount !== undefined ? { maxCount } : {}),
-    ...(rested ? { rested: true } : {}),
-    ...(specs.ap !== undefined ? { ap: specs.ap } : {}),
-    ...(specs.hp !== undefined ? { hp: specs.hp } : {}),
-    ...(names.length > 0 ? { name: names[0] } : {}),
-    ...(specs.traits.length > 0 ? { traits: specs.traits } : {}),
-    ...(specs.prohibitions.length > 0 ? { prohibitions: specs.prohibitions } : {}),
-    ...(owner !== 'SELF' ? { owner } : {}),
-    ...(hasWordSeq(sliceToks, ['base', 'token']) ? { baseToken: true } : {}),
-    ...(hasWordSeq(sliceToks, ['ex', 'base']) ? { exBase: true } : {}),
-  };
-}
 
 export function lowerVerbActionSentence(
   toks: IToken[],
@@ -164,71 +53,86 @@ export function lowerVerbActionSentence(
   if (!firstTok) return null;
 
   if (firstTok.tokenType === VDeal) {
-    const eqIdx = findWordSeq(toks, ['equal', 'to']);
-    const scaleBy = eqIdx >= 0 ? lowerScaleMetric(toks.slice(eqIdx)) : undefined;
+    const scaleSlice = findScaleSlice(toks);
+    const scaleBy = scaleSlice ? lowerScaleMetric(scaleSlice) : undefined;
     const amt = parseIntTok(toks.find((t) => t.tokenType === NumberTok)) ?? 1;
     const toIdx = findWordSeq(toks, ['to']);
-    const targetToks = toIdx >= 0 ? toks.slice(toIdx + 1) : toks.slice(1);
-    if (
-      (hasAnyWord(targetToks, ['them', 'both']) || hasWordSeq(targetToks, ['those', 'units'])) &&
-      state.chosenTargets &&
-      state.chosenTargets.length === 2
-    ) {
-      return state.chosenTargets.map((tgt) => ({
-        action: 'DEAL_DAMAGE' as const,
-        amount: amt,
-        ...(scaleBy ? { scaleBy } : {}),
-        target: tgt,
-      }));
+    if (toIdx < 0) {
+      // e.g. "deal 3 damage instead" (GD04-039, ST08-013) — never feed damage amount into target selector
+      const target = state.lastBindId ? refSelector(state, state.lastBindId) : SELF_UNIT_TARGET;
+      return [{ action: 'DEAL_DAMAGE', amount: amt, ...(scaleBy ? { scaleBy } : {}), target }];
     }
-    const target = resolveSubjectTokens(targetToks, state);
-    return [{ action: 'DEAL_DAMAGE', amount: amt, ...(scaleBy ? { scaleBy } : {}), target }];
+    const forEachIdx = findWordSeq(toks, ['for', 'each'], toIdx + 1);
+    const targetToks = forEachIdx > toIdx ? toks.slice(toIdx + 1, forEachIdx) : toks.slice(toIdx + 1);
+    return mapDualOrSingle(targetToks, state, (target) => ({
+      action: 'DEAL_DAMAGE',
+      amount: amt,
+      ...(scaleBy ? { scaleBy } : {}),
+      target,
+    }));
   }
 
   if (firstTok.tokenType === VDestroy) {
-    const target = resolveSubjectTokens(toks.slice(1), state);
-    return [{ action: 'DESTROY', target }];
+    return mapDualOrSingle(toks.slice(1), state, (target) => ({ action: 'DESTROY', target }));
   }
 
   if (firstTok.tokenType === VRest) {
-    const target = resolveSubjectTokens(toks.slice(1), state);
-    return [{ action: 'REST', target }];
+    return mapDualOrSingle(toks.slice(1), state, (target) => ({ action: 'REST', target }));
   }
 
   if (firstTok.tokenType === VSet) {
     const asIdx = findWordSeq(toks, ['as']);
     const targetToks = asIdx > 1 ? toks.slice(1, asIdx) : toks.slice(1);
+    const isActive = hasWordSeq(toks, ['as', 'active']);
+    const isRested = hasWordSeq(toks, ['as', 'rested']);
+    if (!isActive && !isRested) return null;
+    if (
+      state.lastDualBindIds &&
+      (hasAnyWord(targetToks, ['them', 'both']) || hasWordSeq(targetToks, ['those', 'units']))
+    ) {
+      const [a, b] = state.lastDualBindIds;
+      return [
+        { action: isActive ? 'SET_ACTIVE' : 'REST', target: refSelector(state, a) },
+        { action: isActive ? 'SET_ACTIVE' : 'REST', target: refSelector(state, b) },
+      ];
+    }
     const target = resolveSubjectTokens(targetToks, state);
-    if (target.self) state.chosenTarget = target;
-    if (hasWordSeq(toks, ['as', 'active'])) return [{ action: 'SET_ACTIVE', target }];
-    if (hasWordSeq(toks, ['as', 'rested'])) return [{ action: 'REST', target }];
+    if (!target.targetRef) {
+      const bindId = allocateBindId(state, target);
+      if (!target.self) target.bindId = bindId;
+    }
+    return [{ action: isActive ? 'SET_ACTIVE' : 'REST', target }];
   }
 
   if (firstTok.tokenType === VReturn) {
     const toIdx = findWordSeq(toks, ['to']);
     const targetToks = toIdx > 1 ? toks.slice(1, toIdx) : toks.slice(1);
-    const target = resolveSubjectTokens(targetToks, state);
-    if (hasWordSeq(toks, ["owner's", 'hand']) || hasWordSeq(toks, ['your', 'hand'])) {
-      return [{ action: 'BOUNCE', target }];
+    if (
+      hasWordSeq(toks, ["owner's", 'hand']) ||
+      hasWordSeq(toks, ["owners'", 'hands']) ||
+      hasWordSeq(toks, ["owner's", 'hands']) ||
+      hasWordSeq(toks, ['your', 'hand']) ||
+      hasWordSeq(toks, ['their', 'hands'])
+    ) {
+      return mapDualOrSingle(targetToks, state, (target) => ({ action: 'BOUNCE', target }));
     }
     const pos = hasWordSeq(toks, ['top'])
       ? ('TOP' as const)
       : hasWordSeq(toks, ['bottom'])
       ? ('BOTTOM' as const)
       : ('SHUFFLE' as const);
-    return [
-      {
-        action: 'RETURN_TO_DECK',
-        position: pos,
-        ...(hasAnyWord(toks, ['shuffle']) ? { shuffle: true } : {}),
-        target,
-      },
-    ];
+    return mapDualOrSingle(targetToks, state, (target) => ({
+      action: 'RETURN_TO_DECK',
+      position: pos,
+      ...(hasAnyWord(toks, ['shuffle']) ? { shuffle: true } : {}),
+      target,
+    }));
   }
 
   if (firstTok.tokenType === VExile) {
-    const target = resolveSubjectTokens(toks.slice(1), state);
-    return [{ action: 'EXILE', target }];
+    const fromGameIdx = findWordSeq(toks, ['from', 'the', 'game']);
+    const exileToks = fromGameIdx > 1 ? toks.slice(1, fromGameIdx) : toks.slice(1);
+    return mapDualOrSingle(exileToks, state, (target) => ({ action: 'EXILE', target }));
   }
 
   if (toks.some((t) => t.tokenType === VRecovers)) {
@@ -255,10 +159,20 @@ export function lowerVerbActionSentence(
         },
       ];
     }
-    if (hasWordSeq(toks, ['from', 'your', 'trash']) || hasWordSeq(toks, ['from', 'any', "player's", 'trash']) || state.chosenTarget?.zone === 'TRASH') {
+    const lastBound = state.lastBindId ? state.boundSelectors.get(state.lastBindId) : undefined;
+    if (
+      hasWordSeq(toks, ['from', 'your', 'trash']) ||
+      hasWordSeq(toks, ['from', 'any', "player's", 'trash']) ||
+      hasWordSeq(toks, ['placed', 'from', 'your', 'deck']) ||
+      lastBound?.zone === 'TRASH'
+    ) {
       const toHandIdx = findWordSeq(toks, ['to', 'your', 'hand']);
       const targetToks = toHandIdx > 1 ? toks.slice(1, toHandIdx) : toks.slice(1);
       const target = resolveSubjectTokens(targetToks, state);
+      if (hasWordSeq(toks, ['placed', 'from', 'your', 'deck'])) {
+        target.owner = 'SELF';
+        target.zone = 'TRASH';
+      }
       return [{ action: 'ADD_FROM_TRASH_TO_HAND', target }];
     }
     if (hasWordSeq(toks, ['to', 'your', 'hand'])) {
@@ -267,44 +181,85 @@ export function lowerVerbActionSentence(
     }
   }
 
-  if (firstTok.tokenType === VDraw || hasWordSeq(toks, ['all', 'players', 'draw']) || hasWordSeq(toks, ['each', 'player', 'draws'])) {
-    const eqIdx = findWordSeq(toks, ['equal', 'to']);
-    const scaleBy = eqIdx >= 0 ? lowerScaleMetric(toks.slice(eqIdx)) : undefined;
+  if (
+    firstTok.tokenType === VDraw ||
+    hasWordSeq(toks, ['all', 'players', 'draw']) ||
+    hasWordSeq(toks, ['each', 'player', 'draws']) ||
+    hasWordSeq(toks, ['they', 'may', 'draw']) ||
+    hasWordSeq(toks, ['they', 'draw']) ||
+    hasWordSeq(toks, ['destroyed', 'this', 'unit', 'draw'])
+  ) {
+    const scaleSlice = findScaleSlice(toks);
+    const scaleBy = scaleSlice ? lowerScaleMetric(scaleSlice) : undefined;
     const cnt = parseIntTok(toks.find((t) => t.tokenType === NumberTok)) ?? 1;
-    const both = hasWordSeq(toks, ['all', 'players']) || hasWordSeq(toks, ['each', 'player']);
-    const enemyOnly = hasWordSeq(toks, ['enemy', 'player']) || hasWordSeq(toks, ['your', 'opponent']);
+    const both =
+      hasWordSeq(toks, ['all', 'players']) ||
+      hasWordSeq(toks, ['each', 'player']) ||
+      hasWordSeq(toks, ['you', 'and', 'the', 'player']);
+    const enemyOnly =
+      !both &&
+      (hasWordSeq(toks, ['enemy', 'player']) ||
+        hasWordSeq(toks, ['your', 'opponent']) ||
+        hasWordSeq(toks, ['they', 'may', 'draw']) ||
+        hasWordSeq(toks, ['they', 'draw']));
+    const isOpt = optional || hasWordSeq(toks, ['may', 'draw']);
     return [
       {
         action: 'DRAW',
         count: cnt,
         ...(scaleBy ? { scaleBy } : {}),
         ...(both ? { bothPlayers: true, targetOwner: 'ALL_PLAYERS' as const } : enemyOnly ? { targetOwner: 'ENEMY' as const } : {}),
-        ...(optional ? { optional: true } : {}),
+        ...(isOpt ? { optional: true } : {}),
       },
     ];
   }
 
-  if (firstTok.tokenType === VDiscard || hasWordSeq(toks, ['all', 'enemy', 'players', 'each', 'discard']) || hasWordSeq(toks, ['your', 'opponent', 'discards'])) {
-    const eqIdx = findWordSeq(toks, ['equal', 'to']);
-    const scaleBy = eqIdx >= 0 ? lowerScaleMetric(toks.slice(eqIdx)) : undefined;
+  if (
+    firstTok.tokenType === VDiscard ||
+    hasWordSeq(toks, ['all', 'enemy', 'players', 'each', 'discard']) ||
+    hasWordSeq(toks, ['your', 'opponent', 'discards']) ||
+    hasWordSeq(toks, ['enemy', 'player', 'may', 'discard']) ||
+    hasWordSeq(toks, ['enemy', 'player', 'discards']) ||
+    hasWordSeq(toks, ['they', 'discard']) ||
+    hasWordSeq(toks, ['they', 'may', 'discard'])
+  ) {
+    const scaleSlice = findScaleSlice(toks);
+    const scaleBy = scaleSlice ? lowerScaleMetric(scaleSlice) : undefined;
     const cnt = parseIntTok(toks.find((t) => t.tokenType === NumberTok)) ?? 1;
-    const owner = hasAnyWord(toks, ['enemy', 'opponent'])
+    const isEnemy =
+      hasAnyWord(toks, ['enemy', 'opponent']) ||
+      hasWordSeq(toks, ['they', 'discard']) ||
+      hasWordSeq(toks, ['they', 'may', 'discard']);
+    const owner = isEnemy
       ? hasWordSeq(toks, ['all', 'players'])
         ? ('ALL_PLAYERS' as const)
         : ('ENEMY' as const)
       : ('SELF' as const);
-    return [
-      {
-        action: 'DISCARD',
-        count: cnt,
-        ...(scaleBy ? { scaleBy } : {}),
-        targetOwner: owner,
-        ...(optional ? { optional: true } : {}),
-      },
-    ];
+    const discardIdx = toks.findIndex((t) => t.tokenType === VDiscard);
+    const filterSlice = discardIdx >= 0 ? toks.slice(discardIdx + 1) : [];
+    const candidateFilter = filterSlice.length > 0 && !scaleSlice ? lowerFilterSelector(filterSlice, state) : undefined;
+    const target =
+      candidateFilter && hasMeaningfulFilter(candidateFilter)
+        ? { ...candidateFilter, owner: owner === 'ENEMY' ? ('ENEMY' as const) : ('SELF' as const), zone: 'HAND' as const }
+        : undefined;
+    const isOpt = optional || hasWordSeq(toks, ['may', 'discard']);
+    const step: EffectStep = {
+      action: 'DISCARD',
+      count: cnt,
+      ...(scaleBy ? { scaleBy } : {}),
+      targetOwner: owner,
+      ...(target ? { target } : {}),
+      ...(isOpt ? { optional: true } : {}),
+    };
+    if (state.pendingPlayerCondition && (hasWordSeq(toks, ['they', 'discard']) || hasWordSeq(toks, ['they', 'may', 'discard']))) {
+      const cond = state.pendingPlayerCondition;
+      state.pendingPlayerCondition = undefined;
+      return [{ action: 'IF_CONDITION', condition: cond, thenSteps: [step] }];
+    }
+    return [step];
   }
 
-  if (firstTok.tokenType === VLook) {
+  if (firstTok.tokenType === VLook || hasWordSeq(toks, ['all', 'players', 'each', 'look'])) {
     const topIdx = findWordSeq(toks, ['top']);
     const afterTop = topIdx >= 0 ? toks.slice(topIdx + 1) : toks;
     const cnt =
@@ -313,6 +268,7 @@ export function lowerVerbActionSentence(
         : afterTop[0]?.image.toLowerCase() === 'card'
         ? 1
         : parseIntTok(toks.find((t) => t.tokenType === NumberTok)) ?? 3;
+    const deckOwner = hasWordSeq(toks, ['all', 'players']) ? ('ALL_PLAYERS' as const) : undefined;
     const remAnchor = [
       findWordSeq(toks, ['remaining']),
       findWordSeq(toks, ['rest']),
@@ -328,6 +284,8 @@ export function lowerVerbActionSentence(
     const remainderPosition =
       remToks.length === 0
         ? undefined
+        : hasWordSeq(remToks, ['top']) && trashRest
+        ? ('TOP_OR_TRASH' as const)
         : trashRest
         ? ('TRASH' as const)
         : hasWordSeq(remToks, ['top']) && hasWordSeq(remToks, ['bottom'])
@@ -339,12 +297,13 @@ export function lowerVerbActionSentence(
       {
         action: 'LOOK_TOP',
         count: cnt,
-        ...(revealSearch ? { revealSearch: true, pickedDestination: 'HAND' as const } : {}),
+        ...(revealSearch ? { revealSearch: true, pickedDestination: 'HAND' as const } : { pickedDestination: 'NONE' as const }),
+        ...(deckOwner ? { deckOwner } : {}),
         ...(optional ? { lookOptional: true } : {}),
         ...(trashRest ? { trashRest: true } : {}),
         ...(randomRemainder ? { randomRemainder: true } : {}),
         ...(traits.length > 0 ? { trait: traits[0] } : {}),
-        ...(revealSearch ? { target: lowerTargetSelector(toks) } : {}),
+        ...(revealSearch ? { target: lowerTargetSelector(toks, state) } : {}),
         ...(remainderPosition ? { remainderPosition } : {}),
       },
     ];
@@ -352,13 +311,15 @@ export function lowerVerbActionSentence(
 
   if (firstTok.tokenType === VReveal) {
     if (hasWordSeq(toks, ['from', 'your', 'hand'])) {
-      return [{ action: 'REVEAL_FROM_HAND', target: lowerTargetSelector(toks.slice(1)) }];
+      const target = lowerTargetSelector(toks.slice(1), state);
+      target.bindId = allocateBindId(state, target);
+      return [{ action: 'REVEAL_FROM_HAND', target }];
     }
     const cnt = parseIntTok(toks.find((t) => t.tokenType === NumberTok)) ?? 1;
     return [{ action: 'LOOK_TOP', count: cnt, revealSearch: true, pickedDestination: 'NONE' }];
   }
 
-  if (firstTok.tokenType === VPlace) {
+  if (firstTok.tokenType === VPlace || hasWordSeq(toks, ['all', 'players', 'place'])) {
     if (hasWordSeq(toks, ['ex', 'resource']) || hasWordSeq(toks, ['ex', 'resources'])) {
       const cnt = parseIntTok(toks.find((t) => t.tokenType === NumberTok)) ?? 1;
       return [{ action: 'ADD_RESOURCE', count: cnt, ex: true, ...(hasAnyWord(toks, ['rested']) ? { rested: true } : {}) }];
@@ -376,45 +337,37 @@ export function lowerVerbActionSentence(
     }
   }
 
-  if (firstTok.tokenType === VDeploy) {
+  if (firstTok.tokenType === VDeploy || hasWordSeq(toks, ['destroyed', "unit's", 'owner', 'deploys'])) {
     if (hasWordSeq(toks, ['this', 'card'])) return [{ action: 'DEPLOY_SELF' }];
-    if (hasWordSeq(toks, ['token']) || hasWordSeq(toks, ['tokens']) || hasWordSeq(toks, ['ex', 'base'])) {
-      const andIdx = toks.findIndex(
-        (t, idx) =>
-          idx > 1 &&
-          t.image.toLowerCase() === 'and' &&
-          extractBrackets(toks.slice(0, idx)).length > 0 &&
-          extractBrackets(toks.slice(idx + 1)).length > 0 &&
-          hasAnyWord(toks.slice(idx + 1), ['token', 'tokens'])
-      );
-      if (andIdx > 0) {
-        return [lowerSingleTokenDeploy(toks.slice(0, andIdx)), lowerSingleTokenDeploy(toks.slice(andIdx + 1))];
-      }
-      const orIdx = toks.findIndex(
-        (t, idx) =>
-          idx > 1 &&
-          t.image.toLowerCase() === 'or' &&
-          extractBrackets(toks.slice(0, idx)).length > 0 &&
-          extractBrackets(toks.slice(idx + 1)).length > 0 &&
-          hasAnyWord(toks.slice(idx + 1), ['token', 'tokens'])
-      );
-      if (orIdx > 0) {
-        return [lowerSingleTokenDeploy(toks.slice(0, orIdx))];
-      }
-      return [lowerSingleTokenDeploy(toks)];
+    if (hasWordSeq(toks, ['deploy', 'it', 'as']) && toks.some((t) => t.image.includes('AP'))) {
+      const specs = parseTokenParenSpecs(toks);
+      return [
+        {
+          action: 'DEPLOY_TOKEN',
+          count: 1,
+          ...(specs.ap !== undefined ? { ap: specs.ap } : {}),
+          ...(specs.hp !== undefined ? { hp: specs.hp } : {}),
+          ...(specs.traits.length > 0 ? { traits: specs.traits } : {}),
+        },
+      ];
     }
-    if (hasWordSeq(toks, ['from', 'your', 'trash']) || state.chosenTarget?.zone === 'TRASH') {
+    if (hasWordSeq(toks, ['token']) || hasWordSeq(toks, ['tokens']) || hasWordSeq(toks, ['ex', 'base'])) {
+      const cloneTarget = state.lastBindId ? refSelector(state, state.lastBindId) : undefined;
+      return lowerTokenDeploySentence(toks, cloneTarget);
+    }
+    const lastBound = state.lastBindId ? state.boundSelectors.get(state.lastBindId) : undefined;
+    if (hasWordSeq(toks, ['from', 'your', 'trash']) || lastBound?.zone === 'TRASH') {
       const target = resolveSubjectTokens(toks.slice(1), state);
       const free = !hasWordSeq(toks, ['by', 'paying']);
       return [{ action: 'DEPLOY_FROM_TRASH', free, ...(hasAnyWord(toks, ['rested']) ? { rested: true } : {}), target }];
     }
     if (hasWordSeq(toks, ['from', 'your', 'hand'])) {
-      const target = lowerTargetSelector(toks.slice(1));
+      const target = lowerTargetSelector(toks.slice(1), state);
       const free = !hasWordSeq(toks, ['by', 'paying']);
       return [{ action: 'DEPLOY_FROM_HAND', free, ...(hasAnyWord(toks, ['rested']) ? { rested: true } : {}), target }];
     }
     if (hasWordSeq(toks, ['top', 'of', 'your', 'deck']) || hasWordSeq(toks, ['revealed', 'card'])) {
-      return [{ action: 'DEPLOY_FROM_TOP_DECK', target: lowerTargetSelector(toks.slice(1)) }];
+      return [{ action: 'DEPLOY_FROM_TOP_DECK', target: lowerTargetSelector(toks.slice(1), state) }];
     }
   }
 
@@ -422,19 +375,53 @@ export function lowerVerbActionSentence(
     if (hasWordSeq(toks, ['this', 'card']) || hasWordSeq(toks, ['it', 'from', 'your', 'trash'])) {
       const withIdx = findWordSeq(toks, ['with']);
       const targetToks = withIdx >= 0 ? toks.slice(withIdx + 1) : toks.slice(1);
-      const tgt = lowerTargetSelector(targetToks);
+      const tgt = lowerTargetSelector(targetToks, state);
       if (!tgt.zone) tgt.zone = 'BATTLE_AREA';
       return [{ action: 'PAIR_SELF_FROM_TRASH', target: tgt }];
+    }
+    if (hasWordSeq(toks, ['that', 'card', 'from', 'your', 'trash'])) {
+      const withIdx = findWordSeq(toks, ['with']);
+      const unitTarget = withIdx >= 0 ? lowerTargetSelector(toks.slice(withIdx + 1), state) : SELF_UNIT_TARGET;
+      const pilotFilter: TargetSelector = state.triggerEvent?.targetFilter
+        ? { ...stripFilterCount(state.triggerEvent.targetFilter), owner: 'SELF', zone: 'TRASH' }
+        : { owner: 'SELF', zone: 'TRASH' };
+      return [{ action: 'PAIR_CARD', fromZone: 'TRASH', target: unitTarget, pilotFilter }];
+    }
+    if (hasWordSeq(toks, ['it', 'with']) && state.lastBindId) {
+      const withIdx = findWordSeq(toks, ['with']);
+      const unitTarget = lowerTargetSelector(toks.slice(withIdx + 1), state);
+      const bound = state.boundSelectors.get(state.lastBindId);
+      const fromZone = bound?.zone === 'TRASH' ? 'TRASH' : bound?.zone === 'DECK' ? 'DECK' : 'HAND';
+      const pilotFilter = bound ? stripFilterCount(bound) : undefined;
+      return [{ action: 'PAIR_CARD', fromZone, target: unitTarget, ...(pilotFilter ? { pilotFilter } : {}) }];
     }
     const fromZone = hasWordSeq(toks, ['from', 'your', 'trash'])
       ? 'TRASH'
       : hasWordSeq(toks, ['from', 'your', 'deck'])
       ? 'DECK'
       : 'HAND';
-    return [{ action: 'PAIR_CARD', fromZone, target: lowerTargetSelector(toks.slice(1)) }];
+    const fromZoneIdx = findWordSeq(toks, ['from', 'your', fromZone.toLowerCase()]);
+    const withIdx =
+      fromZoneIdx >= 0
+        ? findWordSeq(toks, ['with'], fromZoneIdx + 3)
+        : -1;
+    if (withIdx > 0) {
+      const pilotFilter = lowerFilterSelector(toks.slice(1, fromZoneIdx + 3), state);
+      pilotFilter.owner = 'SELF';
+      pilotFilter.zone = fromZone;
+      const unitTarget = lowerTargetSelector(toks.slice(withIdx + 1), state);
+      return [{ action: 'PAIR_CARD', fromZone, target: unitTarget, pilotFilter }];
+    }
+    return [{ action: 'PAIR_CARD', fromZone, target: lowerTargetSelector(toks.slice(1), state) }];
   }
 
   if (firstTok.tokenType === VPay) {
+    if (hasWordSeq(toks, ['pay', 'its', 'cost', 'to', 'deploy'])) {
+      const target = state.lastBindId
+        ? refSelector(state, state.lastBindId)
+        : { owner: 'SELF' as const, cardType: 'UNIT' as const, count: 1, zone: 'TRASH' as const };
+      return [{ action: 'DEPLOY_FROM_TRASH', free: false, target }];
+    }
     const costTok = toks.find((t) => parseResCostValue(t) !== undefined);
     const amt = (costTok ? parseResCostValue(costTok) : undefined) ?? 1;
     return [{ action: 'PAY_RESOURCE', amount: amt, ...(optional ? { optional: true } : {}) }];
@@ -444,14 +431,20 @@ export function lowerVerbActionSentence(
     return [
       {
         action: 'COUNT_UNITS',
-        target: lowerTargetSelector(toks.slice(1)),
+        target: lowerTargetSelector(toks.slice(1), state),
         ...(hasWordSeq(toks, ['and', 'this', 'unit']) ? { plusSelf: true } : {}),
       },
     ];
   }
 
   if (firstTok.tokenType === VActivate) {
-    const fromDiscard = hasWordSeq(toks, ['from', 'your', 'trash']);
+    if (hasWordSeq(toks, ['card', 'paired', 'with'])) {
+      const withIdx = findWordSeq(toks, ['with']);
+      const target = withIdx >= 0 ? lowerTargetSelector(toks.slice(withIdx + 1), state) : SELF_UNIT_TARGET;
+      const hasAction = toks.some((t) => t.tokenType === TimingTag && /action/i.test(t.image));
+      return [{ action: 'ACTIVATE_PAIRED_EFFECT', timing: hasAction ? 'ACTION' : 'MAIN', target }];
+    }
+    const fromDiscard = hasWordSeq(toks, ['from', 'your', 'trash']) || hasWordSeq(toks, ['its', '【main】']);
     return [{ action: 'ACTIVATE_MAIN_EFFECT', ...(fromDiscard ? { fromDiscard: true } : {}) }];
   }
 

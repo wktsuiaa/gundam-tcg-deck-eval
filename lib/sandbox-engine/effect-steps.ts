@@ -333,6 +333,15 @@ export function resolveSteps(
             if (t.bindId) targetBindings.set(t.bindId, live);
             continue;
           }
+          if (
+            t.cardType === 'BASE' ||
+            t.cardType === 'RESOURCE' ||
+            t.cardType === 'EX_RESOURCE' ||
+            t.cardType === 'SHIELD' ||
+            (!t.cardType && !t.cardTypes?.length)
+          ) {
+            continue;
+          }
           const legal = findBattleAreaTargets(state, side, t, selfUnit, targetBindings).filter(
             (e) => !used.has(e.unit.instanceId)
           );

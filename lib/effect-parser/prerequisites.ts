@@ -28,23 +28,39 @@ export function isNonFunctionalAbility(ab: AbilityAst): boolean {
   return ab.steps.length === 0 && !ab.condition && !ab.pairFilter && !ab.linkRequirement;
 }
 
+function normalizePrereqCardType(
+  t: TargetSelector
+): 'UNIT' | 'PILOT' | 'BASE' | 'COMMAND' | undefined {
+  const candidates = t.cardTypes?.length ? t.cardTypes : t.cardType ? [t.cardType] : [];
+  if (candidates.length === 1) {
+    const c = candidates[0];
+    if (c === 'UNIT' || c === 'PILOT' || c === 'BASE' || c === 'COMMAND') return c;
+  }
+  return undefined;
+}
+
 function pushSelectorPrerequisites(
   t: TargetSelector,
   minCopies: 4 | 8,
-  out: Omit<EffectPrerequisite, 'primaryClause'>[]
+  out: Omit<EffectPrerequisite, 'primaryClause'>[],
+  allowCardTypeOnly = false
 ) {
   if (t.owner !== 'SELF') return;
+  if (t.anyOf?.length) {
+    for (const sub of t.anyOf) {
+      pushSelectorPrerequisites(sub, minCopies, out, allowCardTypeOnly);
+    }
+    return;
+  }
   const trait = t.trait ?? t.traits?.[0];
-  const ct =
-    t.cardType === 'UNIT' || t.cardType === 'PILOT' || t.cardType === 'BASE' || t.cardType === 'COMMAND'
-      ? t.cardType
-      : undefined;
+  const ct = normalizePrereqCardType(t);
   if (trait) {
     out.push({
       kind: 'TRAIT',
       trait,
       ...(t.traits && t.traits.length > 1 ? { anyTraits: t.traits } : {}),
-      cardType: ct,
+      ...(t.color ? { color: t.color } : {}),
+      ...(ct ? { cardType: ct } : {}),
       minCopies,
       reason: `Requires (${trait})${ct ? ` ${ct}` : ''} target`,
     });
@@ -53,7 +69,7 @@ function pushSelectorPrerequisites(
       kind: 'NAME',
       nameContains: t.anyNames[0],
       ...(t.anyNames.length > 1 ? { anyNames: t.anyNames } : {}),
-      cardType: ct,
+      ...(ct ? { cardType: ct } : {}),
       minCopies,
       reason: `Requires ${t.anyNames.map((n) => `"${n}"`).join(' / ')}${ct ? ` ${ct}` : ''}`,
     });
@@ -61,9 +77,24 @@ function pushSelectorPrerequisites(
     out.push({
       kind: 'NAME',
       nameContains: t.nameContains,
-      cardType: ct,
+      ...(ct ? { cardType: ct } : {}),
       minCopies,
       reason: `Requires "${t.nameContains}"${ct ? ` ${ct}` : ''}`,
+    });
+  } else if (t.color) {
+    out.push({
+      kind: 'COLOR',
+      color: t.color,
+      ...(ct ? { cardType: ct } : {}),
+      minCopies,
+      reason: `Requires ${t.color}${ct ? ` ${ct}` : ''} target`,
+    });
+  } else if (allowCardTypeOnly && ct) {
+    out.push({
+      kind: 'CARD_TYPE',
+      cardType: ct,
+      minCopies,
+      reason: `Searches ${ct} cards`,
     });
   }
 }
@@ -102,6 +133,14 @@ export function extractEffectPrerequisites(
       }
     }
 
+    // 0. ActivationCost selectors on EFFECT_CLAUSE and CUSTOM_HOOK
+    if ((ab.kind === 'EFFECT_CLAUSE' || ab.kind === 'CUSTOM_HOOK') && ab.cost) {
+      if (ab.cost.restTarget) pushSelectorPrerequisites(ab.cost.restTarget, 4, clausePrereqs);
+      if (ab.cost.destroyTarget) pushSelectorPrerequisites(ab.cost.destroyTarget, 4, clausePrereqs);
+      if (ab.cost.discardFilter) pushSelectorPrerequisites(ab.cost.discardFilter, 4, clausePrereqs);
+      if (ab.cost.exileFilter) pushSelectorPrerequisites(ab.cost.exileFilter, 8, clausePrereqs);
+    }
+
     // 1. Pair filter on header e.g. 【During Pair･(Coordinator) Pilot】 or 【When Paired･Purple Pilot】
     const pairFilter = 'pairFilter' in ab ? ab.pairFilter : undefined;
     if (pairFilter && (pairFilter.trait || pairFilter.color)) {
@@ -116,13 +155,16 @@ export function extractEffectPrerequisites(
       });
     }
 
-    // 1b. Structured Link requirement on Link-gated abilities (secondary unless card has no non-link payoff)
+    // 1b. Structured Link requirement on Link-gated abilities (always secondary)
     const linkReq =
       ab.kind === 'EFFECT_CLAUSE'
         ? ab.linkRequirement
         : ab.kind === 'CONTINUOUS_MODIFIER'
         ? ab.requiresLink
         : undefined;
+    const isLinkGated = Boolean(linkReq || timings.includes('WHEN_LINKED') || timings.includes('DURING_LINK'));
+    const isPassiveDiscountOnly = ab.kind === 'CONTINUOUS_MODIFIER' && ab.modifier.type === 'COST_REDUCTION';
+
     if (linkReq) {
       if (linkReq.role === 'UNIT_REQUIRES_PILOT' && (linkReq.names.length > 0 || linkReq.traits.length > 0)) {
         clausePrereqs.push({
@@ -159,7 +201,7 @@ export function extractEffectPrerequisites(
       if (
         cond.kind === 'TRASH_COUNT_AT_LEAST' &&
         cond.owner !== 'ENEMY' &&
-        (cond.trait || cond.traits?.length || cond.color || cond.cardType)
+        (cond.trait || cond.traits?.length || cond.color || cond.cardType || cond.nameContains)
       ) {
         const trait = cond.trait ?? cond.traits?.[0];
         const ct =
@@ -168,13 +210,14 @@ export function extractEffectPrerequisites(
             : undefined;
         const label = [cond.color, trait ? `(${trait})` : undefined, ct].filter(Boolean).join(' ');
         clausePrereqs.push({
-          kind: trait ? 'TRAIT' : cond.color ? 'COLOR' : 'CARD_TYPE',
-          trait,
+          kind: trait ? 'TRAIT' : cond.color ? 'COLOR' : cond.nameContains ? 'NAME' : 'CARD_TYPE',
+          ...(trait ? { trait } : {}),
           ...(cond.traits && cond.traits.length > 1 ? { anyTraits: cond.traits } : {}),
-          color: cond.color,
-          cardType: ct,
+          ...(cond.color ? { color: cond.color } : {}),
+          ...(cond.nameContains ? { nameContains: cond.nameContains } : {}),
+          ...(ct ? { cardType: ct } : {}),
           minCopies: 8,
-          reason: `Requires ${cond.count}+ ${label} cards in trash`,
+          reason: `Requires ${cond.count}+ ${label || cond.nameContains} cards in trash`,
         });
       } else if (cond.kind === 'UNIT_TRAIT_IS') {
         clausePrereqs.push({
@@ -240,23 +283,21 @@ export function extractEffectPrerequisites(
       if (ab.triggerEvent.targetFilter) pushSelectorPrerequisites(ab.triggerEvent.targetFilter, 4, clausePrereqs);
     }
 
-    // 4. Ability steps (including nested IF_CONDITION / IF_PREVIOUS_SUCCEEDED / GRANT_CLAUSE)
+    // 4. Ability steps
     const abCondition = 'condition' in ab ? ab.condition : undefined;
     const stepHasGate = Boolean(pairFilter || (abCondition && clausePrereqs.some((p) => p.kind !== 'LINK')));
     for (const step of flatSteps) {
-      const lookTrait = step.action === 'LOOK_TOP' ? step.trait ?? step.target?.trait ?? step.target?.traits?.[0] : undefined;
-      if (step.action === 'LOOK_TOP' && lookTrait) {
-        clausePrereqs.push({
-          kind: 'TRAIT',
-          trait: lookTrait,
-          minCopies: 8,
-          reason: `Searches (${lookTrait}) cards`,
-        });
+      if (step.action === 'LOOK_TOP' && step.pickedDestination !== 'NONE' && step.target) {
+        pushSelectorPrerequisites(step.target, 8, clausePrereqs, true);
+      } else if (step.action === 'DISCARD' && step.targetOwner !== 'ENEMY' && step.target) {
+        pushSelectorPrerequisites(step.target, 4, clausePrereqs);
       } else if (
         'target' in step &&
         step.target &&
         step.target.owner === 'SELF' &&
-        (step.target.trait || step.target.traits?.length || step.target.nameContains)
+        !step.target.self &&
+        step.action !== 'COST_REDUCTION' &&
+        (step.target.trait || step.target.traits?.length || step.target.nameContains || step.target.anyNames?.length || step.target.color || step.target.anyOf?.length)
       ) {
         const isTrashDensity = step.action === 'DEPLOY_FROM_TRASH' || step.action === 'ADD_FROM_TRASH_TO_HAND';
         const minCopies: 4 | 8 = isTrashDensity && (step.target.trait || step.target.traits?.length) ? 8 : 4;
@@ -265,7 +306,8 @@ export function extractEffectPrerequisites(
         !stepHasGate &&
         step.action !== 'ACTIVATE_MAIN_EFFECT' &&
         step.action !== 'GRANT_PILOT_MODE' &&
-        step.action !== 'NAME_ALIAS'
+        step.action !== 'NAME_ALIAS' &&
+        step.action !== 'CHOOSE_TARGETS'
       ) {
         hasUnrestrictedStep = true;
       }
@@ -286,11 +328,12 @@ export function extractEffectPrerequisites(
           step.scaleBy.metric === 'BOARD_UNIT_COUNT'
         ) {
           const trait = step.scaleBy.traits[0];
-          if (!clausePrereqs.some((p) => p.trait?.toLowerCase() === trait.toLowerCase())) {
+          const anyTraits = step.scaleBy.traits;
+          if (!clausePrereqs.some((p) => (p.anyTraits ?? (p.trait ? [p.trait] : [])).join(',') === anyTraits.join(','))) {
             clausePrereqs.push({
               kind: 'TRAIT',
               trait,
-              ...(step.scaleBy.traits.length > 1 ? { anyTraits: step.scaleBy.traits } : {}),
+              ...(anyTraits.length > 1 ? { anyTraits } : {}),
               minCopies: 8,
               reason: `Scales damage/effect with (${trait}) density`,
             });
@@ -299,21 +342,22 @@ export function extractEffectPrerequisites(
       }
     }
 
-    // 5. ContinuousModifier perTarget scaling & sourceFilter
+    // 5. ContinuousModifier perTarget scaling & non-self target
     if (ab.kind === 'CONTINUOUS_MODIFIER') {
       if (ab.modifier.type === 'COST_REDUCTION' && ab.modifier.perTarget?.traits?.length) {
         const trait = ab.modifier.perTarget.traits[0];
-        if (!clausePrereqs.some((p) => p.trait?.toLowerCase() === trait.toLowerCase())) {
+        const anyTraits = ab.modifier.perTarget.traits;
+        if (!clausePrereqs.some((p) => (p.anyTraits ?? (p.trait ? [p.trait] : [])).join(',') === anyTraits.join(','))) {
           clausePrereqs.push({
             kind: 'TRAIT',
             trait,
-            ...(ab.modifier.perTarget.traits.length > 1 ? { anyTraits: ab.modifier.perTarget.traits } : {}),
+            ...(anyTraits.length > 1 ? { anyTraits } : {}),
             minCopies: 8,
             reason: `Scales cost reduction with (${trait}) density`,
           });
         }
       }
-      if ('target' in ab.modifier && ab.modifier.target.owner === 'SELF') {
+      if ('target' in ab.modifier && ab.modifier.target.owner === 'SELF' && !ab.modifier.target.self) {
         pushSelectorPrerequisites(ab.modifier.target, 4, clausePrereqs);
       }
     }
@@ -321,7 +365,7 @@ export function extractEffectPrerequisites(
     const isIdentityTagOnly =
       steps.length > 0 && steps.every((s) => s.action === 'GRANT_PILOT_MODE' || s.action === 'NAME_ALIAS');
 
-    return { isBurstOnly, isIdentityTagOnly, clausePrereqs, hasUnrestrictedStep };
+    return { isBurstOnly, isIdentityTagOnly, isLinkGated, isPassiveDiscountOnly, clausePrereqs, hasUnrestrictedStep };
   });
 
   const nonBurstAbilities = perAbility.filter((c) => !c.isBurstOnly && !c.isIdentityTagOnly);
@@ -329,10 +373,17 @@ export function extractEffectPrerequisites(
 
   for (const c of perAbility) {
     const isPrimaryBase =
-      !hasInnateKeyword && !c.isBurstOnly && !c.isIdentityTagOnly && !c.hasUnrestrictedStep && !hasUnrestrictedActiveAbility;
+      card.type !== 'PILOT' &&
+      !hasInnateKeyword &&
+      !c.isBurstOnly &&
+      !c.isIdentityTagOnly &&
+      !c.isLinkGated &&
+      !c.isPassiveDiscountOnly &&
+      !c.hasUnrestrictedStep &&
+      !hasUnrestrictedActiveAbility;
     for (const p of c.clausePrereqs) {
       const isPrimary = p.kind === 'LINK' ? false : isPrimaryBase;
-      const key = `${p.kind}|${p.trait ?? ''}|${p.color ?? ''}|${p.cardType ?? ''}|${p.nameContains ?? ''}|${(p.anyNames ?? []).join(',')}`;
+      const key = `${p.kind}|${p.trait ?? ''}|${(p.anyTraits ?? []).join(',')}|${p.color ?? ''}|${p.cardType ?? ''}|${p.nameContains ?? ''}|${(p.anyNames ?? []).join(',')}`;
       const prev = collected.get(key);
       if (!prev) {
         collected.set(key, { ...p, primaryClause: isPrimary });

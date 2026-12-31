@@ -39,8 +39,7 @@
             },
             "attackerFilter": {
               "owner": "ENEMY",
-              "cardType": "UNIT",
-              "count": "ALL"
+              "cardType": "UNIT"
             }
           }
         },
@@ -64,13 +63,26 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 2,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "RETURN_TO_DECK",
               "position": "BOTTOM",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 2
+                "lvMax": 2,
+                "targetRef": "t1"
               }
             }
           ]
@@ -536,7 +548,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Marine) UNIT target",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -575,6 +587,18 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "Marine",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DAMAGE_PROOF",
               "amount": 2,
               "damageType": "BATTLE",
@@ -582,13 +606,13 @@
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "trait": "Marine"
+                "trait": "Marine",
+                "targetRef": "t1"
               },
               "duration": "THIS_TURN",
               "sourceFilter": {
                 "owner": "ENEMY",
-                "cardType": "UNIT",
-                "count": 1
+                "cardType": "UNIT"
               }
             }
           ]
@@ -605,7 +629,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Marine) UNIT target",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -631,13 +655,27 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "hpMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
                 "state": "RESTED",
-                "hpMax": 3
+                "hpMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
@@ -653,13 +691,27 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "hpMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
                 "state": "RESTED",
-                "hpMax": 3
+                "hpMax": 3,
+                "targetRef": "t1"
               }
             },
             {
@@ -704,18 +756,30 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "Marine",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REDIRECT_ATTACK_TARGET",
               "rule": "CANT_CHOOSE_TARGET",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "trait": "Marine"
+                "trait": "Marine",
+                "targetRef": "t1"
               },
               "attackerFilter": {
                 "owner": "ENEMY",
-                "cardType": "UNIT",
-                "count": "ALL"
+                "cardType": "UNIT"
               },
               "duration": "THIS_TURN"
             }
@@ -769,16 +833,27 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 4,
+                  "trait": "Marine",
+                  "zone": "TRASH",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEPLOY_FROM_TRASH",
               "free": true,
               "rested": true,
               "target": {
-                "owner": "SELF",
-                "cardType": "UNIT",
+                "owner": "ANY",
                 "count": 1,
-                "lvMax": 4,
-                "trait": "Marine",
-                "zone": "TRASH"
+                "state": "RESTED"
               }
             }
           ]
@@ -797,9 +872,9 @@
           "kind": "TRAIT",
           "trait": "Marine",
           "cardType": "UNIT",
-          "minCopies": 8,
+          "minCopies": 4,
           "reason": "Requires (Marine) UNIT target",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -850,13 +925,26 @@
               },
               "thenSteps": [
                 {
+                  "action": "CHOOSE_TARGETS",
+                  "targets": [
+                    {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "state": "RESTED",
+                      "bindId": "t1"
+                    }
+                  ]
+                },
+                {
                   "action": "DEAL_DAMAGE",
                   "amount": 2,
                   "target": {
                     "owner": "ENEMY",
                     "cardType": "UNIT",
                     "count": 1,
-                    "state": "RESTED"
+                    "state": "RESTED",
+                    "targetRef": "t1"
                   }
                 }
               ]

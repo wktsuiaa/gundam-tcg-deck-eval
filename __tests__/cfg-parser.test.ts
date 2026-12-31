@@ -168,9 +168,14 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'Marine', bindId: 't1' }],
+        },
+        {
           action: 'REDIRECT_ATTACK_TARGET',
           rule: 'CANT_CHOOSE_TARGET',
           duration: 'THIS_TURN',
+          target: { owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'Marine', targetRef: 't1' },
         },
       ],
     });
@@ -312,8 +317,12 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
         kind: 'EFFECT_CLAUSE',
         steps: [
           {
+            action: 'CHOOSE_TARGETS',
+            targets: [{ owner: 'ENEMY', count: 1 }],
+          },
+          {
             action: 'EXILE',
-            target: { owner: 'ENEMY', cardType: 'UNIT', count: 2, zone: 'TRASH' },
+            target: { owner: 'ENEMY', cardType: 'UNIT', count: 2, zone: 'TRASH', chosenBy: 'ENEMY' },
           },
         ],
       });
@@ -383,7 +392,7 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         { action: 'LOOK_TOP', count: 4, trait: 'Biological CPU', remainderPosition: 'BOTTOM' },
-        { action: 'PAIR_CARD', fromZone: 'DECK', target: { owner: 'SELF', self: true, cardType: 'UNIT' }, pilotFilter: { owner: 'SELF', cardType: 'PILOT', count: 1, trait: 'Biological CPU', zone: 'DECK' } },
+        { action: 'PAIR_CARD', fromZone: 'DECK', target: { owner: 'SELF', self: true, cardType: 'UNIT' }, pilotFilter: { owner: 'SELF', cardType: 'PILOT', trait: 'Biological CPU', zone: 'DECK' } },
       ],
     });
 
@@ -414,11 +423,15 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, bindId: 't1' }],
+        },
+        {
           action: 'MODIFY_AP',
           delta: -1,
           duration: 'THIS_BATTLE',
           scaleBy: { metric: 'RESTED_ENEMY_UNIT_COUNT', owner: 'ENEMY' },
-          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1 },
+          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, targetRef: 't1' },
         },
       ],
     });
@@ -429,11 +442,15 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       steps: [
         { action: 'ADD_SHIELD_TO_HAND', count: 1 },
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, paired: 'NONE', bindId: 't1' }],
+        },
+        {
           action: 'MODIFY_AP',
           delta: -1,
           duration: 'THIS_TURN',
           scaleBy: { metric: 'BOARD_UNIT_COUNT', owner: 'SELF', traits: ['Dianna Counter', 'Militia'] },
-          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, paired: 'NONE' },
+          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, paired: 'NONE', targetRef: 't1' },
         },
       ],
     });
@@ -443,11 +460,15 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMax: 6, bindId: 't1' }],
+        },
+        {
           action: 'MODIFY_AP',
           delta: -1,
           duration: 'THIS_TURN',
           scaleBy: { metric: 'TRASH_COUNT', owner: 'SELF', nameContains: 'Gundam Virtue' },
-          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMax: 6 },
+          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMax: 6, targetRef: 't1' },
         },
       ],
     });
@@ -457,10 +478,14 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'SELF', cardType: 'UNIT', count: 1, lvMin: 5, bindId: 't1' }],
+        },
+        {
           action: 'ALLOW_ATTACK_ACTIVE',
           duration: 'THIS_TURN',
-          target: { owner: 'SELF', cardType: 'UNIT', count: 1, lvMin: 5 },
-          defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'ACTIVE', apMax: 5 },
+          target: { owner: 'SELF', cardType: 'UNIT', count: 1, lvMin: 5, targetRef: 't1' },
+          defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', state: 'ACTIVE', apMax: 5 },
         },
       ],
     });
@@ -470,10 +495,14 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'SELF', cardType: 'UNIT', count: 1, bindId: 't1' }],
+        },
+        {
           action: 'ALLOW_ATTACK_ACTIVE',
           duration: 'THIS_TURN',
-          target: { owner: 'SELF', cardType: 'UNIT', count: 1 },
-          defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'ACTIVE', paired: 'NONE' },
+          target: { owner: 'SELF', cardType: 'UNIT', count: 1, targetRef: 't1' },
+          defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', state: 'ACTIVE', paired: 'NONE' },
         },
       ],
     });
@@ -487,7 +516,7 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
           action: 'ALLOW_ATTACK_ACTIVE',
           duration: 'THIS_TURN',
           target: { owner: 'SELF', self: true, cardType: 'UNIT' },
-          defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'ACTIVE', lvMaxRef: 'SELF_LV' },
+          defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', state: 'ACTIVE', lvMaxRef: 'SELF_LV' },
         },
       ],
     });
@@ -498,7 +527,7 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       modifier: {
         type: 'ALLOW_ATTACK_ACTIVE',
         target: { owner: 'SELF', self: true, cardType: 'UNIT' },
-        defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'ACTIVE', lvMax: 4 },
+        defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', state: 'ACTIVE', lvMax: 4 },
       },
     });
 
@@ -512,8 +541,12 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
           condition: { kind: 'NOT', condition: { kind: 'TURN_HISTORY', event: 'SET_RESOURCE_ACTIVE_BY_EFFECT' } },
           thenSteps: [
             {
+              action: 'CHOOSE_TARGETS',
+              targets: [{ owner: 'SELF', cardType: 'RESOURCE', count: 'UP_TO', countRef: 'ENEMY_PLAYERS', bindId: 't1' }],
+            },
+            {
               action: 'SET_ACTIVE',
-              target: { owner: 'SELF', cardType: 'RESOURCE', count: 'UP_TO', countRef: 'ENEMY_PLAYERS' },
+              target: { owner: 'SELF', cardType: 'RESOURCE', count: 'UP_TO', countRef: 'ENEMY_PLAYERS', targetRef: 't1' },
             },
           ],
         },
@@ -578,7 +611,7 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
     });
     expect(spell.abilities[0]?.kind).toBe('EFFECT_CLAUSE');
     if (spell.abilities[0]?.kind === 'EFFECT_CLAUSE') {
-      expect(spell.abilities[0].steps.map((s) => s.action)).toEqual(['MODIFY_AP', 'DESTROY']);
+      expect(spell.abilities[0].steps.map((s) => s.action)).toEqual(['CHOOSE_TARGETS', 'MODIFY_AP', 'DESTROY']);
     }
   });
 
@@ -623,11 +656,15 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       timings: ['WHEN_PAIRED'],
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'Marine', bindId: 't1' }],
+        },
+        {
           action: 'DAMAGE_PROOF',
           amount: 2,
           damageType: 'BATTLE',
           duration: 'THIS_TURN',
-          target: { owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'Marine' },
+          target: { owner: 'SELF', cardType: 'UNIT', count: 1, trait: 'Marine', targetRef: 't1' },
           sourceFilter: { owner: 'ENEMY', cardType: 'UNIT' },
         },
       ],
@@ -654,9 +691,13 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'DAMAGED', bindId: 't1' }],
+        },
+        {
           action: 'DEAL_DAMAGE',
           amount: 2,
-          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'DAMAGED' },
+          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, state: 'DAMAGED', targetRef: 't1' },
         },
       ],
     });
@@ -675,10 +716,14 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, bindId: 't1' }],
+        },
+        {
           action: 'MODIFY_AP',
           delta: -3,
           duration: 'THIS_BATTLE',
-          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1 },
+          target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, targetRef: 't1' },
         },
       ],
     });
@@ -690,9 +735,20 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       timings: ['MAIN'],
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'ENEMY', count: 1 }],
+        },
+        {
+          action: 'CHOOSE_TARGETS',
+          targets: [
+            { owner: 'SELF', cardType: 'UNIT', count: 1, chosenBy: 'SELF', bindId: 't1' },
+            { owner: 'ENEMY', cardType: 'UNIT', count: 1, chosenBy: 'ENEMY', bindId: 't2' },
+          ],
+        },
+        {
           action: 'FORCE_BATTLE_DAMAGE_STEP',
-          attacker: { owner: 'SELF', cardType: 'UNIT', count: 1, chosenBy: 'SELF' },
-          defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1, chosenBy: 'ENEMY' },
+          attacker: { owner: 'SELF', cardType: 'UNIT', count: 1, chosenBy: 'SELF', targetRef: 't1' },
+          defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1, chosenBy: 'ENEMY', targetRef: 't2' },
         },
       ],
     });
@@ -722,9 +778,16 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       cost: { resourceCost: 1 },
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [
+            { owner: 'SELF', cardType: 'UNIT_TOKEN', token: true, count: 1, bindId: 't1' },
+            { owner: 'ENEMY', cardType: 'UNIT', count: 1, bindId: 't2' },
+          ],
+        },
+        {
           action: 'FORCE_BATTLE_DAMAGE_STEP',
-          attacker: { owner: 'SELF', cardType: 'UNIT_TOKEN', token: true, count: 1 },
-          defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1 },
+          attacker: { owner: 'SELF', cardType: 'UNIT_TOKEN', token: true, count: 1, targetRef: 't1' },
+          defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1, targetRef: 't2' },
         },
       ],
     });
@@ -738,9 +801,13 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
           action: 'IF_PREVIOUS_SUCCEEDED',
           thenSteps: [
             {
+              action: 'CHOOSE_TARGETS',
+              targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, bindId: 't2' }],
+            },
+            {
               action: 'FORCE_BATTLE_DAMAGE_STEP',
               attacker: { owner: 'SELF', self: true, cardType: 'UNIT' },
-              defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1 },
+              defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1, targetRef: 't2' },
             },
           ],
         },
@@ -752,9 +819,13 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       kind: 'EFFECT_CLAUSE',
       steps: [
         {
+          action: 'CHOOSE_TARGETS',
+          targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, apMax: 3, bindId: 't1' }],
+        },
+        {
           action: 'FORCE_BATTLE_DAMAGE_STEP',
           attacker: { owner: 'SELF', self: true, cardType: 'UNIT' },
-          defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1, apMax: 3 },
+          defender: { owner: 'ENEMY', cardType: 'UNIT', count: 1, apMax: 3, targetRef: 't1' },
         },
       ],
     });
@@ -765,13 +836,20 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
       expect(st12014.abilities[0].steps[0].clause.raw).not.toContain(',,');
     }
 
-    // ST12-015 & GD03-116: dualChoose splits into 2 DEAL_DAMAGE steps
+    // ST12-015 & GD03-116: dualChoose emits dual CHOOSE_TARGETS + 2 bound DEAL_DAMAGE steps
     const st12015 = parseCardAbilities(corpus.get('ST12-015')!);
     expect(st12015.abilities[1]).toMatchObject({
       kind: 'EFFECT_CLAUSE',
       steps: [
-        { action: 'DEAL_DAMAGE', amount: 2, target: { owner: 'SELF', cardType: 'UNIT', count: 1 } },
-        { action: 'DEAL_DAMAGE', amount: 2, target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMin: 5 } },
+        {
+          action: 'CHOOSE_TARGETS',
+          targets: [
+            { owner: 'SELF', cardType: 'UNIT', count: 1, bindId: 't1' },
+            { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMin: 5, bindId: 't2' },
+          ],
+        },
+        { action: 'DEAL_DAMAGE', amount: 2, target: { owner: 'SELF', cardType: 'UNIT', count: 1, targetRef: 't1' } },
+        { action: 'DEAL_DAMAGE', amount: 2, target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMin: 5, targetRef: 't2' } },
       ],
     });
 
@@ -804,12 +882,18 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
     expect(st13006.abilities[0]).toMatchObject({
       kind: 'EFFECT_CLAUSE',
       condition: { kind: 'SELF_STATE', attackingTarget: 'ENEMY_PLAYER' },
-      steps: [{ action: 'DEAL_DAMAGE', amount: 2, target: { owner: 'ENEMY', cardType: 'UNIT', count: 1 } }],
+      steps: [
+        { action: 'CHOOSE_TARGETS', targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, bindId: 't1' }] },
+        { action: 'DEAL_DAMAGE', amount: 2, target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, targetRef: 't1' } },
+      ],
     });
     expect(st13006.abilities[1]).toMatchObject({
       kind: 'EFFECT_CLAUSE',
       cost: { restTarget: { owner: 'SELF', cardType: 'UNIT', count: 1 } },
-      steps: [{ action: 'DEAL_DAMAGE', amount: 1, target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMax: 4 } }],
+      steps: [
+        { action: 'CHOOSE_TARGETS', targets: [{ owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMax: 4, bindId: 't1' }] },
+        { action: 'DEAL_DAMAGE', amount: 1, target: { owner: 'ENEMY', cardType: 'UNIT', count: 1, lvMax: 4, targetRef: 't1' } },
+      ],
     });
 
     // ST13-007 & GD01-046: Support keyword + restSelf + MODIFY_AP
@@ -908,5 +992,259 @@ describe('Seam 1: Chevrotain CFG Parser & CST Lowering', () => {
         },
       ],
     });
+  });
+
+  it('fails closed with DIAGNOSTIC nodes on unlowerable continuous, sentence, and trigger clauses', () => {
+    const unlowerableCont = parseCardAbilities({
+      cardNo: 'TST-CONT',
+      effect: '【During Pair】Each player secretly writes a number.',
+    });
+    expect(unlowerableCont.errors.length).toBeGreaterThan(0);
+    expect(unlowerableCont.abilities[0]).toMatchObject({ kind: 'DIAGNOSTIC', code: 'NO_LOWERING' });
+
+    const unlowerableSent = parseCardAbilities({
+      cardNo: 'TST-SENT',
+      effect: '【Main】Swap the AP and HP of all cards in both players\' shield areas.',
+    });
+    expect(unlowerableSent.errors.length).toBeGreaterThan(0);
+    expect(unlowerableSent.abilities[0]).toMatchObject({ kind: 'DIAGNOSTIC', code: 'NO_LOWERING' });
+
+    const unlowerableTrig = parseCardAbilities({
+      cardNo: 'TST-TRIG',
+      effect: 'When the moon enters the seventh house, draw 1.',
+    });
+    expect(unlowerableTrig.errors.length).toBeGreaterThan(0);
+    expect(unlowerableTrig.abilities[0]).toMatchObject({ kind: 'DIAGNOSTIC', code: 'NO_LOWERING' });
+  });
+
+  it('resolves all 8 corpus semantic mismatch families with zero filter counts, modalGroup, and Development exile', () => {
+    // 1. Lv. sentence split & ST14-001
+    for (const no of ['GD06-038', 'ST08-001', 'GD05-002']) {
+      const ab = parseCardAbilities(corpus.get(no)!);
+      expect(ab.errors).toEqual([]);
+      expect(JSON.stringify(ab.abilities)).toContain('"lvRank"');
+    }
+    expect(parseCardAbilities(corpus.get('ST14-001')!).abilities[0]).toMatchObject({
+      kind: 'CONTINUOUS_MODIFIER',
+      modifier: { type: 'FREEZE_AURA' },
+    });
+
+    // 2. Development N & exile count
+    for (const [no, count] of [
+      ['EB01-010', 3],
+      ['ST10-008', 2],
+    ] as const) {
+      const ab = parseCardAbilities(corpus.get(no)!);
+      expect(ab.abilities[0]).toMatchObject({
+        kind: 'EFFECT_CLAUSE',
+        condition: { kind: 'DEVELOPMENT_EXILE', count },
+        steps: [
+          { action: 'EXILE', target: { owner: 'SELF', zone: 'TRASH', count } },
+          { action: 'IF_PREVIOUS_SUCCEEDED' },
+        ],
+      });
+    }
+
+    // 3. Target continuity & dual choice (including GD04-071 self anaphora fix)
+    expect(parseCardAbilities(corpus.get('GD04-071')!).abilities[1]).toMatchObject({
+      kind: 'EFFECT_CLAUSE',
+      steps: [
+        {
+          action: 'CHOOSE_TARGETS',
+          targets: [
+            { owner: 'SELF', trait: 'Superpower Bloc', zone: 'TRASH', bindId: 't1' },
+            { owner: 'SELF', trait: 'UN', zone: 'TRASH', bindId: 't2' },
+          ],
+        },
+        { action: 'EXILE', target: { targetRef: 't1' } },
+        { action: 'EXILE', target: { targetRef: 't2' } },
+        {
+          action: 'IF_PREVIOUS_SUCCEEDED',
+          thenSteps: [
+            { action: 'SET_ACTIVE', target: { owner: 'SELF', self: true, cardType: 'UNIT' } },
+            { action: 'CANT_ATTACK', target: { owner: 'SELF', self: true, cardType: 'UNIT' } },
+          ],
+        },
+      ],
+    });
+    for (const no of ['GD03-113', 'ST14-011', 'GD04-057', 'GD06-130', 'GD02-047', 'GD03-118', 'GD04-002', 'GD04-035']) {
+      const ab = parseCardAbilities(corpus.get(no)!);
+      expect(ab.errors).toEqual([]);
+      expect(JSON.stringify(ab.abilities)).toContain('"CHOOSE_TARGETS"');
+      expect(JSON.stringify(ab.abilities)).toContain('"targetRef"');
+    }
+    expect(parseCardAbilities(corpus.get('GD03-113')!).abilities[0]).toMatchObject({
+      steps: [
+        { action: 'CHOOSE_TARGETS', targets: [{ state: 'ACTIVE', bindId: 't1' }] },
+        { action: 'REST', target: { state: 'ACTIVE', targetRef: 't1' } },
+        { action: 'IF_PREVIOUS_SUCCEEDED' },
+      ],
+    });
+    expect(parseCardAbilities(corpus.get('GD04-035')!).abilities[0]).toMatchObject({
+      steps: [
+        { action: 'CHOOSE_TARGETS' },
+        { action: 'GRANT_CLAUSE', clause: { steps: [{ action: 'IF_CONDITION', condition: { kind: 'HAND_COUNT', max: 3 } }] } },
+      ],
+    });
+
+    // 4. Conditions & sibling/lead guards
+    expect(parseCardAbilities(corpus.get('GD03-117')!).abilities[0]).toMatchObject({
+      steps: [
+        { action: 'IF_CONDITION', condition: { kind: 'BOARD_CARD_COUNT', min: 1, max: 4 } },
+        { action: 'IF_CONDITION', condition: { kind: 'BOARD_CARD_COUNT', min: 5 } },
+      ],
+    });
+    expect(parseCardAbilities(corpus.get('GD04-049')!).abilities[0]).toMatchObject({
+      condition: { kind: 'SELF_STATE', attackingTarget: 'ENEMY_PLAYER' },
+    });
+    expect(parseCardAbilities(corpus.get('ST12-009')!).abilities[0]).toMatchObject({
+      condition: { kind: 'SHIELD_COUNT', owner: 'ANY', max: 3 },
+    });
+    expect(parseCardAbilities(corpus.get('GD03-020')!).abilities[1]).toMatchObject({
+      condition: { kind: 'BOARD_CARD_COUNT', nameContains: 'Ad Balloon', min: 1 },
+    });
+    expect(parseCardAbilities(corpus.get('GD05-110')!).abilities[1]).toMatchObject({
+      steps: [
+        { action: 'CHOOSE_TARGETS' },
+        { action: 'DEAL_DAMAGE' },
+        { action: 'IF_CONDITION', condition: { kind: 'BOARD_CARD_COUNT', nameContains: 'Master Gundam', min: 1 } },
+      ],
+    });
+    expect(parseCardAbilities(corpus.get('GD01-001')!).abilities[1]).toMatchObject({
+      condition: { kind: 'BOARD_CARD_COUNT', min: 2, other: true },
+    });
+    expect(parseCardAbilities(corpus.get('GD05-041')!).abilities[0]).toMatchObject({
+      condition: { kind: 'TURN_HISTORY', event: 'OPPONENT_DISCARDED_BY_EFFECT' },
+    });
+    expect(parseCardAbilities(corpus.get('GD05-046')!).abilities[0]).toMatchObject({
+      steps: [
+        { action: 'CHOOSE_TARGETS', targets: [{ owner: 'ENEMY', count: 1 }] },
+        { action: 'IF_CONDITION', condition: { kind: 'HAND_COUNT', owner: 'ENEMY', min: 4 }, thenSteps: [{ action: 'DISCARD', count: 1, targetOwner: 'ENEMY' }] },
+      ],
+    });
+    expect(parseCardAbilities(corpus.get('ST02-016')!).abilities[1]).toMatchObject({
+      steps: [
+        { action: 'ADD_SHIELD_TO_HAND' },
+        { action: 'IF_CONDITION' },
+        { action: 'IF_CONDITION', condition: { kind: 'ALL_OF', conditions: [{ kind: 'IS_YOUR_TURN' }, { kind: 'TRASH_COUNT_AT_LEAST', count: 1, nameContains: 'Corsica Base' }] } },
+      ],
+    });
+
+    // 5. Selectors, disjunctions & filter-role purity
+    expect(JSON.stringify(parseCardAbilities(corpus.get('GD05-088')!).abilities[1])).toContain('"anyOf"');
+    expect(JSON.stringify(parseCardAbilities(corpus.get('GD05-026')!).abilities[0])).toContain('"anyNames"');
+    expect(JSON.stringify(parseCardAbilities(corpus.get('GD02-088')!).abilities[1])).toContain('"anyOf"');
+    expect(JSON.stringify(parseCardAbilities(corpus.get('GD06-018')!).abilities[0])).toContain('"anyOf"');
+    expect(parseCardAbilities(corpus.get('GD02-011')!).abilities[0]).toMatchObject({
+      steps: [{ action: 'CHOOSE_TARGETS', targets: [{ cardTypes: ['BASE', 'SHIELD'] }] }, { action: 'DEAL_DAMAGE' }],
+    });
+    expect(parseCardAbilities(corpus.get('GD03-110')!).abilities[0]).toMatchObject({
+      steps: [{ action: 'CHOOSE_TARGETS', targets: [{ cardType: 'PILOT', paired: true }] }, { action: 'DESTROY' }],
+    });
+    expect(parseCardAbilities(corpus.get('GD04-001')!).abilities[0]).toMatchObject({
+      steps: [{ action: 'BOUNCE', target: { cardType: 'PILOT', paired: true, color: 'Blue' } }],
+    });
+    expect(parseCardAbilities(corpus.get('GD05-050')!).abilities[0]).toMatchObject({
+      triggerEvent: { targetFilter: { paired: 'NONE', lvMax: 4 } },
+    });
+    expect(parseCardAbilities(corpus.get('GD05-086')!).abilities[1]).toMatchObject({
+      kind: 'CONTINUOUS_MODIFIER',
+      modifier: { type: 'REDIRECT_ATTACK_TARGET', rule: 'MUST_ATTACK_TARGET', attackerFilter: { linked: false } },
+    });
+
+    // 6. Triggers & reactive events
+    expect(parseCardAbilities(corpus.get('GD01-046')!).abilities[1]).toMatchObject({ timings: ['DURING_PAIR', 'WHEN_SUPPORT'] });
+    expect(parseCardAbilities(corpus.get('GD03-098')!).abilities[1]).toMatchObject({ timings: ['DURING_LINK', 'WHEN_SET_ACTIVE'] });
+    expect(parseCardAbilities(corpus.get('GD03-001')!).abilities[0]).toMatchObject({
+      steps: [{ action: 'CHOOSE_TARGETS' }, { action: 'DEAL_DAMAGE' }, { action: 'GRANT_CLAUSE', clause: { timings: ['WHEN_UNIT_DESTROYED'] } }],
+    });
+    expect(parseCardAbilities(corpus.get('GD03-002')!).abilities[0]).toMatchObject({
+      triggerEvent: { kind: 'ATTACK', actor: 'FRIENDLY', actorFilter: { keyword: 'Repair', other: true } },
+    });
+    expect(parseCardAbilities(corpus.get('GD04-042')!).abilities[0]).toMatchObject({
+      triggerEvent: { kind: 'WHEN_DESTROY_BY_BATTLE', actor: 'FRIENDLY', targetKind: 'SHIELD' },
+    });
+    expect(parseCardAbilities(corpus.get('GD06-033')!).abilities[0]).toMatchObject({
+      triggerEvent: { kind: 'WHEN_DEAL_DAMAGE', actor: 'FRIENDLY', actorFilter: { trait: 'AEUG' } },
+    });
+    expect(parseCardAbilities(corpus.get('GD06-086')!).abilities[0]).toMatchObject({ timings: ['WHEN_PLAYING'] });
+    expect(parseCardAbilities(corpus.get('GD06-100')!).abilities[0]).toMatchObject({ timings: ['WHEN_PLAYING'] });
+
+    // 7. Continuous splits, scaling, redirects, tokens, costs, replacements & GD04-067 Support guard
+    expect(parseCardAbilities(corpus.get('GD01-076')!).abilities).toHaveLength(2);
+    expect(parseCardAbilities(corpus.get('GD01-081')!).abilities).toHaveLength(2);
+    expect(parseCardAbilities(corpus.get('GD01-070')!).abilities[0]).toMatchObject({
+      kind: 'CONTINUOUS_MODIFIER',
+      activeIn: 'HAND',
+      modifier: { type: 'COST_REDUCTION', amount: 2 },
+    });
+    expect(parseCardAbilities(corpus.get('GD04-075')!).abilities[0]).toMatchObject({
+      kind: 'CONTINUOUS_MODIFIER',
+      activeIn: 'HAND',
+      modifier: { type: 'COST_REDUCTION', amount: 1 },
+    });
+    expect(parseCardAbilities(corpus.get('GD03-085')!).abilities[1]).toMatchObject({
+      steps: [{ action: 'COST_REDUCTION', exactCost: 0 }],
+    });
+    expect(parseCardAbilities(corpus.get('GD05-030')!).abilities[0]).toMatchObject({
+      kind: 'CONTINUOUS_MODIFIER',
+      modifier: { type: 'CAN_ATTACK_DEPLOY_TURN' },
+    });
+    expect(parseCardAbilities(corpus.get('GD03-033')!).abilities[1]).toMatchObject({
+      steps: [{ action: 'CHOOSE_TARGETS' }, { action: 'DEAL_DAMAGE', scaleBy: { metric: 'SELF_AP', divisor: 4 } }],
+    });
+    expect(parseCardAbilities(corpus.get('GD03-071')!).abilities[0]).toMatchObject({
+      steps: [{ action: 'CHOOSE_TARGETS' }, { action: 'MODIFY_AP', delta: -1, scaleBy: { metric: 'TRASH_COUNT' } }],
+    });
+    expect(parseCardAbilities(corpus.get('GD03-019')!).abilities[0]).toMatchObject({
+      kind: 'CONTINUOUS_MODIFIER',
+      modifier: { type: 'REDIRECT_ATTACK_TARGET', rule: 'MUST_ATTACK_TARGET' },
+    });
+    expect(parseCardAbilities(corpus.get('GD03-081')!).abilities[0]).toMatchObject({
+      kind: 'CONTINUOUS_MODIFIER',
+      condition: { kind: 'TURN_HISTORY', event: 'FRIENDLY_UNIT_DEPLOYED' },
+      modifier: { type: 'RESTRICTION', rule: 'ONLY_ATTACK_WHEN_DEPLOYED' },
+    });
+    expect(parseCardAbilities(corpus.get('ST10-001')!).abilities[0]).toMatchObject({
+      steps: [{ action: 'SET_ACTIVE' }, { action: 'REDIRECT_ATTACK_TARGET', rule: 'CANT_CHOOSE_SAME_PLAYER' }],
+    });
+    expect(JSON.stringify(parseCardAbilities(corpus.get('GD06-105')!).abilities[0])).toContain('"tokenOptions"');
+    expect(JSON.stringify(parseCardAbilities(corpus.get('GD06-021')!).abilities[0])).toContain('"cloneTarget"');
+    expect(parseCardAbilities(corpus.get('GD03-079')!).abilities[0]).toMatchObject({ kind: 'REPLACEMENT_EFFECT', interceptedTarget: { cardType: 'BASE' } });
+    expect(parseCardAbilities(corpus.get('GD05-124')!).abilities[2]).toMatchObject({ kind: 'REPLACEMENT_EFFECT', interceptedTarget: { cardType: 'UNIT' } });
+    expect(parseCardAbilities(corpus.get('GD01-023')!).abilities[0]).toMatchObject({ cost: { discardCount: 1, discardFilter: { cardType: 'UNIT' } } });
+    const gd04067 = parseCardAbilities(corpus.get('GD04-067')!);
+    expect(gd04067.keywords).toEqual([]);
+    expect(gd04067.abilities[0]).toMatchObject({ cost: { resourceCost: 1 } });
+    expect((gd04067.abilities[0] as { cost?: { restSelf?: boolean } }).cost?.restSelf).toBeUndefined();
+
+    // 8. Modal command modalGroup across all 5 modal commands
+    for (const no of ['GD05-102', 'GD05-106', 'GD06-114', 'ST12-015', 'ST14-013']) {
+      const ab = parseCardAbilities(corpus.get(no)!);
+      const modalClauses = ab.abilities.filter((a) => a.kind === 'EFFECT_CLAUSE' && a.modalGroup);
+      expect(modalClauses.length).toBe(2);
+    }
+
+    // Corpus-wide filter-role purity & zero empty branches
+    const filterRoles = new Set(['sourceFilter', 'attackerFilter', 'defenderFilter', 'actorFilter', 'targetFilter', 'pilotFilter']);
+    const visit = (node: unknown, key: string, cardNo: string) => {
+      if (Array.isArray(node)) {
+        for (const item of node) visit(item, key, cardNo);
+        return;
+      }
+      if (!node || typeof node !== 'object') return;
+      const obj = node as Record<string, unknown>;
+      if (filterRoles.has(key) && obj.count !== undefined) {
+        throw new Error(`Filter selector ${cardNo}.${key} unexpectedly has count=${String(obj.count)}`);
+      }
+      if (obj.kind === 'SELF_STATE' && Object.keys(obj).length === 1) {
+        throw new Error(`Empty SELF_STATE on ${cardNo}`);
+      }
+      for (const [k, v] of Object.entries(obj)) visit(v, k, cardNo);
+    };
+    for (const card of corpus.values()) {
+      const parsed = parseCardAbilities(card);
+      visit(parsed.abilities, '', card.cardNo);
+    }
   });
 });

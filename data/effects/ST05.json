@@ -21,13 +21,26 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "other": true,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "other": true
+                "other": true,
+                "targetRef": "t1"
               }
             },
             {
@@ -38,7 +51,8 @@
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "other": true
+                "other": true,
+                "targetRef": "t1"
               }
             }
           ]
@@ -61,8 +75,9 @@
               "value": null
             },
             "target": {
-              "owner": "ANY",
-              "count": 1
+              "owner": "SELF",
+              "self": true,
+              "cardType": "UNIT"
             }
           }
         }
@@ -105,8 +120,9 @@
             "stat": "AP",
             "delta": 2,
             "target": {
-              "owner": "ANY",
-              "count": 1
+              "owner": "SELF",
+              "self": true,
+              "cardType": "UNIT"
             }
           }
         }
@@ -115,7 +131,9 @@
         "requires": [
           "SELF_DAMAGE"
         ],
-        "enables": []
+        "enables": [
+          "AP_THRESHOLD_5"
+        ]
       },
       "prerequisites": [],
       "effectStyles": []
@@ -141,12 +159,24 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
@@ -156,7 +186,8 @@
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -207,12 +238,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "apMax": 4,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "apMax": 4
+                "apMax": 4,
+                "targetRef": "t1"
               }
             }
           ]
@@ -269,6 +313,18 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -2,
               "duration": "THIS_TURN",
@@ -276,7 +332,8 @@
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 3
+                "lvMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
@@ -364,12 +421,30 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                },
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t2"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
@@ -378,7 +453,8 @@
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t2"
               }
             }
           ]
@@ -434,8 +510,7 @@
             "targetKind": "UNIT",
             "targetFilter": {
               "owner": "ENEMY",
-              "cardType": "UNIT",
-              "count": 1
+              "cardType": "UNIT"
             },
             "damageType": "BATTLE",
             "raw": "when this Unit destroys an enemy Unit with battle damage ,"
@@ -494,7 +569,7 @@
           "cardType": "UNIT",
           "minCopies": 8,
           "reason": "Requires (Tekkadan) UNIT target",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -545,12 +620,25 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "REST",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 3
+                "hpMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
@@ -573,7 +661,7 @@
           "cardType": "UNIT",
           "minCopies": 4,
           "reason": "Requires (Gjallarhorn)",
-          "primaryClause": true
+          "primaryClause": false
         }
       ],
       "effectStyles": [
@@ -600,12 +688,24 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             },
             {
@@ -615,7 +715,8 @@
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -651,12 +752,24 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 1,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -671,12 +784,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DESTROY",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 3
+                "lvMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
@@ -744,6 +870,18 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "DAMAGED",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": 2,
               "duration": "THIS_TURN",
@@ -751,7 +889,8 @@
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "state": "DAMAGED"
+                "state": "DAMAGED",
+                "targetRef": "t1"
               }
             }
           ]

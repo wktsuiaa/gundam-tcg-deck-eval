@@ -155,7 +155,13 @@ export class GundamPhraseParser extends CstParser {
     }
 
     // Reactive "when/whenever" outside a leading "while" clause is triggered
-    const whenIdx = toks.findIndex((t) => t.tokenType === KwWhen);
+    // "when attacking" and "during a turn when" are static qualifiers, not reactive triggers.
+    const whenIdx = toks.findIndex(
+      (t, i) =>
+        t.tokenType === KwWhen &&
+        toks[i + 1]?.image.toLowerCase() !== 'attacking' &&
+        toks[i - 1]?.image.toLowerCase() !== 'turn'
+    );
     if (whenIdx >= 0) {
       const beforeWhen = toks.slice(0, whenIdx);
       if (!beforeWhen.some((t) => t.tokenType === KwWhile)) return false;
@@ -202,6 +208,8 @@ export class GundamPhraseParser extends CstParser {
     ) {
       return true;
     }
+
+    if (toks.some((t, i) => t.image.toLowerCase() === 'attack' && toks[i + 1]?.image.toLowerCase() === 'target')) return true;
 
     return nonOnce.length === 0;
   }
@@ -252,6 +260,8 @@ export class GundamPhraseParser extends CstParser {
     if (first.tokenType === KwDuring) {
       const second = prefix[1]?.image.toLowerCase();
       if (second === 'your') return true;
+      const isTurnWhere = second === 'a' && prefix[2]?.image.toLowerCase() === 'turn' && prefix[3]?.image.toLowerCase() === 'where';
+      if (isTurnWhere) return true;
       // "During this turn/battle," is handled inside sentences when followed by when/if
       return false;
     }

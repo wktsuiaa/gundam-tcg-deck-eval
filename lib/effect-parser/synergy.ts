@@ -176,6 +176,13 @@ export function extractSynergyProfile(
       if (cond.kind === 'SELF_STATE' && cond.damaged) {
         requires.add('SELF_DAMAGE');
       }
+      if (cond.kind === 'SELF_STATE' && cond.battlingEnemy?.damaged) {
+        requires.add('DAMAGED_ENEMY_TARGET');
+      }
+      if (cond.kind === 'BOARD_CARD_COUNT' && cond.owner === 'ENEMY') {
+        if (cond.apMax !== undefined) requires.add('AP_REDUCTION');
+        if (cond.rested) requires.add('RESTED_ENEMY_TARGET');
+      }
     }
 
     for (const step of flatSteps) {

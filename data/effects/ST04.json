@@ -29,12 +29,25 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 4,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 4
+                "hpMax": 4,
+                "targetRef": "t1"
               }
             }
           ]
@@ -165,13 +178,26 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMin": 5,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "DEAL_DAMAGE",
               "amount": 3,
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMin": 5
+                "lvMin": 5,
+                "targetRef": "t1"
               }
             }
           ]
@@ -302,13 +328,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": -2,
               "duration": "THIS_BATTLE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]
@@ -377,7 +415,6 @@
               "defenderFilter": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
-                "count": 1,
                 "state": "ACTIVE",
                 "lvMax": 5
               },
@@ -445,6 +482,12 @@
               "name": "Aile Strike Gundam",
               "traits": [
                 "Earth Alliance"
+              ],
+              "keywords": [
+                {
+                  "name": "Blocker",
+                  "value": null
+                }
               ]
             }
           ]
@@ -476,6 +519,42 @@
               "name": "Sword Strike Gundam",
               "traits": [
                 "Earth Alliance"
+              ],
+              "keywords": [
+                {
+                  "name": "Blocker",
+                  "value": null
+                }
+              ],
+              "tokenOptions": [
+                {
+                  "ap": 4,
+                  "hp": 2,
+                  "name": "Sword Strike Gundam",
+                  "traits": [
+                    "Earth Alliance"
+                  ],
+                  "keywords": [
+                    {
+                      "name": "Blocker",
+                      "value": null
+                    }
+                  ]
+                },
+                {
+                  "ap": 2,
+                  "hp": 4,
+                  "name": "Launcher Strike Gundam",
+                  "traits": [
+                    "Earth Alliance"
+                  ],
+                  "keywords": [
+                    {
+                      "name": "Blocker",
+                      "value": null
+                    }
+                  ]
+                }
               ]
             }
           ]
@@ -518,12 +597,25 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 3,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "BOUNCE",
               "target": {
                 "owner": "ENEMY",
                 "cardType": "UNIT",
                 "count": 1,
-                "hpMax": 3
+                "hpMax": 3,
+                "targetRef": "t1"
               }
             }
           ]
@@ -568,6 +660,18 @@
           "oncePerTurn": false,
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 2,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "GRANT_KEYWORD",
               "keyword": {
                 "name": "First Strike",
@@ -578,7 +682,8 @@
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "lvMax": 2
+                "lvMax": 2,
+                "targetRef": "t1"
               }
             }
           ]
@@ -654,12 +759,25 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "keyword": "Blocker",
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "SET_ACTIVE",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "keyword": "Blocker"
+                "keyword": "Blocker",
+                "targetRef": "t1"
               }
             },
             {
@@ -669,7 +787,8 @@
                 "owner": "SELF",
                 "cardType": "UNIT",
                 "count": 1,
-                "keyword": "Blocker"
+                "keyword": "Blocker",
+                "targetRef": "t1"
               }
             }
           ]
@@ -732,13 +851,25 @@
           },
           "steps": [
             {
+              "action": "CHOOSE_TARGETS",
+              "targets": [
+                {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "bindId": "t1"
+                }
+              ]
+            },
+            {
               "action": "MODIFY_AP",
               "delta": 1,
               "duration": "THIS_TURN",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
-                "count": 1
+                "count": 1,
+                "targetRef": "t1"
               }
             }
           ]

@@ -18,7 +18,8 @@ import {
   lowerDuration,
   lowerTriggerEventFromTokens,
 } from './lower-selectors.ts';
-import { lowerBasicSentenceTokens, resolveSubjectTokens, type LoweringState } from './lower-steps-basic.ts';
+import { type LoweringState, SELF_UNIT_TARGET, cloneChildState, refSelector } from './lowering-state.ts';
+import { lowerBasicSentenceTokens, resolveSubjectTokens } from './lower-steps-basic.ts';
 import { Comma, Colon, CostSep, KwInstead, TimingTag } from './tokens.ts';
 import {
   findWordSeq,
@@ -28,6 +29,23 @@ import {
   parseTimingTagString,
 } from './token-utils.ts';
 
+function getGrantTarget(state: LoweringState) {
+  return state.lastBindId ? refSelector(state, state.lastBindId) : SELF_UNIT_TARGET;
+}
+
+function isStandaloneChooseOnly(steps: EffectStep[]): boolean {
+  return steps.length === 1 && steps[0].action === 'CHOOSE_TARGETS';
+}
+
+function findLastActionStep(steps: EffectStep[]): EffectStep | undefined {
+  for (let idx = steps.length - 1; idx >= 0; idx -= 1) {
+    const s = steps[idx];
+    if (s.action !== 'IF_CONDITION' && s.action !== 'CHOOSE_TARGETS' && s.action !== 'IF_PREVIOUS_SUCCEEDED') {
+      return s;
+    }
+  }
+  return undefined;
+}
 
 export function lowerSentenceNodes(
   sentenceNodes: CstNode[],
@@ -36,14 +54,12 @@ export function lowerSentenceNodes(
 ): { steps: EffectStep[]; inlineCondition?: EffectCondition; modalGroup?: string } {
   const steps: EffectStep[] = [];
 
-  // Flatten each sentence CST node to check cross-sentence idioms cleanly:
-  // e.g. "If you deploy ..., choose 1 enemy Unit." + "Destroy it." (merge Choose + anaphoric follow-up)
   let i = 0;
   while (i < sentenceNodes.length) {
     const node = sentenceNodes[i];
     const ch = node.children;
 
-    // 1. Grant effect sentence: "... gains the following effect [during this turn/battle] (:|<COST_SEP>) <body...>"
+    // 1. Grant effect sentence
     if (ch.grantEffectSentence) {
       const gNode = ch.grantEffectSentence[0] as CstNode;
       const gCh = gNode.children;
@@ -72,7 +88,9 @@ export function lowerSentenceNodes(
         : undefined;
       const bodyNodes = (gCh.simpleSentenceUnit ?? []) as CstNode[];
       const bodySentences = bodyNodes.map((bn) => flattenCstTokens(bn));
-      const subState: LoweringState = { depth: state.depth + 1 };
+      const subState = cloneChildState(state);
+      subState.lastBindId = undefined;
+      subState.boundSelectors.clear();
       const clause = buildInlineGrantClause([...subTimings], triggerToks, bodySentences, subState, buildLinkReqFn);
       steps.push({ action: 'GRANT_CLAUSE', clause, duration, target });
       i += 1;
@@ -92,7 +110,6 @@ export function lowerSentenceNodes(
         const wNode = dCh.whenTriggerSentence[0] as CstNode;
         const whenToks = flattenCstTokens(wNode.children.whenTriggerClause[0] as CstNode);
         const bodyToks = flattenCstTokens(wNode).slice(whenToks.length);
-        // Check if this is "when <target> receives ... damage ..., reduce it by N" (DAMAGE_PROOF)
         const dmgProofSteps = tryLowerWhenDamageReduce(whenToks, bodyToks, state, duration);
         if (dmgProofSteps) {
           steps.push(...dmgProofSteps);
@@ -100,13 +117,17 @@ export function lowerSentenceNodes(
           continue;
         }
 
-        // Otherwise reactive triggered grant clause ("During this turn, when a friendly ... destroys ..., <body + followups>")
-        const subState: LoweringState = { chosenTarget: state.chosenTarget, depth: state.depth + 1 };
+        const subState = cloneChildState(state);
         const initSteps = lowerBasicSentenceTokens(bodyToks, subState);
         const lookStep = findTrailingLookTop(initSteps);
         if (lookStep) {
           const { extraSteps, nextIdx, consumedRaw } = consumeLookTopFollowUps(lookStep, sentenceNodes, i + 1);
           const triggerParsed = lowerTriggerEventFromTokens(whenToks, undefined, lowerConditionTokens);
+          if (triggerParsed.diagnostic || !triggerParsed.triggerEvent) {
+            state.diagnostics.push(triggerParsed.diagnostic ?? { code: 'NO_LOWERING', message: 'Unlowered granted trigger' });
+            i = nextIdx;
+            continue;
+          }
           const resolvedTimings: EffectTiming[] = [triggerParsed.triggerEvent.kind];
           const linkReq = buildLinkReqFn?.(resolvedTimings);
           const clause: EffectClause = {
@@ -118,12 +139,7 @@ export function lowerSentenceNodes(
             ...(linkReq ? { linkRequirement: linkReq } : {}),
             steps: [...initSteps, ...extraSteps],
           };
-          steps.push({
-            action: 'GRANT_CLAUSE',
-            clause,
-            duration,
-            target: state.chosenTarget ?? { owner: 'SELF', self: true, cardType: 'UNIT' },
-          });
+          steps.push({ action: 'GRANT_CLAUSE', clause, duration, target: getGrantTarget(state) });
           i = nextIdx;
           continue;
         }
@@ -131,13 +147,17 @@ export function lowerSentenceNodes(
         const followToksList: IToken[][] = [bodyToks];
         while (i + 1 < sentenceNodes.length) {
           const nextToks = flattenCstTokens(sentenceNodes[i + 1]);
-          // Attach anaphoric follow-ups ("Set it as active", "It can't attack during this turn")
           const firstN = nextToks[0]?.image.toLowerCase();
           if (
             firstN === 'set' ||
             firstN === 'it' ||
             firstN === 'they' ||
-            hasWordSeq(nextToks, ['destroy', 'it']) ||
+            firstN === 'rest' ||
+            firstN === 'destroy' ||
+            firstN === 'return' ||
+            firstN === 'exile' ||
+            firstN === 'draw' ||
+            firstN === 'discard' ||
             hasWordSeq(nextToks, ['deal'])
           ) {
             followToksList.push(nextToks);
@@ -146,56 +166,40 @@ export function lowerSentenceNodes(
             break;
           }
         }
-        const clause = buildInlineGrantClause([], whenToks, followToksList, { chosenTarget: state.chosenTarget, depth: state.depth + 1 }, buildLinkReqFn);
-        steps.push({
-          action: 'GRANT_CLAUSE',
-          clause,
-          duration,
-          target: state.chosenTarget ?? { owner: 'SELF', self: true, cardType: 'UNIT' },
-        });
+        const clause = buildInlineGrantClause([], whenToks, followToksList, cloneChildState(state), buildLinkReqFn);
+        steps.push({ action: 'GRANT_CLAUSE', clause, duration, target: getGrantTarget(state) });
         i += 1;
         continue;
       }
 
       if (dCh.conditionalSentence) {
-        // E.g. GD03-120: "During this turn, if a friendly ... destroys an enemy Unit with battle damage, choose ... Set it as active. It can't attack..."
         const cNode = dCh.conditionalSentence[0] as CstNode;
         const cCondToks = flattenCstTokens(cNode.children.conditionExpr?.[0] as CstNode);
         const allC = flattenCstTokens(cNode);
         const comma2Idx = allC.findIndex((t) => t.tokenType === Comma);
         const bodyToks = comma2Idx >= 0 ? allC.slice(comma2Idx + 1) : allC;
         if (hasAnyWord(cCondToks, ['destroy', 'destroys', 'destroyed']) && hasWordSeq(cCondToks, ['battle', 'damage'])) {
-          const trigToks = cCondToks;
           const followToksList: IToken[][] = [bodyToks];
           while (i + 1 < sentenceNodes.length) {
-            const nextToks = flattenCstTokens(sentenceNodes[i + 1]);
-            followToksList.push(nextToks);
+            followToksList.push(flattenCstTokens(sentenceNodes[i + 1]));
             i += 1;
           }
-          const subState: LoweringState = { chosenTarget: state.chosenTarget, depth: state.depth + 1 };
-          const clause = buildInlineGrantClause([], trigToks, followToksList, subState, buildLinkReqFn);
-          steps.push({
-            action: 'GRANT_CLAUSE',
-            clause,
-            duration,
-            target: { owner: 'SELF', self: true, cardType: 'UNIT' },
-          });
+          const clause = buildInlineGrantClause([], cCondToks, followToksList, cloneChildState(state), buildLinkReqFn);
+          steps.push({ action: 'GRANT_CLAUSE', clause, duration, target: SELF_UNIT_TARGET });
           i += 1;
           continue;
         }
       }
 
-      // Simple duration lead ("During this turn, this Unit gets AP+2 and ...")
       const bodyToks = commaIdx >= 0 ? allD.slice(commaIdx + 1) : allD;
       const andIdx = findWordSeq(bodyToks, ['and']);
       if (andIdx > 0 && hasAnyWord(bodyToks.slice(andIdx), ['if'])) {
         const part1 = bodyToks.slice(0, andIdx);
         const part2 = bodyToks.slice(andIdx + 1);
-        const p1Steps = lowerBasicSentenceTokens([...leadToks, ...part1], state);
-        steps.push(...p1Steps);
+        steps.push(...lowerBasicSentenceTokens([...leadToks, ...part1], state));
         const commaP2 = part2.findIndex((t) => t.tokenType === Comma);
         if (commaP2 > 0) {
-          const cond = lowerConditionTokens(part2.slice(0, commaP2));
+          const cond = lowerConditionTokens(part2.slice(0, commaP2), state);
           const thenSteps = lowerBasicSentenceTokens(part2.slice(commaP2 + 1), state);
           if (cond) {
             steps.push({ action: 'IF_CONDITION', condition: cond, thenSteps });
@@ -209,7 +213,7 @@ export function lowerSentenceNodes(
       continue;
     }
 
-    // 3. WhenTrigger sentence (e.g. "When it destroys an enemy Unit with battle damage during this turn, draw 1.")
+    // 3. WhenTrigger sentence ("When it destroys an enemy Unit ... during this turn, if ..., draw 1.")
     if (ch.whenTriggerSentence) {
       const wNode = ch.whenTriggerSentence[0] as CstNode;
       const whenToks = flattenCstTokens(wNode.children.whenTriggerClause[0] as CstNode);
@@ -221,8 +225,7 @@ export function lowerSentenceNodes(
         continue;
       }
       const duration = lowerDuration(whenToks) ?? 'THIS_TURN';
-      const subState: LoweringState = { chosenTarget: state.chosenTarget, depth: state.depth + 1 };
-      const clause = buildInlineGrantClause([], whenToks, [bodyToks], subState, buildLinkReqFn);
+      const clause = buildInlineGrantClause([], whenToks, [bodyToks], cloneChildState(state), buildLinkReqFn);
       const lookStep = findTrailingLookTop(clause.steps);
       let nextIdx = i + 1;
       if (lookStep) {
@@ -233,12 +236,7 @@ export function lowerSentenceNodes(
         }
         nextIdx = res.nextIdx;
       }
-      steps.push({
-        action: 'GRANT_CLAUSE',
-        clause,
-        duration,
-        target: state.chosenTarget ?? { owner: 'SELF', self: true, cardType: 'UNIT' },
-      });
+      steps.push({ action: 'GRANT_CLAUSE', clause, duration, target: getGrantTarget(state) });
       i = nextIdx;
       continue;
     }
@@ -258,15 +256,9 @@ export function lowerSentenceNodes(
       const cleanBody = allC.filter((t) => t.startOffset > splitOffset);
       const isInstead = cleanBody.some((t) => t.tokenType === KwInstead);
 
-      // Check IF_PREVIOUS_SUCCEEDED first
+      // Check IF_PREVIOUS_SUCCEEDED first — scopes across ALL remaining sentences in this clause
       const ifPrev = lowerIfPreviousSucceeded(condToks, cleanBody, state);
       if (ifPrev) {
-        // Merge if body is ONLY "Choose X" and next sentence acts on "it"
-        if (ifPrev.thenSteps.length === 0 && i + 1 < sentenceNodes.length && state.chosenTarget) {
-          const nextToks = flattenCstTokens(sentenceNodes[i + 1]);
-          ifPrev.thenSteps.push(...lowerBasicSentenceTokens(nextToks, state));
-          i += 1;
-        }
         let nextIdx = i + 1;
         const lookStep = findTrailingLookTop(ifPrev.thenSteps);
         if (lookStep) {
@@ -274,13 +266,19 @@ export function lowerSentenceNodes(
           ifPrev.thenSteps.push(...res.extraSteps);
           nextIdx = res.nextIdx;
         }
+        if (nextIdx < sentenceNodes.length) {
+          const tail = lowerSentenceNodes(sentenceNodes.slice(nextIdx), state, buildLinkReqFn);
+          ifPrev.thenSteps.push(...tail.steps);
+          nextIdx = sentenceNodes.length;
+        }
         steps.push(ifPrev);
         i = nextIdx;
         continue;
       }
 
       // General conditional sentence -> IF_CONDITION
-      const cond = lowerConditionTokens(condToks);
+      const cond = lowerConditionTokens(condToks, state) ?? lowerEllipticalBoardCount(condToks, state);
+      if (cond) state.lastCondition = cond;
       let thenSteps: EffectStep[] = [];
       const prevLookTop = [...steps].reverse().find((s): s is LookTopStep => s.action === 'LOOK_TOP');
       if (
@@ -293,11 +291,11 @@ export function lowerSentenceNodes(
           {
             ...prevLookTop,
             revealSearch: true,
+            pickedDestination: 'HAND',
             target: { owner: 'SELF', cardType: 'CARD', count: 1, zone: 'DECK' },
           },
         ];
       } else {
-        // Check "[during this turn/battle,] when ... receives ... damage ..., reduce it by N" (e.g. ST11-006)
         let bodyScan = cleanBody;
         const bodyLeadDur = lowerDuration(bodyScan);
         if (
@@ -322,44 +320,73 @@ export function lowerSentenceNodes(
             : null;
         thenSteps = directDmgProof ?? lowerBasicSentenceTokens(cleanBody, state);
       }
-      // Wait: if cleanBody is only "choose 1 ... instead" (ST02-016 / GD01-122 / etc.) or "AP-6 instead" (GD06-121), thenSteps handles it; if cleanBody ONLY set chosenTarget, merge next sentence!
-      if (thenSteps.length === 0 && state.chosenTarget) {
-        const lastAction = [...steps].reverse().find((s) => s.action !== 'IF_CONDITION');
-        if (lastAction && 'target' in lastAction && lastAction.target) {
-          thenSteps = [{ ...lastAction, target: state.chosenTarget } as EffectStep];
-        } else if (i + 1 < sentenceNodes.length) {
-          const nextToks = flattenCstTokens(sentenceNodes[i + 1]);
-          thenSteps = lowerBasicSentenceTokens(nextToks, state);
-          i += 1;
+
+      // Inherit prior stat duration on "... AP-6 instead" (GD06-121)
+      if (isInstead) {
+        const lastStat = [...steps].reverse().find((s) => s.action === 'MODIFY_AP' || s.action === 'MODIFY_HP');
+        if (lastStat && (lastStat.action === 'MODIFY_AP' || lastStat.action === 'MODIFY_HP') && lastStat.duration) {
+          for (const ts of thenSteps) {
+            if ((ts.action === 'MODIFY_AP' || ts.action === 'MODIFY_HP') && !ts.duration) {
+              ts.duration = lastStat.duration;
+            }
+          }
         }
       }
+
       let nextIdx = i + 1;
+      // Handle "If ..., choose X instead." (clone prior action onto newly bound targetRef)
+      // vs "If ..., you may choose X. It gains <Blocker>." (consume follow-up sentence; GD03-118)
+      if (isStandaloneChooseOnly(thenSteps) && state.lastBindId) {
+        const boundId = state.lastBindId;
+        if (isInstead) {
+          const lastAction = findLastActionStep(steps);
+          if (lastAction && 'target' in lastAction && lastAction.target) {
+            thenSteps.push({ ...lastAction, target: refSelector(state, boundId) } as EffectStep);
+          }
+        } else if (nextIdx < sentenceNodes.length) {
+          const nextToks = flattenCstTokens(sentenceNodes[nextIdx]);
+          thenSteps.push(...lowerBasicSentenceTokens(nextToks, state));
+          nextIdx += 1;
+        }
+      }
+
       const lookStep = findTrailingLookTop(thenSteps);
       if (lookStep) {
         const res = consumeLookTopFollowUps(lookStep, sentenceNodes, nextIdx);
         thenSteps.push(...res.extraSteps);
         nextIdx = res.nextIdx;
       }
+
       if (cond) {
         steps.push({
           action: 'IF_CONDITION',
           condition: cond,
           thenSteps,
-          ...(isInstead && priorHasSteps(steps) ? { replacesPrevious: true } : {}),
+          ...(isInstead && steps.length > 0 ? { replacesPrevious: true } : {}),
         });
       } else {
-        steps.push(...thenSteps);
+        state.diagnostics.push({
+          code: 'NO_LOWERING',
+          message: `Unlowered conditional guard: ${condToks.map((t) => t.image).join(' ')}`,
+        });
       }
       i = nextIdx;
       continue;
     }
 
-    // 5. Imperative or Subject-Predicate sentence (also handle "Then, during your turn, if <cond>, <body>" e.g. GD04-121)
+    // 5. Imperative or Subject-Predicate sentence
     const sToks = flattenCstTokens(node);
     const thenTurnSteps = tryLowerThenTurnConditional(sToks, state);
     if (thenTurnSteps) {
+      let nextIdx = i + 1;
+      const lastStep = thenTurnSteps[thenTurnSteps.length - 1];
+      if (lastStep?.action === 'IF_CONDITION' && isStandaloneChooseOnly(lastStep.thenSteps) && nextIdx < sentenceNodes.length) {
+        const nextToks = flattenCstTokens(sentenceNodes[nextIdx]);
+        lastStep.thenSteps.push(...lowerBasicSentenceTokens(nextToks, state));
+        nextIdx += 1;
+      }
       steps.push(...thenTurnSteps);
-      i += 1;
+      i = nextIdx;
       continue;
     }
     const sSteps = lowerBasicSentenceTokens(sToks, state);
@@ -377,6 +404,15 @@ export function lowerSentenceNodes(
   return { steps };
 }
 
-function priorHasSteps(steps: EffectStep[]): boolean {
-  return steps.length > 0;
+/** "If 5 or more are in play" reuses the subject of the previous board-count guard (GD03-117). */
+function lowerEllipticalBoardCount(condToks: IToken[], state: LoweringState): EffectCondition | undefined {
+  const words = condToks.map((t) => t.image.toLowerCase());
+  if (words[0] === 'if') words.shift();
+  const prev = state.lastCondition;
+  if (prev?.kind !== 'BOARD_CARD_COUNT' || words.length !== 6) return undefined;
+  const n = Number(words[0]);
+  if (!Number.isInteger(n) || words.slice(1).join(' ') !== 'or more are in play') return undefined;
+  const next: EffectCondition = { ...prev, min: n };
+  delete (next as { max?: number }).max;
+  return next;
 }

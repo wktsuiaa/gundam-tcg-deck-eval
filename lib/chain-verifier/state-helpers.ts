@@ -135,6 +135,7 @@ export function matchesTargetSelectorSimple(
   if (selector.state === 'DAMAGED' && targetUnit.damage <= 0) return false;
   if (selector.state === 'UNDAMAGED' && targetUnit.damage > 0) return false;
   if (selector.linked && !isUnitLinked(targetUnit)) return false;
+  if (selector.linked === false && isUnitLinked(targetUnit)) return false;
   if (selector.paired === true && !targetUnit.pairedPilot) return false;
   if ((selector.paired === false || selector.paired === 'NONE') && targetUnit.pairedPilot) return false;
 

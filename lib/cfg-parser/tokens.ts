@@ -31,7 +31,7 @@ export const QuotedStr = createToken({ name: 'QuotedStr', pattern: /"[^"]*"/ });
 
 // Card numeric / stat tokens
 export const StatModTok = createToken({ name: 'StatModTok', pattern: /\b(?:AP|HP)\s*[+-]\d+/i });
-export const LvPrefix = createToken({ name: 'LvPrefix', pattern: /\bLv\./i });
+export const LvPrefix = createToken({ name: 'LvPrefix', pattern: /\b(?:Lv|lv)\.(?=\s*(?:[+-]?\d|[a-z]))/ });
 export const NumberTok = createToken({ name: 'NumberTok', pattern: /[+-]?\d+/ });
 
 // Domain word tokens (all belong to WordLike and use longer_alt: WordTok)

@@ -36,11 +36,57 @@ export function hasAtomicTargetAssignment(candidateLists: { ids: string[]; count
   return dfs(0);
 }
 
+function matchesNonUnitOwnerBase(
+  state: ChainMatchState,
+  side: ChainSide,
+  sel: TargetSelector
+): boolean {
+  const ownerSide = resolveSide(side, sel.owner);
+  const base = state.players[ownerSide].base;
+  if (!base) return false;
+  if (sel.state === 'ACTIVE' && base.rested) return false;
+  if (sel.state === 'RESTED' && !base.rested) return false;
+  if (sel.color && base.card.color !== sel.color) return false;
+  if (sel.trait && !base.card.traits.some((t) => t.toLowerCase() === sel.trait!.toLowerCase())) return false;
+  if (
+    sel.traits?.length &&
+    !sel.traits.some((tr) => base.card.traits.some((ct) => ct.toLowerCase() === tr.toLowerCase()))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function countNonUnitTargets(
+  state: ChainMatchState,
+  side: ChainSide,
+  sel: TargetSelector
+): number | null {
+  const ownerP = state.players[resolveSide(side, sel.owner)];
+  if (sel.cardType === 'BASE') {
+    return matchesNonUnitOwnerBase(state, side, sel) ? 1 : 0;
+  }
+  if (sel.cardType === 'RESOURCE') {
+    return ownerP.activeResources + ownerP.restedResources;
+  }
+  if (sel.cardType === 'EX_RESOURCE') {
+    return ownerP.exResources;
+  }
+  if (sel.cardType === 'SHIELD') {
+    return ownerP.shields.length;
+  }
+  if (!sel.cardType && !sel.cardTypes?.length) {
+    return 1;
+  }
+  return null;
+}
+
 export function canSatisfyChooseTargets(
   targets: TargetSelector[],
   getUnitIds: (sel: TargetSelector, bindings: Map<string, string[]>) => string[],
   getCardCount: (sel: TargetSelector, bindings: Map<string, string[]>) => number,
-  initialBindings?: Map<string, string[]>
+  initialBindings?: Map<string, string[]>,
+  nonUnitCounter?: (sel: TargetSelector) => number | null
 ): boolean {
   const used = new Set<string>();
   const bindings = new Map<string, string[]>(initialBindings);
@@ -59,6 +105,13 @@ export function canSatisfyChooseTargets(
     }
     const allIds = getUnitIds(sel, bindings);
     const avail = allIds.filter((id) => !used.has(id));
+    if (avail.length === 0 && nonUnitCounter) {
+      const nonUnitCount = nonUnitCounter(sel);
+      if (nonUnitCount !== null) {
+        const req = requiredTargetCount(sel, nonUnitCount);
+        return nonUnitCount >= req && dfs(idx + 1);
+      }
+    }
     if (sel.count === 'ALL') {
       const prev = sel.bindId ? bindings.get(sel.bindId) : undefined;
       if (sel.bindId) bindings.set(sel.bindId, avail);
@@ -162,7 +215,9 @@ export function assertMandatoryTargetsHelper(
             const ownerP = state.players[resolveSide(side, sel.owner)];
             const pool = zone === 'HAND' ? ownerP.hand : ownerP.trash;
             return pool.filter((c) => matchesCardSelectorChain(c, sel, zone, selfUnit, state, bindings)).length;
-          }
+          },
+          undefined,
+          (sel) => countNonUnitTargets(state, side, sel)
         );
         if (!ok) {
           throw new ChainFailError('NO_LEGAL_TARGET', 'Cannot atomically assign mandatory CHOOSE_TARGETS.');
@@ -212,7 +267,8 @@ export function executeChooseTargetsHelper(
   targetBindings: Map<string, string[]> | undefined,
   findLegal: (sel: TargetSelector, s: ChainSide, self?: ChainUnitInstance, bindings?: Map<string, string[]>) => { side: ChainSide; unit: ChainUnitInstance }[],
   nextOptionalAccept: (defaultAccept: boolean) => boolean,
-  nextTargets: () => string[] | null
+  nextTargets: () => string[] | null,
+  strictMandatory = false
 ): boolean {
   if (step.optional && !nextOptionalAccept(true)) return false;
   const used = new Set<string>();
@@ -224,7 +280,7 @@ export function executeChooseTargetsHelper(
       const matches = pool.filter((c) => matchesCardSelectorChain(c, sel, zone, selfUnit, state, targetBindings));
       const req = requiredTargetCount(sel, matches.length);
       if (matches.length < req) {
-        if (step.optional) return false;
+        if (step.optional || !strictMandatory) return false;
         throw new ChainFailError('NO_LEGAL_TARGET', `No legal card target in ${zone}.`);
       }
       continue;
@@ -235,12 +291,21 @@ export function executeChooseTargetsHelper(
       if (sel.bindId) targetBindings.set(sel.bindId, live);
       continue;
     }
+    const nonUnitCount = countNonUnitTargets(state, side, sel);
+    if (nonUnitCount !== null) {
+      const req = requiredTargetCount(sel, nonUnitCount);
+      if (nonUnitCount < req) {
+        if (step.optional || !strictMandatory) return false;
+        throw new ChainFailError('NO_LEGAL_TARGET', 'Not enough legal non-unit targets for CHOOSE_TARGETS.');
+      }
+      continue;
+    }
     const cands = findLegal(sel, side, selfUnit, targetBindings).filter(
       (c) => !used.has(c.unit.instanceId)
     );
     const req = requiredTargetCount(sel, cands.length);
     if (sel.count !== 'UP_TO' && cands.length < req) {
-      if (step.optional) return false;
+      if (step.optional || !strictMandatory) return false;
       throw new ChainFailError('NO_LEGAL_TARGET', 'Not enough distinct legal targets for CHOOSE_TARGETS.');
     }
     const candSet = new Set(cands.map((c) => c.unit.instanceId));
@@ -257,7 +322,7 @@ export function executeChooseTargetsHelper(
       used.add(id);
     }
     if (picked.length < req) {
-      if (step.optional) return false;
+      if (step.optional || !strictMandatory) return false;
       throw new ChainFailError('NO_LEGAL_TARGET', 'Insufficient targets selected for CHOOSE_TARGETS.');
     }
     if (targetBindings) {

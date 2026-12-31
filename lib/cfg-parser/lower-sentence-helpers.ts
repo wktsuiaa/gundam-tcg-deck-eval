@@ -11,34 +11,29 @@ import type {
 import { lowerConditionTokens } from './lower-conditions.ts';
 import {
   lowerDuration,
+  lowerFilterSelector,
   lowerTargetSelector,
   lowerTriggerEventFromTokens,
 } from './lower-selectors.ts';
-import { lowerBasicSentenceTokens, type LoweringState } from './lower-steps-basic.ts';
-import { Comma } from './tokens.ts';
+import { type LoweringState, SELF_UNIT_TARGET, refSelector } from './lowering-state.ts';
+import { lowerBasicSentenceTokens } from './lower-steps-basic.ts';
+import { Comma, NumberTok } from './tokens.ts';
 import {
   extractAllTraitsFromTokens,
   findWordSeq,
   hasAnyWord,
   hasWordSeq,
+  parseIntTok,
   parseLvConstraintFromTokens,
 } from './token-utils.ts';
 
-export function lowerIfPreviousSucceeded(
-  condToks: IToken[],
-  thenToks: IToken[],
-  state: LoweringState
-): Extract<EffectStep, { action: 'IF_PREVIOUS_SUCCEEDED' }> | null {
-  const low = condToks.map((t) => t.image.toLowerCase());
-  const negated =
-    hasWordSeq(condToks, ["you", "didn't"]) ||
-    hasWordSeq(condToks, ["you", "don't"]) ||
-    hasWordSeq(condToks, ['it', 'is', 'not']);
-
-  const isPrevTrigger =
+export function isIfPreviousCondition(condToks: IToken[]): boolean {
+  return (
     hasWordSeq(condToks, ['if', 'you', 'do']) ||
     hasWordSeq(condToks, ['if', 'you', 'draw']) ||
     hasWordSeq(condToks, ['if', 'you', 'drew']) ||
+    hasWordSeq(condToks, ['if', 'they', 'draw']) ||
+    hasWordSeq(condToks, ['if', 'they', 'drew']) ||
     hasWordSeq(condToks, ['if', 'you', 'discard']) ||
     hasWordSeq(condToks, ['if', 'you', 'discarded']) ||
     hasWordSeq(condToks, ['if', 'you', 'place']) ||
@@ -49,17 +44,51 @@ export function lowerIfPreviousSucceeded(
     hasWordSeq(condToks, ['if', 'you', 'destroyed']) ||
     hasWordSeq(condToks, ['if', 'a', 'unit', 'is', 'destroyed']) ||
     hasWordSeq(condToks, ['if', 'an', 'enemy', 'unit', 'is', 'destroyed']) ||
-    hasWordSeq(condToks, ['if', "they", "don't"]);
+    hasWordSeq(condToks, ['if', 'this', 'effect', 'rested']) ||
+    hasWordSeq(condToks, ['if', 'they', "don't"]) ||
+    hasWordSeq(condToks, ['if', 'they', "didn't"])
+  );
+}
 
-  if (!isPrevTrigger) return null;
+export function lowerIfPreviousSucceeded(
+  condToks: IToken[],
+  thenToks: IToken[],
+  state: LoweringState
+): Extract<EffectStep, { action: 'IF_PREVIOUS_SUCCEEDED' }> | null {
+  const low = condToks.map((t) => t.image.toLowerCase());
+  const negated =
+    hasWordSeq(condToks, ['you', "didn't"]) ||
+    hasWordSeq(condToks, ['you', "don't"]) ||
+    hasWordSeq(condToks, ['they', "didn't"]) ||
+    hasWordSeq(condToks, ['they', "don't"]) ||
+    hasWordSeq(condToks, ['it', 'is', 'not']);
+
+  if (!isIfPreviousCondition(condToks)) return null;
 
   const lv = parseLvConstraintFromTokens(condToks);
   const traits = extractAllTraitsFromTokens(condToks);
   const drawAccepted = low.includes('draw') || low.includes('drew');
   const placedFromDeck = low.includes('place') || low.includes('placed');
+  const isLinked = hasWordSeq(condToks, ['link', 'unit']) || hasWordSeq(condToks, ['link', "unit's"]);
+  const cardType = hasAnyWord(condToks, ['command', 'commands'])
+    ? 'COMMAND'
+    : hasAnyWord(condToks, ['pilot', 'pilots'])
+    ? 'PILOT'
+    : hasAnyWord(condToks, ['base', 'bases'])
+    ? 'BASE'
+    : hasAnyWord(condToks, ['unit', 'units'])
+    ? 'UNIT'
+    : undefined;
+  const count = hasWordSeq(condToks, ['if', 'this', 'effect', 'rested'])
+    ? parseIntTok(condToks.find((t) => t.tokenType === NumberTok))
+    : undefined;
+
   const filter = {
+    ...(count !== undefined ? { count } : {}),
     ...(lv.lvMin !== undefined ? { lvMin: lv.lvMin } : {}),
+    ...(cardType ? { cardType } : {}),
     ...(traits.length > 0 ? { traits } : {}),
+    ...(isLinked ? { linked: true } : {}),
     ...(drawAccepted ? { drawAccepted: true } : {}),
     ...(placedFromDeck ? { placedFromDeck: true } : {}),
   };
@@ -83,17 +112,31 @@ export function buildInlineGrantClause(
   const triggerParsed = triggerToks
     ? lowerTriggerEventFromTokens(triggerToks, undefined, lowerConditionTokens)
     : undefined;
+  if (triggerParsed?.diagnostic) {
+    state.diagnostics.push(triggerParsed.diagnostic);
+  }
   const allTimings = new Set<EffectTiming>(timings);
-  if (triggerParsed) allTimings.add(triggerParsed.triggerEvent.kind);
+  if (triggerParsed?.triggerEvent) allTimings.add(triggerParsed.triggerEvent.kind);
   const tList = [...allTimings];
   const resolvedTimings: EffectTiming[] = tList.length > 0 ? tList : ['CONTINUOUS'];
   const linkReq = buildLinkReqFn?.(resolvedTimings);
 
   const steps: EffectStep[] = [];
   for (const sToks of bodySentences) {
-    if (sToks.length > 0) {
-      steps.push(...lowerBasicSentenceTokens(sToks, state));
+    if (sToks.length === 0) continue;
+    const head = sToks[0]?.image.toLowerCase();
+    if (head === 'if' || head === 'while') {
+      const commaIdx = sToks.findIndex((t) => t.tokenType === Comma);
+      if (commaIdx > 1) {
+        const cond = lowerConditionTokens(sToks.slice(0, commaIdx), state);
+        const bodySteps = lowerBasicSentenceTokens(sToks.slice(commaIdx + 1), state);
+        if (cond) {
+          steps.push({ action: 'IF_CONDITION', condition: cond, thenSteps: bodySteps });
+          continue;
+        }
+      }
     }
+    steps.push(...lowerBasicSentenceTokens(sToks, state));
   }
   const raw = [
     ...(triggerToks
@@ -110,7 +153,7 @@ export function buildInlineGrantClause(
     raw,
     timings: resolvedTimings,
     oncePerTurn: false,
-    ...(triggerParsed ? { triggerEvent: triggerParsed.triggerEvent } : {}),
+    ...(triggerParsed?.triggerEvent ? { triggerEvent: triggerParsed.triggerEvent } : {}),
     ...(triggerParsed?.extraCondition ? { condition: triggerParsed.extraCondition } : {}),
     ...(linkReq ? { linkRequirement: linkReq } : {}),
     steps,
@@ -127,6 +170,7 @@ export function tryLowerWhenDamageReduce(
     return null;
   }
   const trg = lowerTriggerEventFromTokens(whenToks, undefined, lowerConditionTokens);
+  if (!trg.triggerEvent) return null;
   const dmgSteps = lowerBasicSentenceTokens(bodyToks, state);
   const dur = durationOverride ?? lowerDuration(whenToks);
   const target: TargetSelector =
@@ -135,11 +179,13 @@ export function tryLowerWhenDamageReduce(
       : hasWordSeq(whenToks, ['unit', 'token']) ||
         (hasAnyWord(whenToks, ['friendly', 'your']) && !hasWordSeq(whenToks, ['this', 'unit']))
       ? { ...lowerTargetSelector(whenToks), owner: 'SELF' }
-      : state.chosenTarget ?? { owner: 'SELF', self: true, cardType: 'UNIT' };
+      : state.lastBindId
+      ? refSelector(state, state.lastBindId)
+      : SELF_UNIT_TARGET;
   const fromIdx = findWordSeq(whenToks, ['from']);
   const sourceFilter: TargetSelector | undefined =
     fromIdx >= 0
-      ? lowerTargetSelector(whenToks.slice(fromIdx + 1))
+      ? lowerFilterSelector(whenToks.slice(fromIdx + 1))
       : hasAnyWord(whenToks, ['enemy', 'opponent'])
       ? { owner: 'ENEMY' }
       : undefined;
@@ -180,7 +226,7 @@ export function tryLowerThenTurnConditional(
   if (commaIdx <= 1) {
     return null;
   }
-  const inlineCond = lowerConditionTokens(rem.slice(0, commaIdx));
+  const inlineCond = lowerConditionTokens(rem.slice(0, commaIdx), state);
   const finalCond: EffectCondition | undefined =
     leadTurnCond && inlineCond
       ? { kind: 'ALL_OF', conditions: [leadTurnCond, inlineCond] }
