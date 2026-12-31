@@ -37,8 +37,10 @@ import type {
 } from '@/types/gundam';
 import {
   OFFICIAL_BAN_LIST,
+  OFFICIAL_REFERENCE_DECKS,
   analyzeDeck,
   buildDeckSelectionRationale,
+  buildOfficialReferenceDeckFromCatalog,
   buildStarterDeckFromCatalog,
   buildDeckSynergyGraph,
   computeTurnWinChances,
@@ -65,6 +67,11 @@ import { HexagonRadar } from '@/components/HexagonRadar';
 import { RulesModal } from '@/components/RulesModal';
 import { StrategyGeneratorPanel } from '@/components/StrategyGeneratorPanel';
 import { SynergyGraphPanel } from '@/components/SynergyGraphPanel';
+
+const STANDARD_OFFICIAL_REF_DECKS = OFFICIAL_REFERENCE_DECKS.filter((d) => d.format === 'standard');
+const MULTIPLAYER_OFFICIAL_REF_DECKS = OFFICIAL_REFERENCE_DECKS.filter(
+  (d) => d.format !== 'standard'
+);
 
 interface DeckWorkspaceProps {
   allCards: GundamCardPrint[];
@@ -306,6 +313,13 @@ export function DeckWorkspace({
     setSubTab('build');
   };
 
+  const handleLoadOfficialReferenceDeck = (deckId: string) => {
+    const refDeck = buildOfficialReferenceDeckFromCatalog(deckId, allCards);
+    if (!refDeck) return;
+    onCreateDeck(refDeck);
+    setSubTab('build');
+  };
+
   const handleStrictImportSubmit = () => {
     if (!activeDeck) return;
     const parsed = parseDeckFromText(importText, byPrintId, byCardNo);
@@ -520,9 +534,9 @@ export function DeckWorkspace({
       <div className="rounded-xl border border-white/[0.08] bg-[#131822] p-12 text-center">
         <h2 className="font-display text-2xl font-bold text-white">No Active Deck</h2>
         <p className="mt-2 text-sm text-slate-400">
-          Start with an empty Custom Deck or clone an official Starter Preset.
+          Start with an empty Custom Deck, clone an official Starter Preset, or load an Official Reference Deck.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
             onClick={handleCreateNewBlank}
@@ -530,16 +544,49 @@ export function DeckWorkspace({
           >
             Create Custom Deck
           </button>
-          {STARTER_PRESETS.map((st) => (
-            <button
-              key={st.code}
-              type="button"
-              onClick={() => handleCloneStarter(st.code)}
-              className="rounded-lg border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-slate-200 hover:bg-white/10"
-            >
-              Load {st.name}
-            </button>
-          ))}
+          <select
+            value=""
+            onChange={(e) => {
+              if (e.target.value) handleCloneStarter(e.target.value);
+            }}
+            aria-label="Load starter deck preset"
+            className="rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 text-xs text-slate-200"
+          >
+            <option value="">
+              {STARTER_PRESETS.length > 1
+                ? `Starter Presets (${STARTER_PRESETS[0].code}–${STARTER_PRESETS[STARTER_PRESETS.length - 1].code})...`
+                : 'Starter Presets...'}
+            </option>
+            {STARTER_PRESETS.map((st) => (
+              <option key={st.code} value={st.code}>
+                {st.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value=""
+            onChange={(e) => {
+              if (e.target.value) handleLoadOfficialReferenceDeck(e.target.value);
+            }}
+            aria-label="Load official reference deck"
+            className="max-w-[260px] rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-2 text-xs text-slate-200"
+          >
+            <option value="">Official Reference Decks...</option>
+            <optgroup label="Standard — Official Reference Decks">
+              {STANDARD_OFFICIAL_REF_DECKS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.title} ({d.colors.join('/')})
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Multiplayer — Official Reference Decks">
+              {MULTIPLAYER_OFFICIAL_REF_DECKS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  [{d.format === 'battle-royale' ? 'Battle Royale' : 'Team Battle'}] {d.title}
+                </option>
+              ))}
+            </optgroup>
+          </select>
         </div>
       </div>
     );
@@ -602,6 +649,31 @@ export function DeckWorkspace({
                 {st.name}
               </option>
             ))}
+          </select>
+
+          <select
+            value=""
+            onChange={(e) => {
+              if (e.target.value) handleLoadOfficialReferenceDeck(e.target.value);
+            }}
+            aria-label="Load official reference deck"
+            className="max-w-[230px] rounded-lg border border-white/10 bg-[#0B0E14] px-2.5 py-2 text-xs text-slate-300"
+          >
+            <option value="">Official Reference Decks...</option>
+            <optgroup label="Standard — Official Reference Decks">
+              {STANDARD_OFFICIAL_REF_DECKS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.title} ({d.colors.join('/')})
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Multiplayer — Official Reference Decks">
+              {MULTIPLAYER_OFFICIAL_REF_DECKS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  [{d.format === 'battle-royale' ? 'Battle Royale' : 'Team Battle'}] {d.title}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </div>
 
