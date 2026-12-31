@@ -101,7 +101,7 @@ Shards omit volatile timestamps so repeated compiler runs are byte-for-byte idem
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `schemaVersion` | `2` (const) | Schema format version (`2`). |
+| `schemaVersion` | `3` (const) | Schema format version (`3`). |
 | `setPrefix` | `string` | `cardNo` prefix (`GD01`..`GD06`, `ST01`..`ST14`, `EB01`, `EXB`, `EXBP`, `EXR`, `EXRP`, `R`, `RP`, `T`, or `MISC`). |
 | `cardCount` | `integer` | Exact count of keys in `effects` (`cardCount === Object.keys(effects).length`). |
 | `effects` | `Record<string, CompiledCardEffect>` | Map keyed and sorted by `cardNo`. |
@@ -121,17 +121,17 @@ Shards omit volatile timestamps so repeated compiler runs are byte-for-byte idem
 | `prerequisites` | `EffectPrerequisite[]` | Deck-composition requirements (`{ kind: "TRAIT" \| "COLOR" \| "CARD_TYPE" \| "NAME" \| "LINK", trait?, color?, cardType?, nameContains?, anyNames?, anyTraits?, minCopies: 4 \| 8, primaryClause, reason }`). |
 | `effectStyles` | `EffectStyleTag[]` | Pre-compiled **Effect Styles** (`Attack / Ping`, `Board / Deploy`, `Removal / Disrupt`, `Draw / Recursion`, `Resource / Ramp`, `Link / Synergy`). |
 
-### `AbilityAst` Variants (`schemaVersion: 2`)
+### `AbilityAst` Variants (`schemaVersion: 3`)
 
 - **`EFFECT_CLAUSE`**: `{ kind, clauseIndex, raw, timings, oncePerTurn, triggerEvent?, pairFilter?, linkRequirement?, cost?, condition?, steps, modalGroup? }`
   - `raw` is strictly for human inspection/debugging and `oncePerTurn` keying — runtime, synergy, and deck logic never inspect `raw`.
   - `timings` spans the 34 trigger/state timings; `linkRequirement` attaches on every `WHEN_LINKED` / `DURING_LINK` clause (including nested `GRANT_CLAUSE` abilities).
-  - `condition` uses structured `EffectCondition` variants (`ALL_OF`, `ANY_OF`, `NOT`, `TRASH_COUNT_AT_LEAST`, `SELF_STATE`, `BOARD_CARD_COUNT`, etc.; `RAW_CONDITION` is removed).
-  - `steps` uses strongly typed `EffectStep` variants (with `IF_CONDITION.replacesPrevious` instead of prose `insteadUpgrade`, and `DAMAGE_PROOF`/`RESTRICTION` carrying `target` and `sourceFilter` without `summary`).
-- **`REPLACEMENT_EFFECT`**: `{ kind, clauseIndex, raw, scope, intercepts, subject, sourceFilter?, pairFilter?, oncePerTurn?, condition?, optional, duration?, steps?, outcome, maxPerEventInstance: 1 }`
+  - `condition` uses structured `EffectCondition` variants (`ALL_OF`, `ANY_OF`, `NOT`, `TRASH_COUNT_AT_LEAST`, `SELF_STATE`, `TARGET_STATE`, `BOARD_CARD_COUNT`, etc.; `RAW_CONDITION` is removed).
+  - `steps` uses strongly typed `EffectStep` variants (including `CHOOSE_TARGETS`, `PAIR_CARD`, `ACTIVATE_PAIRED_EFFECT`, `CAN_ATTACK_DEPLOY_TURN`, `LOOK_TOP` with `pickedDestination`/`lookOptional`/`pickOptional`/`deckOwner`, and `DEPLOY_TOKEN` with `keywords`/`tokenOptions`/`cloneTarget`; `REVEAL_TOP` and `PAIR_FROM_HAND` were removed in `schemaVersion: 3`).
+- **`REPLACEMENT_EFFECT`**: `{ kind, clauseIndex, raw, scope, intercepts, subject, interceptedTarget?, sourceFilter?, pairFilter?, oncePerTurn?, condition?, optional, duration?, steps?, outcome, maxPerEventInstance: 1 }`
   - Structured `outcome` (`{ kind: 'PREVENT_DAMAGE' | 'REST_OTHER' | 'PREVENT_DESTROY' | 'PREVENT_MOVE', damageType?, target?, steps? }`; `replacementSummary` removed).
 - **`CONTINUOUS_MODIFIER`**: `{ kind, clauseIndex, raw, layer: 2 | 3 | 4, activeIn, requiresPair?, requiresLink?, pairFilter?, oncePerTurn?, condition?, duration?, modifier }`
-  - Typed `modifier` discriminated by `type`: `MODIFY_STAT`, `COST_REDUCTION`, `GRANT_KEYWORD`, `GRANT_TRAIT`, `NAME_ALIAS`, `GRANT_PILOT_MODE`, `PROHIBITION`, `ALLOW_ATTACK_ACTIVE`, `FREEZE_AURA`, `RESTRICTION`, `REDIRECT_ATTACK_TARGET`.
+  - Typed `modifier` discriminated by `type`: `MODIFY_STAT`, `COST_REDUCTION`, `GRANT_KEYWORD`, `GRANT_TRAIT`, `NAME_ALIAS`, `GRANT_PILOT_MODE`, `PROHIBITION`, `ALLOW_ATTACK_ACTIVE`, `CAN_ATTACK_DEPLOY_TURN`, `FREEZE_AURA`, `RESTRICTION`, `REDIRECT_ATTACK_TARGET`.
 - **`CUSTOM_HOOK`**: `{ kind, clauseIndex, hookId, version, raw, timings, cost?, steps, prerequisites }` for versioned 1-of exceptions in `CUSTOM_HOOK_REGISTRY` (e.g., `ST01-015#2`).
 - **`DIAGNOSTIC`**: Explicit `LEX_ERROR` / `PARSE_ERROR` / `NO_LOWERING` / `UNPARSED_RESIDUAL` marker (`0` across committed shards).
 

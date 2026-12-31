@@ -48,6 +48,15 @@ function pushSelectorPrerequisites(
       minCopies,
       reason: `Requires (${trait})${ct ? ` ${ct}` : ''} target`,
     });
+  } else if (t.anyNames?.length) {
+    out.push({
+      kind: 'NAME',
+      nameContains: t.anyNames[0],
+      ...(t.anyNames.length > 1 ? { anyNames: t.anyNames } : {}),
+      cardType: ct,
+      minCopies,
+      reason: `Requires ${t.anyNames.map((n) => `"${n}"`).join(' / ')}${ct ? ` ${ct}` : ''}`,
+    });
   } else if (t.nameContains) {
     out.push({
       kind: 'NAME',
@@ -261,6 +270,12 @@ export function extractEffectPrerequisites(
         hasUnrestrictedStep = true;
       }
 
+      if (step.action === 'CHOOSE_TARGETS') {
+        for (const tgt of step.targets) pushSelectorPrerequisites(tgt, 4, clausePrereqs);
+      }
+      if (step.action === 'PAIR_CARD' && step.pilotFilter) {
+        pushSelectorPrerequisites(step.pilotFilter, 4, clausePrereqs);
+      }
       if ('sourceFilter' in step && step.sourceFilter) {
         pushSelectorPrerequisites(step.sourceFilter, 4, clausePrereqs);
       }

@@ -12,7 +12,7 @@ import {
   resolveStartOfTurn,
 } from './effects';
 import { cloneState, destroyUnit } from './match-state';
-import { findBattleAreaTargets, matchesCardSelector } from './targeting';
+import { findBattleAreaTargets, matchesCardSelector, matchesUnitSelector } from './targeting';
 import { EMPTY_PARSED_EFFECTS, effectiveAp, effectiveRemainingHp, unitHasKeyword, unitHasProhibition, unitKeywordValue } from './unit-stats';
 
 export function effectivePlayCost(card: GundamCardPrint, state?: SandboxMatchState, side?: SandboxSide): number {
@@ -49,14 +49,42 @@ export function canPayCard(
   return player.resourcesTotal >= lvReq && player.resourcesActive >= costReq;
 }
 
+function hasDeployTurnAttack(
+  unit: SandboxUnitInstance,
+  state?: SandboxMatchState,
+  side?: SandboxSide,
+  targetUnit?: SandboxUnitInstance
+): boolean {
+  if (!state || !side) return false;
+  const oppSide: SandboxSide = side === 'A' ? 'B' : 'A';
+  const cards = unit.pairedPilot ? [unit.card, unit.pairedPilot] : [unit.card];
+  for (const c of cards) {
+    const parsed = c.compiledEffect ?? EMPTY_PARSED_EFFECTS;
+    for (const ab of parsed.abilities) {
+      if (ab.kind !== 'CONTINUOUS_MODIFIER' || ab.layer !== 2) continue;
+      if (ab.modifier.type !== 'CAN_ATTACK_DEPLOY_TURN' || !ab.modifier.target.self) continue;
+      if (ab.requiresPair && !unit.pairedPilot) continue;
+      if (ab.requiresLink && !unit.isLinked) continue;
+      if (!checkCondition(ab.condition, state, side, unit)) continue;
+      const filter = ab.modifier.defenderFilter;
+      if (!filter) return true;
+      if (targetUnit && matchesUnitSelector(targetUnit, filter, unit, state, oppSide)) return true;
+    }
+  }
+  return false;
+}
+
 export function canUnitAttack(
   unit: SandboxUnitInstance,
   currentTurn: number,
   state?: SandboxMatchState,
-  side?: SandboxSide
+  side?: SandboxSide,
+  targetUnit?: SandboxUnitInstance
 ): boolean {
   if (unit.rested || effectiveAp(unit, state, side) <= 0) return false;
-  if (unit.summonedTurn === currentTurn && !unit.isLinked) return false;
+  if (unit.summonedTurn === currentTurn && !unit.isLinked && !hasDeployTurnAttack(unit, state, side, targetUnit)) {
+    return false;
+  }
   if (unitHasProhibition(unit, 'CANT_ATTACK', state, side)) return false;
   return true;
 }
@@ -82,21 +110,32 @@ export function canActivateUnitMain(state: SandboxMatchState, side: SandboxSide,
 
   const freesSlot = Boolean(ab.cost?.returnSelfToDeckBottom || ab.cost?.destroySelf);
   for (const step of ab.steps) {
-    if (step.action === 'DEPLOY_FROM_TRASH') {
+    if (step.action === 'CHOOSE_TARGETS' && !step.optional) {
+      for (const t of step.targets) {
+        if (t.zone === 'TRASH' || t.zone === 'HAND') {
+          const zone = t.zone;
+          const pool = zone === 'HAND' ? player.hand : player.trash;
+          if (!pool.some((c) => matchesCardSelector(c, t, unit, zone))) return false;
+        } else if (t.count !== 'ALL' && t.count !== 'UP_TO' && !t.self && !t.targetRef) {
+          if (findBattleAreaTargets(state, side, t, unit).length === 0) return false;
+        }
+      }
+    } else if (step.action === 'DEPLOY_FROM_TRASH') {
       if (player.battleArea.length - (freesSlot ? 1 : 0) >= 6) return false;
       const resAfterCost = player.resourcesActive - (ab.cost?.resourceCost ?? 0);
       const hasValid = player.trash.some(
-        (c) => matchesCardSelector(c, step.target, unit) && (step.free || resAfterCost >= (c.cost ?? 0))
+        (c) => matchesCardSelector(c, step.target, unit, 'TRASH') && (step.free || resAfterCost >= (c.cost ?? 0))
       );
       if (!hasValid) return false;
     } else if (step.action === 'ADD_FROM_TRASH_TO_HAND') {
-      if (!player.trash.some((c) => matchesCardSelector(c, step.target, unit))) return false;
+      if (!player.trash.some((c) => matchesCardSelector(c, step.target, unit, 'TRASH'))) return false;
     } else if (
-      (step.action === 'DESTROY' || step.action === 'BOUNCE' || step.action === 'REST' || step.action === 'DEAL_DAMAGE' || step.action === 'MODIFY_AP') &&
-      step.target.cardType === 'UNIT' &&
+      (step.action === 'DESTROY' || step.action === 'BOUNCE' || step.action === 'REST' || step.action === 'FREEZE' || step.action === 'DEAL_DAMAGE' || step.action === 'MODIFY_AP') &&
+      (step.target.cardType === 'UNIT' || step.target.cardTypes?.includes('UNIT')) &&
       step.target.count !== 'ALL' &&
       step.target.count !== 'UP_TO' &&
-      !step.target.self
+      !step.target.self &&
+      !step.target.targetRef
     ) {
       if (findBattleAreaTargets(state, side, step.target, unit).length === 0) return false;
     }
@@ -346,7 +385,7 @@ export function applySandboxMove(
   } else if (move.actionType === 'ATTACK_UNIT' && move.unitInstanceId && move.targetInstanceId) {
     const attacker = player.battleArea.find((u) => u.instanceId === move.unitInstanceId);
     const defender = opponent.battleArea.find((u) => u.instanceId === move.targetInstanceId);
-    if (attacker && defender && canUnitAttack(attacker, next.turn, next, side) && defender.rested) {
+    if (attacker && defender && canUnitAttack(attacker, next.turn, next, side, defender) && defender.rested) {
       attacker.rested = true;
       next.attackingUnitId = attacker.instanceId;
       next.attackingTargetKind = defender.damage > 0 ? 'DAMAGED_ENEMY_UNIT' : 'ENEMY_UNIT';

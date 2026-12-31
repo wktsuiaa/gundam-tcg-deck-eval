@@ -49,12 +49,24 @@ export function flattenEffectSteps(steps: EffectStep[]): EffectStep[] {
   return out;
 }
 
+function pushSelectorRecursive(sel: TargetSelector, out: TargetSelector[]) {
+  out.push(sel);
+  if (sel.anyOf) {
+    for (const sub of sel.anyOf) pushSelectorRecursive(sub, out);
+  }
+}
+
 function collectStepSelectors(step: EffectStep): TargetSelector[] {
   const selectors: TargetSelector[] = [];
-  if ('target' in step && step.target) selectors.push(step.target);
-  if ('defenderFilter' in step && step.defenderFilter) selectors.push(step.defenderFilter);
-  if ('sourceFilter' in step && step.sourceFilter) selectors.push(step.sourceFilter);
-  if ('attackerFilter' in step && step.attackerFilter) selectors.push(step.attackerFilter);
+  if (step.action === 'CHOOSE_TARGETS') {
+    for (const tgt of step.targets) pushSelectorRecursive(tgt, selectors);
+  }
+  if ('target' in step && step.target) pushSelectorRecursive(step.target, selectors);
+  if ('pilotFilter' in step && step.pilotFilter) pushSelectorRecursive(step.pilotFilter, selectors);
+  if ('cloneTarget' in step && step.cloneTarget) pushSelectorRecursive(step.cloneTarget, selectors);
+  if ('defenderFilter' in step && step.defenderFilter) pushSelectorRecursive(step.defenderFilter, selectors);
+  if ('sourceFilter' in step && step.sourceFilter) pushSelectorRecursive(step.sourceFilter, selectors);
+  if ('attackerFilter' in step && step.attackerFilter) pushSelectorRecursive(step.attackerFilter, selectors);
   return selectors;
 }
 
@@ -173,7 +185,7 @@ export function extractSynergyProfile(
         enables.add('DEPLOY_FROM_TRASH');
         requires.add('TRASH_COUNT_FUEL');
       }
-      if (step.action === 'PAIR_SELF_FROM_TRASH') {
+      if (step.action === 'PAIR_SELF_FROM_TRASH' || (step.action === 'PAIR_CARD' && step.fromZone === 'TRASH')) {
         requires.add('TRASH_COUNT_FUEL');
       }
       if (step.action === 'EXILE' && step.target.zone === 'TRASH' && step.target.owner !== 'ENEMY') {

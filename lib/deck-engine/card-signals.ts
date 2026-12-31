@@ -87,7 +87,6 @@ export function scoreSingleCardSignals(card: GundamCardPrint): CardSignalScores 
   const hasSearch = hasStep(
     (s) =>
       s.action === 'LOOK_TOP' ||
-      s.action === 'REVEAL_TOP' ||
       s.action === 'ADD_FROM_TRASH_TO_HAND' ||
       s.action === 'DEPLOY_FROM_TRASH'
   );

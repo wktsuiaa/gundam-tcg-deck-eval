@@ -31,7 +31,6 @@ export function effectStyleOfStep(step: EffectStep): EffectStyleTag | undefined 
       return 'Board / Deploy';
     case 'DRAW':
     case 'LOOK_TOP':
-    case 'REVEAL_TOP':
     case 'ADD_FROM_TRASH_TO_HAND':
     case 'DEPLOY_FROM_TRASH':
       return 'Draw / Recursion';
@@ -43,12 +42,15 @@ export function effectStyleOfStep(step: EffectStep): EffectStyleTag | undefined 
         ? 'Resource / Ramp'
         : undefined;
     case 'PAIR_SELF_FROM_TRASH':
-    case 'PAIR_FROM_HAND':
+    case 'PAIR_CARD':
+    case 'ACTIVATE_PAIRED_EFFECT':
       return 'Link / Synergy';
     case 'GRANT_KEYWORD':
       return effectStyleOfKeyword(step.keyword.name);
     case 'RESTRICTION':
-      return step.target.owner === 'ENEMY' ? 'Removal / Disrupt' : 'Board / Deploy';
+      if (step.target.owner === 'ENEMY') return 'Removal / Disrupt';
+      if (step.rule === 'CANT_CHOOSE_ENEMY_PLAYER' || step.rule === 'CANT_ATTACK') return undefined;
+      return 'Board / Deploy';
     case 'REDIRECT_ATTACK_TARGET':
       return step.rule === 'MUST_ATTACK_TARGET' ? 'Removal / Disrupt' : 'Board / Deploy';
     default:

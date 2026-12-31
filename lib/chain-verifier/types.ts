@@ -37,7 +37,12 @@ export interface TemporaryModifier {
   delta?: number;
   keyword?: KeywordAbility;
   traits?: string[];
-  rule?: ProhibitionRule | Extract<EffectStep, { action: 'RESTRICTION' }>['rule'] | 'ALLOW_ATTACK_ACTIVE';
+  rule?:
+    | ProhibitionRule
+    | Extract<EffectStep, { action: 'RESTRICTION' }>['rule']
+    | 'ALLOW_ATTACK_ACTIVE'
+    | 'CAN_ATTACK_DEPLOY_TURN'
+    | 'FREEZE';
   sourceFilter?: TargetSelector;
   defenderFilter?: TargetSelector;
   damageReduction?: {

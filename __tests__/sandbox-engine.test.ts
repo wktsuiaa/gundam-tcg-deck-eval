@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GundamCardPrint, SavedDeck } from '@/types/gundam';
 import { compileCardEffect } from '@/lib/effect-parser';
+import { matchesCardTypeInZone } from '@/lib/gundam-keywords';
 import { resolveCardMap } from '@/lib/deck-engine';
 import {
   applySandboxMove,
@@ -1769,6 +1770,244 @@ describe('Seam 3: Fail-Closed Clause Execution & FAQ Conformance in Sandbox', ()
     });
     expect(afterGfred.players.A.hand.map((c) => c.cardNo)).toEqual(['TST-PIL']);
     expect(afterGfred.players.A.library).toHaveLength(4);
+  });
+
+  it('supports v3 CHOOSE_TARGETS, TARGET_STATE, LOOK_TOP destinations, Command Pilot zone identity, PAIR_CARD, ACTIVATE_PAIRED_EFFECT, DEPLOY_TOKEN keywords, and SELF_AP/divisor', () => {
+    const cmdPilot = makeRealCard({
+      printId: 'V3-SBX-CP',
+      cardNo: 'V3-SBX-CP',
+      name: 'Sandbox Command Pilot',
+      type: 'COMMAND',
+      compiledEffect: {
+        cardNo: 'V3-SBX-CP',
+        sourcePrintId: 'V3-SBX-CP',
+        name: 'Sandbox Command Pilot',
+        type: 'COMMAND',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'CONTINUOUS_MODIFIER',
+            clauseIndex: 0,
+            raw: '【Pilot】[SBX]',
+            layer: 2,
+            activeIn: 'ANY',
+            modifier: { type: 'GRANT_PILOT_MODE', pilotName: 'SBX' },
+          },
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 1,
+            raw: '【Main】Draw 1.',
+            timings: ['MAIN'],
+            oncePerTurn: false,
+            steps: [{ action: 'DRAW', count: 1 }],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+    expect(matchesCardTypeInZone(cmdPilot, 'PILOT', 'DECK')).toBe(false);
+    expect(matchesCardTypeInZone(cmdPilot, 'PILOT', 'TRASH')).toBe(false);
+    expect(matchesCardTypeInZone(cmdPilot, 'COMMAND', 'DECK')).toBe(true);
+    expect(matchesCardTypeInZone(cmdPilot, 'PILOT', 'BATTLE_AREA')).toBe(true);
+
+    const lookNone = makeRealCard({
+      printId: 'V3-LOOK-NONE',
+      cardNo: 'V3-LOOK-NONE',
+      name: 'Look None',
+      type: 'COMMAND',
+      lv: 1,
+      cost: 1,
+      compiledEffect: {
+        cardNo: 'V3-LOOK-NONE',
+        sourcePrintId: 'V3-LOOK-NONE',
+        name: 'Look None',
+        type: 'COMMAND',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 0,
+            raw: 'Look at top 2; keep on top.',
+            timings: ['MAIN'],
+            oncePerTurn: false,
+            steps: [{ action: 'LOOK_TOP', count: 2, revealSearch: true, pickedDestination: 'NONE', remainderPosition: 'TOP' }],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+    const lookHandPilot = makeRealCard({
+      printId: 'V3-LOOK-PIL',
+      cardNo: 'V3-LOOK-PIL',
+      name: 'Look Pilot',
+      type: 'COMMAND',
+      lv: 1,
+      cost: 1,
+      compiledEffect: {
+        cardNo: 'V3-LOOK-PIL',
+        sourcePrintId: 'V3-LOOK-PIL',
+        name: 'Look Pilot',
+        type: 'COMMAND',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 0,
+            raw: 'Look at top 2; add Pilot to hand.',
+            timings: ['MAIN'],
+            oncePerTurn: false,
+            steps: [
+              {
+                action: 'LOOK_TOP',
+                count: 2,
+                pickedDestination: 'HAND',
+                remainderPosition: 'BOTTOM',
+                target: { owner: 'SELF', cardType: 'PILOT', zone: 'DECK' },
+              },
+            ],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+
+    const lState = createInitialSandboxMatch(deck, deck, 'A', byPrintId, byCardNo);
+    lState.players.A.resourcesTotal = 5;
+    lState.players.A.resourcesActive = 5;
+    lState.players.A.hand = [lookNone, lookHandPilot];
+    lState.players.A.library = [cmdPilot, enemyLv2];
+    const afterNone = applySandboxMove(lState, {
+      id: 'ln',
+      rank: 1,
+      actionType: 'PLAY_COMMAND',
+      title: 'Look None',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 50,
+      card: lookNone,
+    });
+    expect(afterNone.players.A.hand.map((c) => c.cardNo)).toEqual(['V3-LOOK-PIL']);
+    expect(afterNone.players.A.library).toHaveLength(2);
+
+    const afterLookPil = applySandboxMove(afterNone, {
+      id: 'lp',
+      rank: 1,
+      actionType: 'PLAY_COMMAND',
+      title: 'Look Pilot',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 50,
+      card: lookHandPilot,
+    });
+    // Command Pilot must NOT match cardType: 'PILOT' in DECK
+    expect(afterLookPil.players.A.hand).toHaveLength(0);
+    expect(afterLookPil.players.A.library).toHaveLength(2);
+
+    // CHOOSE_TARGETS + TARGET_STATE + SELF_AP/divisor + PAIR_CARD + ACTIVATE_PAIRED_EFFECT + DEPLOY_TOKEN keywords
+    const comboUnit = makeRealCard({
+      printId: 'V3-SBX-U',
+      cardNo: 'V3-SBX-U',
+      name: 'Combo Unit',
+      type: 'UNIT',
+      ap: 5,
+      hp: 4,
+      link: '[SBX]',
+      compiledEffect: {
+        cardNo: 'V3-SBX-U',
+        sourcePrintId: 'V3-SBX-U',
+        name: 'Combo Unit',
+        type: 'UNIT',
+        color: 'Blue',
+        keywords: [],
+        abilities: [
+          {
+            kind: 'EFFECT_CLAUSE',
+            clauseIndex: 0,
+            raw: 'Bind enemy, damage floor(SELF_AP/2) if undamaged, pair from trash, activate paired, deploy blocker token.',
+            timings: ['ACTIVATE_MAIN'],
+            oncePerTurn: false,
+            steps: [
+              { action: 'CHOOSE_TARGETS', targets: [{ owner: 'ENEMY', bindId: 't1', cardType: 'UNIT', count: 1 }] },
+              {
+                action: 'IF_CONDITION',
+                condition: { kind: 'TARGET_STATE', targetRef: 't1', damaged: false },
+                thenSteps: [
+                  {
+                    action: 'DEAL_DAMAGE',
+                    amount: 1,
+                    scaleBy: { metric: 'SELF_AP', divisor: 2 },
+                    target: { owner: 'ENEMY', targetRef: 't1' },
+                  },
+                ],
+              },
+              {
+                action: 'PAIR_CARD',
+                fromZone: 'TRASH',
+                target: { owner: 'SELF', self: true },
+                pilotFilter: { owner: 'SELF', cardType: 'COMMAND', zone: 'TRASH' },
+              },
+              { action: 'ACTIVATE_PAIRED_EFFECT', timing: 'MAIN', target: { owner: 'SELF', self: true } },
+              { action: 'DEPLOY_TOKEN', count: 1, ap: 1, hp: 2, keywords: [{ name: 'Blocker', value: null }] },
+            ],
+          },
+        ],
+        synergy: { requires: [], enables: [] },
+        prerequisites: [],
+        effectStyles: [],
+      },
+    });
+    const cState = createInitialSandboxMatch(deck, deck, 'A', byPrintId, byCardNo);
+    cState.players.A.battleArea = [
+      {
+        instanceId: 'a-combo',
+        card: comboUnit,
+        pairedPilot: null,
+        isLinked: false,
+        rested: false,
+        damage: 0,
+        apBuff: 0,
+        summonedTurn: 1,
+      },
+    ];
+    cState.players.A.trash = [cmdPilot];
+    cState.players.A.hand = [];
+    cState.players.A.library = [enemyLv2];
+    cState.players.B.battleArea = [
+      {
+        instanceId: 'b-t1',
+        card: makeRealCard({ printId: 'BT1', cardNo: 'BT1', name: 'Tank', ap: 2, hp: 5 }),
+        pairedPilot: null,
+        isLinked: false,
+        rested: false,
+        damage: 0,
+        apBuff: 0,
+        summonedTurn: 1,
+      },
+    ];
+    const afterCombo = applySandboxMove(cState, {
+      id: 'act-combo',
+      rank: 1,
+      actionType: 'ACTIVATE_MAIN',
+      title: 'Combo',
+      reason: 'test',
+      winDeltaPct: 0,
+      priorityScore: 50,
+      unitInstanceId: 'a-combo',
+      targetInstanceId: 'b-t1',
+    });
+    expect(afterCombo.players.B.battleArea[0]?.damage).toBe(2);
+    expect(afterCombo.players.A.battleArea[0]?.pairedPilot?.cardNo).toBe('V3-SBX-CP');
+    expect(afterCombo.players.A.hand).toHaveLength(1);
+    expect(afterCombo.players.A.battleArea[1]?.card.compiledEffect?.keywords[0]?.name).toBe('Blocker');
   });
 });
 

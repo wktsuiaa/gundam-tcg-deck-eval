@@ -1,46 +1,28 @@
 import type { GundamCardPrint } from '../../types/gundam.ts';
 import type { AbilityAst } from '../cfg-parser.ts';
 import type { EffectStep, TargetSelector } from '../effect-parser.ts';
-import { findUnitById, oppositeSide } from './state-helpers';
+import { findUnitById, matchesCardSelectorChain, oppositeSide } from './state-helpers';
 import type { ChainMatchState, ChainPlayerState, ChainSide, ChainUnitInstance } from './types';
-
-export function selectorCacheKey(sel: TargetSelector): string {
-  return JSON.stringify([
-    sel.owner,
-    sel.cardType,
-    sel.zone,
-    sel.lvMin,
-    sel.lvMax,
-    sel.lvMaxRef,
-    sel.apMin,
-    sel.apMax,
-    sel.apMaxRef,
-    sel.hpMin,
-    sel.hpMax,
-    sel.state,
-    sel.trait,
-    sel.traits,
-    sel.color,
-    sel.notColor,
-    sel.paired,
-    sel.linked,
-    sel.other,
-    sel.token,
-    sel.excludeToken,
-    sel.chosenBy,
-    sel.count,
-    sel.maxCount,
-  ]);
-}
 
 export function buildTokenCardPrint(
   sourceCard: GundamCardPrint,
   step: Extract<EffectStep, { action: 'DEPLOY_TOKEN' }>,
-  index: number
+  index: number,
+  options?: { tokenChoiceIndex?: number; cloneUnit?: ChainUnitInstance }
 ): GundamCardPrint {
-  const name = step.name ?? `${sourceCard.traits[0] ?? 'Mobile Suit'} Token`;
+  const cloneCard = step.cloneTarget ? options?.cloneUnit?.card : undefined;
+  const spec =
+    !cloneCard && step.tokenOptions?.length
+      ? step.tokenOptions[options?.tokenChoiceIndex ?? 0] ?? step.tokenOptions[0]
+      : undefined;
+  const name = cloneCard?.name ?? spec?.name ?? step.name ?? `${sourceCard.traits[0] ?? 'Mobile Suit'} Token`;
+  const ap = cloneCard?.ap ?? spec?.ap ?? step.ap ?? 2;
+  const hp = cloneCard?.hp ?? spec?.hp ?? step.hp ?? 2;
+  const traits = cloneCard?.traits ?? spec?.traits ?? step.traits ?? sourceCard.traits;
+  const keywords = spec?.keywords ?? step.keywords ?? [];
+  const prohibitions = spec?.prohibitions ?? step.prohibitions ?? [];
   const printId = `TOKEN-${sourceCard.cardNo}-${name}-${index}`;
-  const tokenAbilities: AbilityAst[] = step.prohibitions?.length
+  const tokenAbilities: AbilityAst[] = prohibitions.length
     ? [
         {
           kind: 'CONTINUOUS_MODIFIER',
@@ -50,37 +32,37 @@ export function buildTokenCardPrint(
           layer: 4,
           modifier: {
             type: 'PROHIBITION',
-            rule: step.prohibitions[0],
-            ...(step.prohibitions.length > 1 ? { additionalRules: step.prohibitions.slice(1) } : {}),
+            rule: prohibitions[0],
+            ...(prohibitions.length > 1 ? { additionalRules: prohibitions.slice(1) } : {}),
             target: { owner: 'SELF', self: true },
           },
         },
       ]
     : [];
   return {
-    ...sourceCard,
+    ...(cloneCard ?? sourceCard),
     cardNo: 'TOKEN',
     printId,
     name,
     type: 'UNIT TOKEN',
-    traits: step.traits ?? sourceCard.traits,
-    lv: 1,
-    cost: 1,
-    ap: step.ap ?? 2,
-    hp: step.hp ?? 2,
-    apRaw: String(step.ap ?? 2),
-    hpRaw: String(step.hp ?? 2),
+    traits,
+    lv: cloneCard?.lv ?? 1,
+    cost: cloneCard?.cost ?? 1,
+    ap,
+    hp,
+    apRaw: String(ap),
+    hpRaw: String(hp),
     effect: '',
     link: '',
-    ...(tokenAbilities.length > 0
+    ...(keywords.length > 0 || tokenAbilities.length > 0
       ? {
           compiledEffect: {
             cardNo: 'TOKEN',
             sourcePrintId: printId,
             name,
             type: 'UNIT TOKEN',
-            color: sourceCard.color,
-            keywords: [],
+            color: (cloneCard ?? sourceCard).color,
+            keywords,
             abilities: tokenAbilities,
             synergy: {
               requires: [],
@@ -96,33 +78,16 @@ export function buildTokenCardPrint(
 
 export function executeExileTrashStep(
   ownerPlayer: ChainPlayerState,
-  target: TargetSelector
+  target: TargetSelector,
+  sourceUnit?: ChainUnitInstance,
+  state?: ChainMatchState,
+  bindings?: Map<string, string[]>
 ): boolean {
   const matchingIndices: number[] = [];
   for (let i = 0; i < ownerPlayer.trash.length; i += 1) {
-    const c = ownerPlayer.trash[i];
-    if (target.cardType && target.cardType !== 'CARD' && c.type !== target.cardType) continue;
-    if (target.lvMin !== undefined && (c.lv ?? 1) < target.lvMin) continue;
-    if (target.lvMax !== undefined && (c.lv ?? 1) > target.lvMax) continue;
-    if (target.color && c.color !== target.color) continue;
-    if (
-      target.traits?.length &&
-      !target.traits.some((tr) => c.traits.some((t) => t.toLowerCase() === tr.toLowerCase()))
-    ) {
-      continue;
-    } else if (
-      target.trait &&
-      !c.traits.some((t) => t.toLowerCase() === target.trait!.toLowerCase())
-    ) {
-      continue;
+    if (matchesCardSelectorChain(ownerPlayer.trash[i], target, 'TRASH', sourceUnit, state, bindings)) {
+      matchingIndices.push(i);
     }
-    if (
-      target.nameContains &&
-      !c.name.toLowerCase().includes(target.nameContains.toLowerCase())
-    ) {
-      continue;
-    }
-    matchingIndices.push(i);
   }
   const reqCount =
     target.count === 'ALL'
@@ -208,3 +173,73 @@ export function deploySt01015Token(
 export function resolveTargetSide(side: ChainSide, owner?: string): ChainSide {
   return owner === 'ENEMY' ? oppositeSide(side) : side;
 }
+
+export function pickUnitTargetIdsHelper(
+  state: ChainMatchState,
+  target: TargetSelector,
+  candidates: { side: ChainSide; unit: ChainUnitInstance }[],
+  nextTargets: () => string[] | null,
+  targetBindings?: Map<string, string[]>
+): string[] {
+  if (target.targetRef && targetBindings) {
+    const bound = targetBindings.get(target.targetRef) ?? [];
+    return bound.filter((id) => Boolean(findUnitById(state, id)));
+  }
+  if (target.count === 'ALL') {
+    const ids = candidates.map((c) => c.unit.instanceId);
+    if (target.bindId && targetBindings) targetBindings.set(target.bindId, ids);
+    return ids;
+  }
+  const candSet = new Set(candidates.map((c) => c.unit.instanceId));
+  // shortcut: fall back to last unbound matching target until #14 emits bindId/targetRef across all Effect Shards.
+  if (!target.bindId && !target.targetRef && !target.self && targetBindings) {
+    const lastLive = targetBindings.get('__last')?.filter((id) => Boolean(findUnitById(state, id)));
+    if (lastLive && lastLive.length > 0 && lastLive.every((id) => candSet.has(id))) {
+      return lastLive;
+    }
+  }
+  const reqCount =
+    target.count === 'UP_TO'
+      ? Math.min(target.maxCount ?? 1, candidates.length)
+      : typeof target.count === 'number'
+      ? target.count
+      : 1;
+  const picked = nextTargets() ?? candidates.slice(0, reqCount).map((c) => c.unit.instanceId);
+  if (!target.self && targetBindings) {
+    targetBindings.set(target.bindId ?? '__last', picked);
+  }
+  return picked;
+}
+
+export function executeBounceHelper(state: ChainMatchState, chosenIds: string[]): void {
+  for (const id of chosenIds) {
+    const found = findUnitById(state, id);
+    if (!found) continue;
+    const p = state.players[found.side];
+    const idx = p.battleArea.findIndex((u) => u.instanceId === id);
+    if (idx >= 0) {
+      const [bounced] = p.battleArea.splice(idx, 1);
+      p.hand.push(bounced.card);
+      if (bounced.pairedPilot) p.hand.push(bounced.pairedPilot);
+    }
+  }
+}
+
+export function findPairableCardIndex(
+  player: ChainPlayerState,
+  fromZone: 'HAND' | 'TRASH' | 'DECK',
+  pilotFilter: TargetSelector | undefined,
+  sourceUnit: ChainUnitInstance | undefined,
+  state: ChainMatchState,
+  targetBindings?: Map<string, string[]>
+): { pool: GundamCardPrint[]; index: number } | null {
+  const pool = fromZone === 'HAND' ? player.hand : fromZone === 'TRASH' ? player.trash : player.deck;
+  const idx = pool.findIndex((c) => {
+    if (pilotFilter) {
+      return matchesCardSelectorChain(c, pilotFilter, fromZone, sourceUnit, state, targetBindings);
+    }
+    return c.type === 'PILOT';
+  });
+  return idx >= 0 ? { pool, index: idx } : null;
+}
+

@@ -9,7 +9,7 @@
   "properties": {
     "schemaVersion": {
       "type": "integer",
-      "const": 2
+      "const": 3
     },
     "setPrefix": {
       "type": "string",
@@ -151,17 +151,35 @@
         "raw": { "type": "string" }
       }
     },
+    "TargetCardType": {
+      "type": "string",
+      "enum": ["UNIT", "PILOT", "BASE", "COMMAND", "SHIELD", "RESOURCE", "CARD", "EX_RESOURCE", "UNIT_TOKEN"]
+    },
+    "TokenSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ap": { "type": "integer" },
+        "hp": { "type": "integer" },
+        "name": { "type": "string" },
+        "traits": { "type": "array", "items": { "type": "string" } },
+        "keywords": { "type": "array", "items": { "$ref": "#/$defs/KeywordAbility" } },
+        "prohibitions": { "type": "array", "items": { "$ref": "#/$defs/ProhibitionRule" } },
+        "baseToken": { "type": "boolean" },
+        "exBase": { "type": "boolean" }
+      }
+    },
     "TargetSelector": {
       "type": "object",
       "required": ["owner"],
       "additionalProperties": false,
       "properties": {
         "owner": { "type": "string", "enum": ["ENEMY", "SELF", "ANY", "ALL_PLAYERS"] },
+        "bindId": { "type": "string" },
+        "targetRef": { "type": "string" },
         "self": { "type": "boolean" },
-        "cardType": {
-          "type": "string",
-          "enum": ["UNIT", "PILOT", "BASE", "COMMAND", "SHIELD", "RESOURCE", "CARD", "EX_RESOURCE", "UNIT_TOKEN"]
-        },
+        "cardType": { "$ref": "#/$defs/TargetCardType" },
+        "cardTypes": { "type": "array", "items": { "$ref": "#/$defs/TargetCardType" } },
         "count": {
           "oneOf": [
             { "type": "integer" },
@@ -170,17 +188,38 @@
         },
         "maxCount": { "type": "integer" },
         "countRef": { "type": "string", "enum": ["ENEMY_PLAYERS", "COUNTED_VALUE"] },
+        "perPlayer": { "type": "string", "enum": ["EACH_PLAYER", "EACH_ENEMY_PLAYER"] },
         "lvMin": { "type": "integer" },
         "lvMax": { "type": "integer" },
-        "lvMaxRef": { "type": "string", "enum": ["SELF_LV", "COUNTED_VALUE"] },
+        "lvMaxRef": {
+          "oneOf": [
+            { "type": "string", "enum": ["SELF_LV", "COUNTED_VALUE"] },
+            {
+              "type": "object",
+              "required": ["targetRef"],
+              "additionalProperties": false,
+              "properties": { "targetRef": { "type": "string" } }
+            }
+          ]
+        },
         "lvRank": { "type": "string", "enum": ["LOWEST", "HIGHEST"] },
         "apMin": { "type": "integer" },
         "apMax": { "type": "integer" },
-        "apMaxRef": { "type": "string", "enum": ["SELF_AP"] },
+        "apMaxRef": {
+          "oneOf": [
+            { "type": "string", "enum": ["SELF_AP"] },
+            {
+              "type": "object",
+              "required": ["targetRef"],
+              "additionalProperties": false,
+              "properties": { "targetRef": { "type": "string" } }
+            }
+          ]
+        },
         "hpMin": { "type": "integer" },
         "hpMax": { "type": "integer" },
         "hpRank": { "type": "string", "enum": ["LOWEST", "HIGHEST"] },
-        "state": { "type": "string", "enum": ["ACTIVE", "RESTED", "DAMAGED"] },
+        "state": { "type": "string", "enum": ["ACTIVE", "RESTED", "DAMAGED", "UNDAMAGED"] },
         "trait": { "type": "string" },
         "traits": { "type": "array", "items": { "type": "string" } },
         "color": { "$ref": "#/$defs/CardColor" },
@@ -195,9 +234,12 @@
           ]
         },
         "keyword": { "$ref": "#/$defs/KeywordName" },
+        "excludeKeyword": { "$ref": "#/$defs/KeywordName" },
         "hasDestroyedEffect": { "type": "boolean" },
         "nameContains": { "type": "string" },
+        "anyNames": { "type": "array", "items": { "type": "string" } },
         "excludeName": { "type": "string" },
+        "anyOf": { "type": "array", "items": { "$ref": "#/$defs/TargetSelector" } },
         "zone": {
           "type": "string",
           "enum": ["BATTLE_AREA", "TRASH", "HAND", "DECK", "SHIELD", "RESOURCE"]
@@ -221,6 +263,7 @@
             "ENEMY_PLAYER_COUNT",
             "RESTED_ENEMY_UNIT_COUNT",
             "SELF_DAMAGE",
+            "SELF_AP",
             "PAID_COST",
             "AFFECTED_COUNT",
             "DRAWN_COUNT"
@@ -228,10 +271,15 @@
         },
         "owner": { "type": "string", "enum": ["SELF", "ENEMY", "ANY"] },
         "cardType": { "type": "string", "enum": ["UNIT", "PILOT", "BASE", "COMMAND", "CARD", "UNIT_TOKEN"] },
+        "cardTypes": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["UNIT", "PILOT", "BASE", "COMMAND", "CARD", "UNIT_TOKEN"] }
+        },
         "traits": { "type": "array", "items": { "type": "string" } },
         "nameContains": { "type": "string" },
         "uniqueNames": { "type": "boolean" },
-        "rested": { "type": "boolean" }
+        "rested": { "type": "boolean" },
+        "divisor": { "type": "integer", "minimum": 1 }
       }
     },
     "EffectCondition": {
@@ -516,6 +564,35 @@
         },
         {
           "type": "object",
+          "required": ["kind", "targetRef"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "TARGET_STATE" },
+            "targetRef": { "type": "string" },
+            "color": { "$ref": "#/$defs/CardColor" },
+            "traits": { "type": "array", "items": { "type": "string" } },
+            "linked": { "type": "boolean" },
+            "paired": { "type": "boolean" },
+            "damaged": { "type": "boolean" },
+            "rested": { "type": "boolean" },
+            "hpMin": { "type": "integer" },
+            "hpMax": { "type": "integer" },
+            "apMin": { "type": "integer" },
+            "apMax": { "type": "integer" },
+            "lvMin": { "type": "integer" },
+            "lvMax": { "type": "integer" },
+            "keyword": { "$ref": "#/$defs/KeywordName" },
+            "cardType": { "type": "string", "enum": ["UNIT", "PILOT", "BASE", "COMMAND", "UNIT_TOKEN"] },
+            "cardTypes": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["UNIT", "PILOT", "BASE", "COMMAND", "UNIT_TOKEN"] }
+            },
+            "nameContains": { "type": "string" },
+            "anyNames": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        {
+          "type": "object",
           "required": ["kind"],
           "additionalProperties": false,
           "properties": { "kind": { "const": "EX_RESOURCE_USED_TO_PLAY" } }
@@ -544,12 +621,32 @@
         },
         {
           "type": "object",
+          "required": ["action", "targets"],
+          "additionalProperties": false,
+          "properties": {
+            "action": { "const": "CHOOSE_TARGETS" },
+            "targets": { "type": "array", "items": { "$ref": "#/$defs/TargetSelector" } },
+            "optional": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
           "required": ["action"],
           "additionalProperties": false,
           "properties": {
             "action": { "const": "ACTIVATE_MAIN_EFFECT" },
             "target": { "$ref": "#/$defs/TargetSelector" },
             "fromDiscard": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["action", "timing", "target"],
+          "additionalProperties": false,
+          "properties": {
+            "action": { "const": "ACTIVATE_PAIRED_EFFECT" },
+            "timing": { "type": "string", "enum": ["MAIN", "ACTION"] },
+            "target": { "$ref": "#/$defs/TargetSelector" }
           }
         },
         {
@@ -676,22 +773,16 @@
           "properties": {
             "action": { "const": "LOOK_TOP" },
             "count": { "type": "integer" },
+            "pickedDestination": { "type": "string", "enum": ["HAND", "TOP", "DEPLOY", "PAIR", "NONE"] },
+            "lookOptional": { "type": "boolean" },
+            "pickOptional": { "type": "boolean" },
             "revealSearch": { "type": "boolean" },
-            "optional": { "type": "boolean" },
             "trashRest": { "type": "boolean" },
             "randomRemainder": { "type": "boolean" },
             "trait": { "type": "string" },
             "target": { "$ref": "#/$defs/TargetSelector" },
-            "remainderPosition": { "type": "string", "enum": ["TOP", "BOTTOM", "TOP_OR_BOTTOM", "TRASH"] }
-          }
-        },
-        {
-          "type": "object",
-          "required": ["action", "count"],
-          "additionalProperties": false,
-          "properties": {
-            "action": { "const": "REVEAL_TOP" },
-            "count": { "type": "integer" }
+            "remainderPosition": { "type": "string", "enum": ["TOP", "BOTTOM", "TOP_OR_BOTTOM", "TOP_OR_TRASH", "TRASH"] },
+            "deckOwner": { "type": "string", "enum": ["SELF", "ALL_PLAYERS"] }
           }
         },
         {
@@ -754,10 +845,11 @@
         },
         {
           "type": "object",
-          "required": ["action", "target"],
+          "required": ["action", "fromZone", "target"],
           "additionalProperties": false,
           "properties": {
-            "action": { "const": "PAIR_FROM_HAND" },
+            "action": { "const": "PAIR_CARD" },
+            "fromZone": { "type": "string", "enum": ["HAND", "TRASH", "DECK"] },
             "target": { "$ref": "#/$defs/TargetSelector" },
             "pilotFilter": { "$ref": "#/$defs/TargetSelector" }
           }
@@ -775,7 +867,10 @@
             "hp": { "type": "integer" },
             "name": { "type": "string" },
             "traits": { "type": "array", "items": { "type": "string" } },
+            "keywords": { "type": "array", "items": { "$ref": "#/$defs/KeywordAbility" } },
             "prohibitions": { "type": "array", "items": { "$ref": "#/$defs/ProhibitionRule" } },
+            "tokenOptions": { "type": "array", "items": { "$ref": "#/$defs/TokenSpec" } },
+            "cloneTarget": { "$ref": "#/$defs/TargetSelector" },
             "owner": { "type": "string", "enum": ["SELF", "ENEMY", "DESTROYED_OWNER"] },
             "baseToken": { "type": "boolean" },
             "exBase": { "type": "boolean" }
@@ -878,7 +973,8 @@
             "zone": { "type": "string", "enum": ["HAND", "TRASH"] },
             "perTarget": { "$ref": "#/$defs/ScaleMetric" },
             "exactCost": { "type": "integer" },
-            "exactLv": { "type": "integer" }
+            "exactLv": { "type": "integer" },
+            "target": { "$ref": "#/$defs/TargetSelector" }
           }
         },
         {
@@ -897,6 +993,17 @@
           "additionalProperties": false,
           "properties": {
             "action": { "const": "ALLOW_ATTACK_ACTIVE" },
+            "target": { "$ref": "#/$defs/TargetSelector" },
+            "defenderFilter": { "$ref": "#/$defs/TargetSelector" },
+            "duration": { "$ref": "#/$defs/EffectDuration" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["action", "target"],
+          "additionalProperties": false,
+          "properties": {
+            "action": { "const": "CAN_ATTACK_DEPLOY_TURN" },
             "target": { "$ref": "#/$defs/TargetSelector" },
             "defenderFilter": { "$ref": "#/$defs/TargetSelector" },
             "duration": { "$ref": "#/$defs/EffectDuration" }
@@ -999,7 +1106,6 @@
                 "CANT_BE_PAIRED",
                 "CANT_SET_ACTIVE",
                 "CANT_BE_RESTED",
-                "CAN_ATTACK_TURN_DEPLOYED",
                 "ONLY_ATTACK_WHEN_DEPLOYED",
                 "DEPLOYED_RESTED",
                 "INSTEAD_REST_TARGET",
@@ -1214,6 +1320,7 @@
           "enum": ["WOULD_BE_DESTROYED", "WOULD_TAKE_DAMAGE", "WOULD_REST", "WOULD_MOVE_ZONE"]
         },
         "subject": { "$ref": "#/$defs/TargetSelector" },
+        "interceptedTarget": { "$ref": "#/$defs/TargetSelector" },
         "sourceFilter": { "$ref": "#/$defs/TargetSelector" },
         "pairFilter": { "$ref": "#/$defs/PairFilter" },
         "oncePerTurn": { "type": "boolean" },
@@ -1325,6 +1432,16 @@
               "additionalProperties": false,
               "properties": {
                 "type": { "const": "ALLOW_ATTACK_ACTIVE" },
+                "target": { "$ref": "#/$defs/TargetSelector" },
+                "defenderFilter": { "$ref": "#/$defs/TargetSelector" }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["type", "target"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "const": "CAN_ATTACK_DEPLOY_TURN" },
                 "target": { "$ref": "#/$defs/TargetSelector" },
                 "defenderFilter": { "$ref": "#/$defs/TargetSelector" }
               }

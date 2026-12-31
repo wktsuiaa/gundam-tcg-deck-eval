@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "setPrefix": "GD01",
   "cardCount": 130,
   "effects": {
@@ -1011,7 +1011,8 @@
           },
           "steps": [
             {
-              "action": "PAIR_FROM_HAND",
+              "action": "PAIR_CARD",
+              "fromZone": "HAND",
               "target": {
                 "owner": "SELF",
                 "self": true,
@@ -1813,7 +1814,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "trait": "ZAFT",
-              "optional": true,
+              "pickedDestination": "DEPLOY",
+              "pickOptional": true,
               "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             },
@@ -2047,6 +2049,7 @@
               "action": "LOOK_TOP",
               "count": 1,
               "revealSearch": true,
+              "pickedDestination": "HAND",
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -3768,7 +3771,8 @@
         }
       ],
       "effectStyles": [
-        "Link / Synergy"
+        "Link / Synergy",
+        "Board / Deploy"
       ]
     },
     "GD01-091": {
@@ -4823,7 +4827,8 @@
               "action": "LOOK_TOP",
               "count": 5,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",

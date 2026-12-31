@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "setPrefix": "GD06",
   "cardCount": 130,
   "effects": {
@@ -1556,7 +1556,8 @@
               "action": "LOOK_TOP",
               "count": 2,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",
@@ -1686,7 +1687,8 @@
               "action": "LOOK_TOP",
               "count": 4,
               "trait": "Gjallarhorn",
-              "optional": true,
+              "pickedDestination": "DEPLOY",
+              "pickOptional": true,
               "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             },
@@ -2093,11 +2095,13 @@
               "action": "LOOK_TOP",
               "count": 4,
               "trait": "Biological CPU",
+              "pickedDestination": "PAIR",
               "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             },
             {
-              "action": "PAIR_FROM_HAND",
+              "action": "PAIR_CARD",
+              "fromZone": "DECK",
               "target": {
                 "owner": "SELF",
                 "self": true,
@@ -2124,6 +2128,14 @@
           "trait": "Biological CPU",
           "minCopies": 8,
           "reason": "Searches (Biological CPU) cards",
+          "primaryClause": false
+        },
+        {
+          "kind": "TRAIT",
+          "trait": "Biological CPU",
+          "cardType": "PILOT",
+          "minCopies": 4,
+          "reason": "Requires (Biological CPU) PILOT target",
           "primaryClause": false
         }
       ],
@@ -2436,7 +2448,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "UNIT",

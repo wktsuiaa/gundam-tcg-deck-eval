@@ -36,13 +36,24 @@ export function deploySandboxTokens(
   actor: SandboxPlayerState,
   sourceCard: GundamCardPrint,
   step: Extract<EffectStep, { action: 'DEPLOY_TOKEN' }>,
-  notes: string[]
+  notes: string[],
+  options?: { tokenChoiceIndex?: number; cloneUnit?: SandboxUnitInstance }
 ): void {
   const deployCount = step.maxCount ?? step.count;
+  const cloneCard = step.cloneTarget ? options?.cloneUnit?.card : undefined;
+  const spec =
+    !cloneCard && step.tokenOptions?.length
+      ? step.tokenOptions[options?.tokenChoiceIndex ?? 0] ?? step.tokenOptions[0]
+      : undefined;
+  const name = cloneCard?.name ?? spec?.name ?? step.name ?? `${sourceCard.traits[0] ?? 'Mobile Suit'} Token`;
+  const ap = cloneCard?.ap ?? spec?.ap ?? step.ap ?? 2;
+  const hp = cloneCard?.hp ?? spec?.hp ?? step.hp ?? 2;
+  const traits = cloneCard?.traits ?? spec?.traits ?? step.traits ?? sourceCard.traits;
+  const keywords = spec?.keywords ?? step.keywords ?? [];
+  const prohibitions = spec?.prohibitions ?? step.prohibitions ?? [];
   for (let i = 0; i < deployCount && actor.battleArea.length < 6; i++) {
     const printId = `TOKEN-${sourceCard.printId}-${Date.now()}-${i}`;
-    const name = step.name ?? `${sourceCard.traits[0] ?? 'Mobile Suit'} Token`;
-    const tokenAbilities: AbilityAst[] = step.prohibitions?.length
+    const tokenAbilities: AbilityAst[] = prohibitions.length
       ? [
           {
             kind: 'CONTINUOUS_MODIFIER',
@@ -52,37 +63,37 @@ export function deploySandboxTokens(
             layer: 4,
             modifier: {
               type: 'PROHIBITION',
-              rule: step.prohibitions[0],
-              ...(step.prohibitions.length > 1 ? { additionalRules: step.prohibitions.slice(1) } : {}),
+              rule: prohibitions[0],
+              ...(prohibitions.length > 1 ? { additionalRules: prohibitions.slice(1) } : {}),
               target: { owner: 'SELF', self: true },
             },
           },
         ]
       : [];
     const tokenCard: GundamCardPrint = {
-      ...sourceCard,
+      ...(cloneCard ?? sourceCard),
       printId,
       cardNo: 'TOKEN',
       name,
       type: 'UNIT',
-      traits: step.traits ?? sourceCard.traits,
-      lv: 1,
-      cost: 1,
-      ap: step.ap ?? 2,
-      hp: step.hp ?? 2,
-      apRaw: String(step.ap ?? 2),
-      hpRaw: String(step.hp ?? 2),
+      traits,
+      lv: cloneCard?.lv ?? 1,
+      cost: cloneCard?.cost ?? 1,
+      ap,
+      hp,
+      apRaw: String(ap),
+      hpRaw: String(hp),
       effect: '',
       link: '',
-      ...(tokenAbilities.length > 0
+      ...(keywords.length > 0 || tokenAbilities.length > 0
         ? {
             compiledEffect: {
               cardNo: 'TOKEN',
               sourcePrintId: printId,
               name,
               type: 'UNIT',
-              color: sourceCard.color,
-              keywords: [],
+              color: (cloneCard ?? sourceCard).color,
+              keywords,
               abilities: tokenAbilities,
               synergy: {
                 requires: [],
@@ -195,12 +206,13 @@ export function executeExileTrashStep(
   ownerPlayer: SandboxPlayerState,
   target: TargetSelector,
   selfUnit: SandboxUnitInstance | undefined,
-  notes: string[]
+  notes: string[],
+  bindings?: Map<string, { side: SandboxSide; unit: SandboxUnitInstance }[]>
 ): void {
   if (target.zone !== 'TRASH') return;
   const matchingIndices: number[] = [];
   for (let i = 0; i < ownerPlayer.trash.length; i += 1) {
-    if (matchesCardSelector(ownerPlayer.trash[i], target, selfUnit)) {
+    if (matchesCardSelector(ownerPlayer.trash[i], target, selfUnit, 'TRASH', bindings)) {
       matchingIndices.push(i);
     }
   }
@@ -224,15 +236,17 @@ export function executeLookTopStep(
   actor: SandboxPlayerState,
   step: Extract<EffectStep, { action: 'LOOK_TOP' }>,
   selfUnit: SandboxUnitInstance | undefined,
-  notes: string[]
+  notes: string[],
+  bindings?: Map<string, { side: SandboxSide; unit: SandboxUnitInstance }[]>
 ): void {
   const lookCount = Math.min(step.count, actor.library.length);
   if (lookCount <= 0) return;
   const looked = actor.library.splice(0, lookCount);
-  if (step.revealSearch) {
+  const picksToHand = step.pickedDestination === 'HAND' || (!step.pickedDestination && Boolean(step.revealSearch));
+  if (picksToHand) {
     const matchSel: TargetSelector =
       step.target ?? (step.trait ? { owner: 'SELF', trait: step.trait } : { owner: 'SELF', cardType: 'CARD' });
-    const idx = looked.findIndex((c) => matchesCardSelector(c, matchSel, selfUnit));
+    const idx = looked.findIndex((c) => matchesCardSelector(c, matchSel, selfUnit, 'DECK', bindings));
     if (idx >= 0) {
       const [picked] = looked.splice(idx, 1);
       actor.hand.push(picked);
@@ -240,7 +254,7 @@ export function executeLookTopStep(
     }
   }
   const remaining = step.randomRemainder ? shuffleCards(looked) : looked;
-  if (step.remainderPosition === 'TOP') {
+  if (step.remainderPosition === 'TOP' || step.remainderPosition === 'TOP_OR_TRASH') {
     actor.library.unshift(...remaining);
   } else if (step.remainderPosition === 'TRASH' || step.trashRest) {
     actor.trash.push(...remaining);

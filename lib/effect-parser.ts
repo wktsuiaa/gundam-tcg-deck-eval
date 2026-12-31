@@ -1,9 +1,12 @@
+export { EFFECT_SCHEMA_VERSION } from './effect-parser/types.ts';
 export type {
   EffectTiming,
   KeywordName,
   KeywordAbility,
   TriggerEvent,
   LinkRequirement,
+  TargetCardType,
+  TokenSpec,
   TargetSelector,
   ScaleMetric,
   EffectCondition,

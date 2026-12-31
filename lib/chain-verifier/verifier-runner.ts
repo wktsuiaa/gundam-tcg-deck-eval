@@ -1,9 +1,10 @@
 import type { EffectClauseAst } from '../cfg-parser.ts';
 import { CombatRunner } from './combat-runner';
 import { evaluateCondition } from './conditions';
-import { evaluateUnitEffectiveState, getActiveContinuousModifiers } from './effective-state';
+import { canAttackOnDeployTurn, evaluateUnitEffectiveState, getActiveContinuousModifiers, isFrozenByEnemyAura } from './effective-state';
 import { ChainFailError, QueuedTrigger } from './runner-support';
 import { findUnitById, getCardAbilities, isUnitLinked, matchesTargetSelectorSimple, oppositeSide } from './state-helpers';
+import { selectModalClauses } from './target-checks';
 import { ChainSide, ChainUnitInstance, PlayerAction } from './types';
 
 export class VerifierRunner extends CombatRunner {
@@ -173,12 +174,15 @@ export class VerifierRunner extends CombatRunner {
       throw new ChainFailError('INVALID_ACTION', `${card.cardNo} has no 【Main】 clause.`);
     }
 
-    const chosenIdx = mainClauses.length > 1 ? this.witness.nextModalChoice() ?? 0 : 0;
-    const clause = mainClauses[chosenIdx];
-    if (!clause) throw new ChainFailError('MISSING_WITNESS', `Invalid modal choice ${chosenIdx}.`);
+    const { selected, invalidIndex } = selectModalClauses(mainClauses, () => this.witness.nextModalChoice());
+    if (invalidIndex !== undefined || selected.length === 0) {
+      throw new ChainFailError('MISSING_WITNESS', `Invalid modal choice ${invalidIndex ?? 0}.`);
+    }
 
     // Bandai FAQ: cannot activate/play a card requiring a target when no legal target exists
-    this.assertMandatoryTargetsExist(clause.steps, side);
+    for (const clause of selected) {
+      this.assertMandatoryTargetsExist(clause.steps, side);
+    }
 
     this.payLvAndCost(side, card);
     player.hand.splice(handIndex, 1);
@@ -188,7 +192,9 @@ export class VerifierRunner extends CombatRunner {
     ];
 
     this.trace.push({ kind: 'ACTION', detail: `${side} played Command ${card.cardNo}` });
-    this.resolveClause(side, clause, card);
+    for (const clause of selected) {
+      this.resolveClause(side, clause, card);
+    }
     if (!this.selfPairedCards.delete(card)) {
       player.trash.push(card);
     }
@@ -273,7 +279,11 @@ export class VerifierRunner extends CombatRunner {
     if (effAttacker.prohibitions.has('CANT_ATTACK')) {
       throw new ChainFailError('PROHIBITED_BY_CANT', `${attacker.card.cardNo} cannot attack (Layer 4).`);
     }
-    if (attacker.deployedTurn === this.state.turn && !effAttacker.isLinked) {
+    if (
+      attacker.deployedTurn === this.state.turn &&
+      !effAttacker.isLinked &&
+      !canAttackOnDeployTurn(attacker, this.state, side, targetKind, targetId)
+    ) {
       throw new ChainFailError('SUMMON_SICKNESS', `${attacker.card.cardNo} cannot attack on deploy turn without Link.`);
     }
     if (targetKind === 'SHIELD' && effAttacker.prohibitions.has('CANT_CHOOSE_ENEMY_PLAYER')) {
@@ -375,13 +385,18 @@ export class VerifierRunner extends CombatRunner {
           const cmdPlayer = this.state.players[move.side];
           const cmd = cmdPlayer.hand[move.handIndex];
           if (!cmd) throw new ChainFailError('INVALID_ACTION', 'Missing Action Command.');
-          const actionClause = getCardAbilities(cmd).abilities.find(
+          const actionClauses = getCardAbilities(cmd).abilities.filter(
             (a): a is EffectClauseAst => a.kind === 'EFFECT_CLAUSE' && a.timings.includes('ACTION')
           );
-          if (!actionClause) throw new ChainFailError('INVALID_ACTION', `${cmd.cardNo} has no 【Action】.`);
+          if (actionClauses.length === 0) throw new ChainFailError('INVALID_ACTION', `${cmd.cardNo} has no 【Action】.`);
+          const { selected, invalidIndex } = selectModalClauses(actionClauses, () => this.witness.nextModalChoice());
+          if (invalidIndex !== undefined || selected.length === 0) {
+            throw new ChainFailError('MISSING_WITNESS', `Invalid Action modal choice ${invalidIndex ?? 0}.`);
+          }
+          for (const cl of selected) this.assertMandatoryTargetsExist(cl.steps, move.side);
           this.payLvAndCost(move.side, cmd);
           cmdPlayer.hand.splice(move.handIndex, 1);
-          this.resolveClause(move.side, actionClause, cmd);
+          for (const cl of selected) this.resolveClause(move.side, cl, cmd);
           cmdPlayer.trash.push(cmd);
         }
       }
@@ -431,7 +446,8 @@ export class VerifierRunner extends CombatRunner {
     this.expireDurationModifiers('THIS_TURN');
     this.state.players.A.pairedUnitDestroyedEnemyByBattle = false;
     this.state.players.B.pairedUnitDestroyedEnemyByBattle = false;
-    const nextSide = oppositeSide(this.state.activeSide);
+    const prevSide = this.state.activeSide;
+    const nextSide = oppositeSide(prevSide);
     this.state.activeSide = nextSide;
     this.state.turn += 1;
     const nextPlayer = this.state.players[nextSide];
@@ -442,7 +458,17 @@ export class VerifierRunner extends CombatRunner {
       nextPlayer.base.triggeredOnceThisTurn = [];
     }
     for (const u of nextPlayer.battleArea) {
-      u.rested = false;
+      const eff = evaluateUnitEffectiveState(u, this.state, nextSide);
+      if (
+        !eff.prohibitions.has('FREEZE') &&
+        !eff.prohibitions.has('CANT_SET_ACTIVE') &&
+        !isFrozenByEnemyAura(u, this.state, prevSide)
+      ) {
+        u.rested = false;
+      }
+      u.temporaryModifiers = u.temporaryModifiers
+        .filter((m) => !(m.duration === 'NEXT_TURN' && m.rule === 'FREEZE'))
+        .map((m) => (m.duration === 'NEXT_TURN' ? { ...m, duration: 'THIS_TURN' } : m));
       u.triggeredOnceThisTurn = [];
     }
     if (nextPlayer.activeResources + nextPlayer.restedResources < 10) {

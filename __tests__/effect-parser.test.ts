@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GundamCardPrint } from '@/types/gundam';
-import { parseCardAbilities, type AbilityAst } from '@/lib/cfg-parser';
+import { getAbilitySteps, parseCardAbilities, type AbilityAst } from '@/lib/cfg-parser';
 import {
   compileCardEffect,
   extractEffectPrerequisites,
@@ -364,12 +364,12 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
     expect(missingHpExact).toBe(0);
   });
 
-  it('keeps pre-compiled Effect Shards under data/effects/ complete and in sync with data/collections/ (schemaVersion 2)', () => {
+  it('keeps pre-compiled Effect Shards under data/effects/ complete and in sync with data/collections/ (schemaVersion 3)', () => {
     const effectsDir = path.join(process.cwd(), 'data', 'effects');
     const compiledByNo = new Map<string, CompiledCardEffect>();
     for (const file of fs.readdirSync(effectsDir).filter((f) => f.endsWith('.json')).sort()) {
       const shard = JSON.parse(fs.readFileSync(path.join(effectsDir, file), 'utf8')) as EffectShardFile;
-      expect(shard.schemaVersion).toBe(2);
+      expect(shard.schemaVersion).toBe(3);
       expect(shard.cardCount).toBe(Object.keys(shard.effects).length);
       for (const [cardNo, eff] of Object.entries(shard.effects)) {
         expect(getEffectSetPrefix(cardNo)).toBe(shard.setPrefix);
@@ -472,5 +472,68 @@ describe('Seam 1: Schema v2 CST Lowering & Compiler Pipeline', () => {
     // Q3b & Q5 Resource activation classified under Resource / Ramp Effect Style
     const st01011 = compileCardEffect(corpus.get('ST01-011')!);
     expect(st01011.effectStyles).toContain('Resource / Ramp');
+  });
+
+  it('preserves additionalRules, COST_REDUCTION.target, and CAN_ATTACK_DEPLOY_TURN in getAbilitySteps', () => {
+    const prohibitionAbility: AbilityAst = {
+      kind: 'CONTINUOUS_MODIFIER',
+      clauseIndex: 0,
+      raw: 'Cannot attack or be chosen.',
+      layer: 4,
+      activeIn: 'BATTLE_AREA',
+      modifier: {
+        type: 'PROHIBITION',
+        rule: 'CANT_ATTACK',
+        additionalRules: ['CANT_BE_CHOSEN', 'CANT_REDUCE_AP'],
+        target: { owner: 'SELF', self: true, cardType: 'UNIT' },
+      },
+    };
+    expect(getAbilitySteps(prohibitionAbility)).toEqual([
+      { action: 'CANT_ATTACK', duration: undefined, target: { owner: 'SELF', self: true, cardType: 'UNIT' } },
+      { action: 'RESTRICTION', rule: 'CANT_BE_CHOSEN', target: { owner: 'SELF', self: true, cardType: 'UNIT' }, duration: undefined },
+      { action: 'RESTRICTION', rule: 'CANT_REDUCE_AP', target: { owner: 'SELF', self: true, cardType: 'UNIT' }, duration: undefined },
+    ]);
+
+    const costRedTarget = { owner: 'SELF' as const, cardType: 'COMMAND' as const, trait: 'UN', zone: 'HAND' as const };
+    const costReductionAbility: AbilityAst = {
+      kind: 'CONTINUOUS_MODIFIER',
+      clauseIndex: 1,
+      raw: 'Reduce cost of (UN) Commands in hand by 1.',
+      layer: 3,
+      activeIn: 'HAND',
+      modifier: {
+        type: 'COST_REDUCTION',
+        amount: 1,
+        target: costRedTarget,
+      },
+    };
+    expect(getAbilitySteps(costReductionAbility)).toEqual([
+      { action: 'COST_REDUCTION', amount: 1, zone: 'HAND', target: costRedTarget },
+    ]);
+
+    const deployAttackAbility: AbilityAst = {
+      kind: 'CONTINUOUS_MODIFIER',
+      clauseIndex: 2,
+      raw: 'Can attack enemy Units on deploy turn.',
+      layer: 2,
+      activeIn: 'BATTLE_AREA',
+      duration: 'THIS_TURN',
+      modifier: {
+        type: 'CAN_ATTACK_DEPLOY_TURN',
+        target: { owner: 'SELF', self: true },
+        defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', state: 'RESTED' },
+      },
+    };
+    expect(getAbilitySteps(deployAttackAbility)).toEqual([
+      {
+        action: 'CAN_ATTACK_DEPLOY_TURN',
+        target: { owner: 'SELF', self: true },
+        defenderFilter: { owner: 'ENEMY', cardType: 'UNIT', state: 'RESTED' },
+        duration: 'THIS_TURN',
+      },
+    ]);
+
+    // Self-drawback prohibitions do not falsely add Board / Deploy Effect Style
+    expect(compileCardEffect(corpus.get('GD02-018')!).effectStyles).not.toContain('Board / Deploy');
   });
 });

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { GundamCardPrint } from '../types/gundam.ts';
 import {
+  EFFECT_SCHEMA_VERSION,
   compileCardEffect,
   getEffectSetPrefix,
   type CompiledCardEffect,
@@ -71,7 +72,7 @@ async function main() {
     for (const [prefix, group] of byPrefix.entries()) {
       const shardPath = path.join(EFFECTS_DIR, `${prefix}.json`);
       const expected: EffectShardFile = {
-        schemaVersion: 2,
+        schemaVersion: EFFECT_SCHEMA_VERSION,
         setPrefix: prefix,
         cardCount: group.size,
         effects: Object.fromEntries([...group.entries()]),
@@ -105,7 +106,7 @@ async function main() {
       throw new Error(`Unsafe effect shard path: ${prefix}`);
     }
     const shard: EffectShardFile = {
-      schemaVersion: 2,
+      schemaVersion: EFFECT_SCHEMA_VERSION,
       setPrefix: prefix,
       cardCount: group.size,
       effects: Object.fromEntries([...group.entries()]),

@@ -1,6 +1,12 @@
 import type { SandboxMatchState, SandboxSide, SandboxUnitInstance } from '@/types/gundam';
 import type { EffectCondition, ScaleMetric } from '@/lib/effect-parser';
+import { matchesCardTypeInZone } from '@/lib/gundam-keywords';
+import type { SandboxTargetBindings } from './targeting';
 import { effectiveAp, effectiveRemainingHp, unitHasKeyword } from './unit-stats';
+
+function applyDivisor(value: number, divisor?: number): number {
+  return divisor && divisor > 1 ? Math.floor(value / divisor) : value;
+}
 
 export function evaluateScaleMetric(
   scale: ScaleMetric | undefined,
@@ -11,18 +17,23 @@ export function evaluateScaleMetric(
   if (!scale) return 1;
   const player = state.players[side];
   const opp = state.players[side === 'A' ? 'B' : 'A'];
+  let raw: number | null = null;
 
   switch (scale.metric) {
     case 'HAND_COUNT':
-      return scale.owner === 'ENEMY' ? opp.hand.length : player.hand.length;
+      raw = scale.owner === 'ENEMY' ? opp.hand.length : player.hand.length;
+      break;
     case 'TRASH_COUNT': {
       const pool = scale.owner === 'ENEMY' ? opp.trash : player.trash;
+      const wantedTypes = scale.cardTypes?.length ? scale.cardTypes : scale.cardType ? [scale.cardType] : [];
       const filtered = pool.filter((c) => {
+        if (wantedTypes.length > 0 && !matchesCardTypeInZone(c, wantedTypes, 'TRASH')) return false;
         if (scale.traits?.length && !scale.traits.some((tr) => c.traits.some((ct) => ct.toLowerCase() === tr.toLowerCase()))) return false;
         if (scale.nameContains && !c.name.toLowerCase().includes(scale.nameContains.toLowerCase())) return false;
         return true;
       });
-      return scale.uniqueNames ? new Set(filtered.map((c) => c.name)).size : filtered.length;
+      raw = scale.uniqueNames ? new Set(filtered.map((c) => c.name)).size : filtered.length;
+      break;
     }
     case 'BOARD_UNIT_COUNT':
     case 'ENEMY_UNIT_COUNT':
@@ -33,20 +44,27 @@ export function evaluateScaleMetric(
           : scale.owner === 'ANY'
           ? [...player.battleArea, ...opp.battleArea]
           : player.battleArea;
-      return pool.filter((u) => {
+      raw = pool.filter((u) => {
         if ((scale.metric === 'RESTED_ENEMY_UNIT_COUNT' || scale.rested) && !u.rested) return false;
         if (scale.cardType === 'UNIT_TOKEN' && u.card.cardNo !== 'TOKEN') return false;
         if (scale.traits?.length && !scale.traits.some((tr) => u.card.traits.some((ct) => ct.toLowerCase() === tr.toLowerCase()))) return false;
         return true;
       }).length;
+      break;
     }
     case 'ENEMY_PLAYER_COUNT':
-      return 1;
+      raw = 1;
+      break;
     case 'SELF_DAMAGE':
-      return selfUnit?.damage ?? 0;
+      raw = selfUnit?.damage ?? 0;
+      break;
+    case 'SELF_AP':
+      raw = selfUnit ? effectiveAp(selfUnit, state, side) : 0;
+      break;
     default:
       return null;
   }
+  return raw === null ? null : applyDivisor(raw, scale.divisor);
 }
 
 export function checkCondition(
@@ -55,7 +73,8 @@ export function checkCondition(
   side: SandboxSide,
   selfUnit?: SandboxUnitInstance,
   destroyedByBattle = false,
-  unsimulated?: { hit: boolean }
+  unsimulated?: { hit: boolean },
+  targetBindings?: SandboxTargetBindings
 ): boolean {
   if (!cond) return true;
   const player = state.players[side];
@@ -70,7 +89,7 @@ export function checkCondition(
         if (cond.color && c.color !== cond.color) return false;
         if (cond.traits?.length && !cond.traits.some((tr) => c.traits.some((t) => t.toLowerCase() === tr.toLowerCase()))) return false;
         else if (cond.trait && !c.traits.some((t) => t.toLowerCase() === cond.trait!.toLowerCase())) return false;
-        if (cond.cardType && c.type !== cond.cardType) return false;
+        if (cond.cardType && !matchesCardTypeInZone(c, cond.cardType, 'TRASH')) return false;
         if (cond.nameContains && !c.name.toLowerCase().includes(cond.nameContains.toLowerCase())) return false;
         return true;
       });
@@ -106,11 +125,11 @@ export function checkCondition(
       return count >= cond.count;
     }
     case 'ALL_OF':
-      return cond.conditions.every((c) => checkCondition(c, state, side, selfUnit, destroyedByBattle, unsimulated));
+      return cond.conditions.every((c) => checkCondition(c, state, side, selfUnit, destroyedByBattle, unsimulated, targetBindings));
     case 'ANY_OF':
-      return cond.conditions.some((c) => checkCondition(c, state, side, selfUnit, destroyedByBattle, unsimulated));
+      return cond.conditions.some((c) => checkCondition(c, state, side, selfUnit, destroyedByBattle, unsimulated, targetBindings));
     case 'NOT':
-      return !checkCondition(cond.condition, state, side, selfUnit, destroyedByBattle, unsimulated);
+      return !checkCondition(cond.condition, state, side, selfUnit, destroyedByBattle, unsimulated, targetBindings);
     case 'HAND_COUNT': {
       const count = cond.owner === 'ENEMY' ? opp.hand.length : player.hand.length;
       if (cond.min !== undefined && count < cond.min) return false;
@@ -220,6 +239,34 @@ export function checkCondition(
       if (cond.lvMax !== undefined && lv > cond.lvMax) return false;
       if (cond.keyword && !unitHasKeyword(selfUnit, cond.keyword, state, side)) return false;
       return true;
+    }
+    case 'TARGET_STATE': {
+      const bound = targetBindings?.get(cond.targetRef) ?? [];
+      if (bound.length === 0) return false;
+      return bound.every(({ side: uSide, unit: u }) => {
+        if (cond.color && u.card.color !== cond.color) return false;
+        if (cond.linked !== undefined && u.isLinked !== cond.linked) return false;
+        if (cond.paired !== undefined && Boolean(u.pairedPilot) !== cond.paired) return false;
+        if (cond.damaged !== undefined && (u.damage > 0) !== cond.damaged) return false;
+        if (cond.rested !== undefined && u.rested !== cond.rested) return false;
+        const remHp = effectiveRemainingHp(u, state, uSide);
+        if (cond.hpMin !== undefined && remHp < cond.hpMin) return false;
+        if (cond.hpMax !== undefined && remHp > cond.hpMax) return false;
+        const ap = effectiveAp(u, state, uSide);
+        if (cond.apMin !== undefined && ap < cond.apMin) return false;
+        if (cond.apMax !== undefined && ap > cond.apMax) return false;
+        const lv = u.card.lv ?? 1;
+        if (cond.lvMin !== undefined && lv < cond.lvMin) return false;
+        if (cond.lvMax !== undefined && lv > cond.lvMax) return false;
+        if (cond.keyword && !unitHasKeyword(u, cond.keyword, state, uSide)) return false;
+        if (cond.traits?.length && !cond.traits.some((tr) => u.card.traits.some((t) => t.toLowerCase() === tr.toLowerCase()))) return false;
+        const wantedTypes = cond.cardTypes?.length ? cond.cardTypes : cond.cardType ? [cond.cardType] : [];
+        if (wantedTypes.length > 0 && !matchesCardTypeInZone(u.card, wantedTypes, 'BATTLE_AREA')) return false;
+        const nameLower = u.card.name.toLowerCase();
+        if (cond.nameContains && !nameLower.includes(cond.nameContains.toLowerCase())) return false;
+        if (cond.anyNames?.length && !cond.anyNames.some((n) => nameLower.includes(n.toLowerCase()))) return false;
+        return true;
+      });
     }
     case 'TURN_HISTORY': {
       if (cond.event === 'PAIRED_UNIT_DESTROYED_ENEMY_BY_BATTLE') {

@@ -36,6 +36,7 @@ export function consumeLookTopFollowUps(
       if (sel.owner === 'ANY') sel.owner = 'SELF';
       sel.zone = 'DECK';
       lookStep.revealSearch = true;
+      lookStep.pickedDestination = 'HAND';
       lookStep.target = sel;
       if (sel.trait) lookStep.trait = sel.trait;
       consumedRaw.push(nToks.map((t) => t.image).join(' '));
@@ -55,7 +56,8 @@ export function consumeLookTopFollowUps(
       if (sel.owner === 'ANY') sel.owner = 'SELF';
       sel.zone = 'DECK';
       lookStep.revealSearch = true;
-      if (hasWordSeq(nToks, ['you', 'may'])) lookStep.optional = true;
+      lookStep.pickedDestination = 'HAND';
+      if (hasWordSeq(nToks, ['you', 'may'])) lookStep.pickOptional = true;
       lookStep.target = sel;
       if (sel.trait) lookStep.trait = sel.trait;
       consumedRaw.push(nToks.map((t) => t.image).join(' '));
@@ -71,7 +73,8 @@ export function consumeLookTopFollowUps(
       if (sel.owner === 'ANY') sel.owner = 'SELF';
       sel.zone = 'DECK';
       if (sel.trait && !lookStep.trait) lookStep.trait = sel.trait;
-      if (hasWordSeq(nToks, ['you', 'may'])) lookStep.optional = true;
+      lookStep.pickedDestination = 'DEPLOY';
+      if (hasWordSeq(nToks, ['you', 'may'])) lookStep.pickOptional = true;
       extraSteps.push({ action: 'DEPLOY_FROM_TOP_DECK', target: sel });
       consumedRaw.push(nToks.map((t) => t.image).join(' '));
       idx += 1;
@@ -86,10 +89,11 @@ export function consumeLookTopFollowUps(
       if (pilotSel.owner === 'ANY') pilotSel.owner = 'SELF';
       pilotSel.zone = 'DECK';
       if (pilotSel.trait && !lookStep.trait) lookStep.trait = pilotSel.trait;
+      lookStep.pickedDestination = 'PAIR';
       const withIdx = findWordSeq(nToks, ['with'], amongIdx + 2);
       const unitTarget: TargetSelector =
         withIdx >= 0 ? lowerTargetSelector(nToks.slice(withIdx + 1)) : { owner: 'SELF', self: true, cardType: 'UNIT' };
-      extraSteps.push({ action: 'PAIR_FROM_HAND', target: unitTarget, pilotFilter: pilotSel });
+      extraSteps.push({ action: 'PAIR_CARD', fromZone: 'DECK', target: unitTarget, pilotFilter: pilotSel });
       consumedRaw.push(nToks.map((t) => t.image).join(' '));
       idx += 1;
       continue;

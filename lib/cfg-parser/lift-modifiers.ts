@@ -458,14 +458,23 @@ export function liftContinuousModifier(
     };
   }
 
-  const rule = hasWordSeq(mainToks, ['deployed', 'rested'])
-    ? 'DEPLOYED_RESTED'
-    : hasWordSeq(mainToks, ['turn', 'it', 'is', 'deployed'])
-    ? 'CAN_ATTACK_TURN_DEPLOYED'
-    : 'RESTRICTION';
-
   const restIdx = findWordSeq(mainToks, ['are', 'deployed']);
   const subjToks = restIdx > 0 ? mainToks.slice(0, restIdx) : mainToks;
+  if (hasWordSeq(mainToks, ['turn', 'it', 'is', 'deployed'])) {
+    return {
+      kind: 'CONTINUOUS_MODIFIER',
+      clauseIndex,
+      raw,
+      layer: 2,
+      activeIn: 'BATTLE_AREA',
+      ...sharedMeta,
+      modifier: {
+        type: 'CAN_ATTACK_DEPLOY_TURN',
+        target: lowerTargetSelector(subjToks),
+      },
+    };
+  }
+  const rule = hasWordSeq(mainToks, ['deployed', 'rested']) ? 'DEPLOYED_RESTED' : 'RESTRICTION';
   return {
     kind: 'CONTINUOUS_MODIFIER',
     clauseIndex,

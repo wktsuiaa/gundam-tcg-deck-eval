@@ -64,6 +64,7 @@ export interface ReplacementEffectAst {
   scope: 'ACTIVE_ZONE' | 'PAIRED' | 'LINKED';
   intercepts: ReplacementEventKind;
   subject: TargetSelector;
+  interceptedTarget?: TargetSelector;
   sourceFilter?: TargetSelector;
   pairFilter?: PairFilter;
   oncePerTurn?: boolean;
@@ -131,6 +132,11 @@ export interface ContinuousModifierAst {
       }
     | {
         type: 'ALLOW_ATTACK_ACTIVE';
+        target: TargetSelector;
+        defenderFilter?: TargetSelector;
+      }
+    | {
+        type: 'CAN_ATTACK_DEPLOY_TURN';
         target: TargetSelector;
         defenderFilter?: TargetSelector;
       }

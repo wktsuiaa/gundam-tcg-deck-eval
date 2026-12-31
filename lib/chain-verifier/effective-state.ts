@@ -1,8 +1,8 @@
 import type { GundamCardPrint } from '../../types/gundam.ts';
 import type { ContinuousModifierAst } from '../cfg-parser.ts';
-import { type KeywordAbility, type KeywordName } from '../effect-parser.ts';
+import { type KeywordAbility, type KeywordName, type TargetSelector } from '../effect-parser.ts';
 import { evaluateCondition, evaluateScaleMetric } from './conditions';
-import { getCardAbilities, isUnitLinked } from './state-helpers';
+import { findUnitById, getCardAbilities, isUnitLinked, matchesTargetSelectorSimple } from './state-helpers';
 import { ChainMatchState, ChainSide, ChainUnitInstance, EffectiveUnitState, TemporaryModifier } from './types';
 
 export function getActiveContinuousModifiers(
@@ -59,6 +59,8 @@ export function evaluateUnitEffectiveState(
   }
 
   const continuousMods = getActiveContinuousModifiers(unit, state, side);
+  let hasUnrestrictedDeployAttack = false;
+  let hasFilteredDeployAttack = false;
 
   for (const cm of continuousMods) {
     if (cm.layer !== 2) continue;
@@ -66,12 +68,19 @@ export function evaluateUnitEffectiveState(
       addKeyword(cm.modifier.keyword);
     } else if (cm.modifier.type === 'GRANT_TRAIT' && cm.modifier.target.self) {
       for (const tr of cm.modifier.traits) traits.add(tr);
+    } else if (cm.modifier.type === 'CAN_ATTACK_DEPLOY_TURN' && cm.modifier.target.self) {
+      if (cm.modifier.defenderFilter) hasFilteredDeployAttack = true;
+      else hasUnrestrictedDeployAttack = true;
     }
   }
   for (const tm of unit.temporaryModifiers) {
     if (tm.layer !== 2) continue;
     if (tm.keyword) addKeyword(tm.keyword);
     if (tm.traits) for (const tr of tm.traits) traits.add(tr);
+    if (tm.rule === 'CAN_ATTACK_DEPLOY_TURN') {
+      if (tm.defenderFilter) hasFilteredDeployAttack = true;
+      else hasUnrestrictedDeployAttack = true;
+    }
   }
 
   // Layer 3: Additive AP / HP adjustments (avoid recursion when checking SELF_AP_AT_LEAST by checking L3 after)
@@ -142,8 +151,15 @@ export function evaluateUnitEffectiveState(
   }
 
   const summonSick = unit.deployedTurn === state.turn && !isLinked;
-  const canAttack = !unit.rested && !summonSick && !prohibitions.has('CANT_ATTACK');
-  const canAttackPlayer = canAttack && !prohibitions.has('CANT_CHOOSE_ENEMY_PLAYER');
+  const canAttack =
+    !unit.rested &&
+    (!summonSick || hasUnrestrictedDeployAttack || hasFilteredDeployAttack) &&
+    !prohibitions.has('CANT_ATTACK');
+  const canAttackPlayer =
+    !unit.rested &&
+    (!summonSick || hasUnrestrictedDeployAttack) &&
+    !prohibitions.has('CANT_ATTACK') &&
+    !prohibitions.has('CANT_CHOOSE_ENEMY_PLAYER');
   const canBlock =
     keywords.has('Blocker') && !unit.rested && !prohibitions.has('CANT_ACTIVATE_BLOCKER');
   const canBeChosen = !prohibitions.has('CANT_BE_CHOSEN');
@@ -176,6 +192,47 @@ export function effectivePlayCost(card: GundamCardPrint, state: ChainMatchState,
     }
   }
   return Math.max(0, cost);
+}
+
+export function canAttackOnDeployTurn(
+  attacker: ChainUnitInstance,
+  state: ChainMatchState,
+  side: ChainSide,
+  targetKind: 'SHIELD' | 'UNIT',
+  targetId?: string
+): boolean {
+  const targetUnit =
+    targetKind === 'UNIT' && targetId ? findUnitById(state, targetId)?.unit : undefined;
+  const matchesFilter = (filter?: TargetSelector) => {
+    if (!filter) return true;
+    if (targetKind !== 'UNIT' || !targetUnit) return false;
+    return matchesTargetSelectorSimple(targetUnit, filter, state, side, attacker);
+  };
+  const tempAllowed = attacker.temporaryModifiers.some(
+    (tm) => tm.layer === 2 && tm.rule === 'CAN_ATTACK_DEPLOY_TURN' && matchesFilter(tm.defenderFilter)
+  );
+  const contAllowed = getActiveContinuousModifiers(attacker, state, side).some(
+    (cm) =>
+      cm.layer === 2 &&
+      cm.modifier.type === 'CAN_ATTACK_DEPLOY_TURN' &&
+      cm.modifier.target.self &&
+      matchesFilter(cm.modifier.defenderFilter)
+  );
+  return tempAllowed || contAllowed;
+}
+
+export function isFrozenByEnemyAura(
+  unit: ChainUnitInstance,
+  state: ChainMatchState,
+  enemySide: ChainSide
+): boolean {
+  return state.players[enemySide].battleArea.some((eu) =>
+    getActiveContinuousModifiers(eu, state, enemySide).some(
+      (cm) =>
+        cm.modifier.type === 'FREEZE_AURA' &&
+        matchesTargetSelectorSimple(unit, cm.modifier.target, state, enemySide, eu)
+    )
+  );
 }
 
 // ---------------------------------------------------------------------------

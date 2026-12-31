@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "setPrefix": "GD02",
   "cardCount": 130,
   "effects": {
@@ -823,7 +823,8 @@
               "action": "LOOK_TOP",
               "count": 5,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "PILOT",
@@ -1668,7 +1669,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "trait": "Clan",
-              "optional": true,
+              "pickedDestination": "DEPLOY",
+              "pickOptional": true,
               "randomRemainder": true,
               "remainderPosition": "BOTTOM"
             },
@@ -3071,8 +3073,7 @@
       ],
       "effectStyles": [
         "Link / Synergy",
-        "Removal / Disrupt",
-        "Board / Deploy"
+        "Removal / Disrupt"
       ]
     },
     "GD02-070": {
@@ -3160,7 +3161,8 @@
           },
           "steps": [
             {
-              "action": "PAIR_FROM_HAND",
+              "action": "PAIR_CARD",
+              "fromZone": "HAND",
               "target": {
                 "owner": "SELF",
                 "self": true,
@@ -3990,7 +3992,8 @@
               "action": "LOOK_TOP",
               "count": 3,
               "revealSearch": true,
-              "optional": true,
+              "pickedDestination": "HAND",
+              "pickOptional": true,
               "target": {
                 "owner": "SELF",
                 "cardType": "CARD",
@@ -4424,7 +4427,8 @@
                   "action": "LOOK_TOP",
                   "count": 3,
                   "revealSearch": true,
-                  "optional": true,
+                  "pickedDestination": "HAND",
+                  "pickOptional": true,
                   "target": {
                     "owner": "SELF",
                     "cardType": "UNIT",
