@@ -9,6 +9,7 @@ Technical specification for every JSON artifact generated and committed under `d
 | `data/packages.json` | `scripts/sync_catalog.py` | `lib/gundam-db.ts` (`readSplitJsonCatalog`) | [`docs/schemas/packages.schema.json`](./schemas/packages.schema.json) |
 | `data/collections/<code>.json` | `scripts/sync_catalog.py` + `scripts/sync_rules.py` | `lib/gundam-db.ts`, `scripts/compile_effects.ts` | [`docs/schemas/collection-shard.schema.json`](./schemas/collection-shard.schema.json) |
 | `data/rules.json` | `scripts/sync_rules.py` | `lib/gundam-db.ts` | [`docs/schemas/rules.schema.json`](./schemas/rules.schema.json) |
+| `data/decks.json` | `scripts/sync_decks.py` | `lib/deck-engine/deck-io.ts` | [`docs/schemas/decks.schema.json`](./schemas/decks.schema.json) |
 | `data/effects/<SET>.json` (**Effect Shards**) | `scripts/compile_effects.ts` (`npm run compile:effects`) | `lib/gundam-db.ts` → `lib/deck-engine.ts`, `lib/sandbox-engine.ts` | [`docs/schemas/effect-shard.schema.json`](./schemas/effect-shard.schema.json) |
 
 All shard filenames are sanitized (`[A-Za-z0-9_-]+`) and path-confined to their respective directories.
@@ -134,4 +135,58 @@ Shards omit volatile timestamps so repeated compiler runs are byte-for-byte idem
   - Typed `modifier` discriminated by `type`: `MODIFY_STAT`, `COST_REDUCTION`, `GRANT_KEYWORD`, `GRANT_TRAIT`, `NAME_ALIAS`, `GRANT_PILOT_MODE`, `PROHIBITION`, `ALLOW_ATTACK_ACTIVE`, `CAN_ATTACK_DEPLOY_TURN`, `FREEZE_AURA`, `RESTRICTION`, `REDIRECT_ATTACK_TARGET`.
 - **`CUSTOM_HOOK`**: `{ kind, clauseIndex, hookId, version, raw, timings, cost?, steps, prerequisites }` for versioned 1-of exceptions in `CUSTOM_HOOK_REGISTRY` (e.g., `ST01-015#2`).
 - **`DIAGNOSTIC`**: Explicit `LEX_ERROR` / `PARSE_ERROR` / `NO_LOWERING` / `UNPARSED_RESIDUAL` marker (`0` across committed shards).
+
+---
+
+## 5. Official Reference Decks (`data/decks.json`)
+
+Deterministic static index of official prebuilt and proposed decklists scraped offline by `scripts/sync_decks.py` from `https://www.gundam-gcg.com/en/decks/` and enriched against local `data/collections/*.json` (`58` extracted lists from `53` official deck pages as of the latest sync: `6` `starter` and `52` `official-proposed`; `43` `standard`, `14` `team-battle`, and `1` `battle-royale`).
+
+These entries are **reference builds only**: they remain separate from competitive matchup archetypes (`META_ARCHETYPES`) and are not required to pass current tournament **Deck Legality** (**Banned Card**, **Restricted Card**, or **Banned Pair** rules), because older or multiplayer official lists may include rotated or restricted cards.
+
+### Top-Level Object
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `syncedAt` | `string` | UTC ISO-8601 timestamp (`YYYY-MM-DDTHH:MM:SSZ`) from `sync_decks.py`. |
+| `source` | `string` | Upstream official decks index URL (`https://www.gundam-gcg.com/en/decks/`). |
+| `decks` | `OfficialDeck[]` | Deterministic list of extracted decks sorted by numeric deck ID ascending, then sub-deck index ascending (`minItems: 1`). |
+
+### `OfficialDeck` Record
+
+| Field | Type | Required | Description & Constraints |
+| :--- | :--- | :--- | :--- |
+| `id` | `string` | Yes | Unique lowercase slug identifier (`^[a-z0-9]+(?:-[a-z0-9]+)*$`), e.g. `"deck-004"` or `"deck-041-1"`. |
+| `slug` | `string` | Yes | Unique URL/preset slug matching `id`. |
+| `title` | `string` | Yes | Display title of the deck (or sub-deck title for multi-list pages). |
+| `publishedAt` | `string` | Yes | Publication date normalized to ISO `YYYY-MM-DD`. |
+| `format` | `DeckFormat` | Yes | Enum: `"standard"`, `"team-battle"`, or `"battle-royale"`. |
+| `category` | `DeckCategory` | Yes | Enum: `"starter"` or `"official-proposed"`. |
+| `setCode` | `string` | No | Optional primary set/product code (`^[A-Z]+\d+$`), e.g. `"ST01"`, `"ST09"`, `"GD06"`. Omitted when no set code applies. |
+| `summary` | `string` | Yes | Non-empty overview text from the index lead (falling back to the detail page `#keyCard` summary or deck title). |
+| `colors` | `DeckColor[]` | Yes | Sorted unique non-`Colorless` Main Deck colors (`minItems: 1`), enum: `"Blue"`, `"Green"`, `"Red"`, `"Purple"`, `"White"`. |
+| `sourceUrl` | `string` | Yes | Direct `https://` URL to the official deck detail page. |
+| `mainDeck` | `DeckCardEntry[]` | Yes | Non-empty list of `{ cardNo, qty }` entries sorted by canonical `cardNo`. Every `format: "standard"` deck totals exactly `50` copies. |
+| `resourceDeck` | `DeckCardEntry[]` | Yes | Sorted list of `{ cardNo, qty }` `RESOURCE` card entries (may be `[]` when the upstream decklist omits resources). |
+
+### `DeckCardEntry` Record
+
+| Field | Type | Description & Constraints |
+| :--- | :--- | :--- |
+| `cardNo` | `string` | Canonical base card number (parallel `_p*` suffixes stripped) matching a card in `data/collections/*.json`. |
+| `qty` | `integer` | Positive copy count (`>= 1`). Duplicate `cardNo` rows on a source page are summed into a single entry. |
+
+### Format, Category & Multi-List 2v2 Team Battle Handling
+
+- **Format classification**:
+  - `"battle-royale"` when `"battle royale"` appears in the deck title (e.g., `deck-034`).
+  - `"team-battle"` when `"team battle"` appears in the deck title (e.g., `deck-022`–`deck-025`) or when a single page publishes multiple teammate lists.
+  - `"standard"` otherwise.
+- **Category classification**:
+  - `"starter"` when `format === "standard"` and 100% of `mainDeck` card numbers belong to a single `ST*` Starter Deck package (currently `ST01`–`ST04` and both `ST09` starter configurations); `setCode` is set to that `ST*` package code.
+  - `"official-proposed"` for all other official website lists; `setCode` is extracted from a leading title code (`ST*`, `GD*`, `EB*`, `SC*`) when present and omitted otherwise.
+- **Multi-list 2v2 Team Battle pages**:
+  - Official 2v2 Team Battle articles that contain two `<ul class="useCardsList">` blocks on one page (such as `deck-035.php` and `deck-041.php`–`deck-044.php`) are split into separate `OfficialDeck` entries with deterministic suffixed IDs and slugs (`deck-041-1`, `deck-041-2`, etc.), `format: "team-battle"`, and the exact parent `sourceUrl`.
+  - Sub-deck titles are extracted from parenthetical `<h3>` list headings (e.g., `List of Used Cards (Blue-White Strike Freedom)`) when present, or by splitting a combined `"A and B"` page title across the lists (e.g., `deck-035.php`), falling back to `<title> (Deck N)`.
+
 
