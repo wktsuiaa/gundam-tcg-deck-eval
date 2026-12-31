@@ -138,6 +138,14 @@ export interface CatalogPayload {
   rules?: RulesPayload;
 }
 
+export type {
+  OfficialDeckFormat,
+  OfficialDeckCategory,
+  OfficialDeckCardEntry,
+  OfficialReferenceDeck,
+  OfficialDecksPayload,
+} from './official-decks';
+
 export interface DeckEntry {
   cardNo: string;
   printId: string;
