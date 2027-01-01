@@ -11,7 +11,19 @@ export { gradeSimulatedHand, analyzeDeck } from './deck-engine/analysis';
 export { blendTargetHexagon, filterPoolByConstraints, evaluateConstraintFeasibility } from './deck-engine/constraints';
 export type { ConstraintFeasibility } from './deck-engine/constraints';
 export { getRecommendedCardsForStrategy, generateStrategyDeck } from './deck-engine/strategy-deck';
-export { exportDeckToText, parseDeckFromText, encodeDeckShareParam, decodeDeckShareParam, createBlankCustomDeck, STARTER_PRESETS, buildStarterDeckFromCatalog } from './deck-engine/deck-io';
+export {
+  exportDeckToText,
+  parseDeckFromText,
+  encodeDeckShareParam,
+  decodeDeckShareParam,
+  createBlankCustomDeck,
+  deriveStarterPresetsFromPackages,
+  STARTER_PRESETS,
+  buildStarterDeckFromCatalog,
+  OFFICIAL_REFERENCE_DECKS,
+  getOfficialReferenceDeckById,
+  buildOfficialReferenceDeckFromCatalog,
+} from './deck-engine/deck-io';
 export type { StarterPresetMeta } from './deck-engine/deck-io';
 export {
   OFFICIAL_BAN_LIST,

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { OfficialDecksPayload } from '@/types/gundam';
 
 interface JsonSchema {
   $schema?: string;
@@ -437,5 +438,125 @@ describe('JSON Data Contracts (docs/schemas/*.schema.json)', () => {
     }
 
     expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('validates data/decks.json against decks.schema.json with unique ids/slugs and positive integer quantities', () => {
+    const decksSchema = loadJson<JsonSchema>('docs', 'schemas', 'decks.schema.json');
+    expect(decksSchema.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
+
+    const payload = loadJson<OfficialDecksPayload>('data', 'decks.json');
+
+    expect(validateSchema(payload, decksSchema, decksSchema)).toEqual([]);
+    expect(payload.decks.length).toBeGreaterThanOrEqual(1);
+
+    const seenIds = new Set<string>();
+    const seenSlugs = new Set<string>();
+    for (const deck of payload.decks) {
+      expect(seenIds.has(deck.id), `Duplicate deck id: ${deck.id}`).toBe(false);
+      expect(seenSlugs.has(deck.slug), `Duplicate deck slug: ${deck.slug}`).toBe(false);
+      seenIds.add(deck.id);
+      seenSlugs.add(deck.slug);
+
+      for (const listName of ['mainDeck', 'resourceDeck'] as const) {
+        const seenCards = new Set<string>();
+        for (const entry of deck[listName]) {
+          expect(Number.isInteger(entry.qty) && entry.qty >= 1, `${deck.id}.${listName}[${entry.cardNo}] invalid qty ${entry.qty}`).toBe(true);
+          expect(seenCards.has(entry.cardNo), `Duplicate cardNo ${entry.cardNo} in ${deck.id}.${listName}`).toBe(false);
+          seenCards.add(entry.cardNo);
+        }
+      }
+    }
+  });
+
+  it('verifies every cardNo in data/decks.json exists in data/collections/*.json and standard lists total 50 Main Deck copies', () => {
+    const collectionsDir = path.join(process.cwd(), 'data', 'collections');
+    const knownCardNos = new Set<string>();
+    for (const file of fs.readdirSync(collectionsDir).filter((f) => f.endsWith('.json'))) {
+      const shard = loadJson<{ cards: Array<{ cardNo: string }> }>('data', 'collections', file);
+      for (const card of shard.cards) {
+        knownCardNos.add(card.cardNo);
+      }
+    }
+    expect(knownCardNos.size).toBeGreaterThan(0);
+
+    const payload = loadJson<OfficialDecksPayload>('data', 'decks.json');
+
+    const missingRefs: string[] = [];
+    let standardCount = 0;
+
+    for (const deck of payload.decks) {
+      for (const entry of [...deck.mainDeck, ...deck.resourceDeck]) {
+        if (!knownCardNos.has(entry.cardNo)) {
+          missingRefs.push(`${deck.id}:${entry.cardNo}`);
+        }
+      }
+
+      if (deck.format === 'standard') {
+        standardCount += 1;
+        const mainTotal = deck.mainDeck.reduce((sum, entry) => sum + entry.qty, 0);
+        expect(mainTotal, `Standard deck ${deck.id} Main Deck total must equal 50`).toBe(50);
+      }
+    }
+
+    expect(standardCount).toBeGreaterThan(0);
+    expect(missingRefs).toEqual([]);
+  });
+
+  it('rejects malformed data/decks.json payloads (negative contract checks)', () => {
+    const decksSchema = loadJson<JsonSchema>('docs', 'schemas', 'decks.schema.json');
+    const sample = loadJson<{ decks: Array<Record<string, unknown>> }>('data', 'decks.json');
+
+    // Unexpected top-level property
+    expect(validateSchema({ ...sample, unexpectedTopLevel: true }, decksSchema, decksSchema).length).toBeGreaterThan(0);
+
+    // Invalid format enum
+    const badFormat = structuredClone(sample);
+    badFormat.decks[0].format = 'commander';
+    expect(validateSchema(badFormat, decksSchema, decksSchema).length).toBeGreaterThan(0);
+
+    // Invalid category enum
+    const badCategory = structuredClone(sample);
+    badCategory.decks[0].category = 'competitive-meta';
+    expect(validateSchema(badCategory, decksSchema, decksSchema).length).toBeGreaterThan(0);
+
+    // Invalid color enum (non-existent color and Colorless)
+    for (const invalidColors of [['Yellow'], ['Colorless']]) {
+      const badColor = structuredClone(sample);
+      badColor.decks[0].colors = invalidColors;
+      expect(validateSchema(badColor, decksSchema, decksSchema).length).toBeGreaterThan(0);
+    }
+
+    // Unexpected additional property on deck entry
+    const badDeckExtra = structuredClone(sample);
+    badDeckExtra.decks[0].unexpectedDeckProp = 'nope';
+    expect(validateSchema(badDeckExtra, decksSchema, decksSchema).length).toBeGreaterThan(0);
+
+    // Unexpected additional property on card entry
+    const badCardExtra = structuredClone(sample);
+    const firstMain = (badCardExtra.decks[0].mainDeck as Array<Record<string, unknown>>)[0];
+    firstMain.unexpectedCardProp = true;
+    expect(validateSchema(badCardExtra, decksSchema, decksSchema).length).toBeGreaterThan(0);
+
+    // Non-positive or non-integer qty
+    for (const invalidQty of [0, -2, 1.5]) {
+      const badQty = structuredClone(sample);
+      (badQty.decks[0].mainDeck as Array<Record<string, unknown>>)[0].qty = invalidQty;
+      expect(validateSchema(badQty, decksSchema, decksSchema).length).toBeGreaterThan(0);
+    }
+
+    // Missing required deck property
+    const missingSourceUrl = structuredClone(sample);
+    delete missingSourceUrl.decks[0].sourceUrl;
+    expect(validateSchema(missingSourceUrl, decksSchema, decksSchema).length).toBeGreaterThan(0);
+
+    // Invalid publishedAt date format
+    const badDate = structuredClone(sample);
+    badDate.decks[0].publishedAt = 'October 30, 2026';
+    expect(validateSchema(badDate, decksSchema, decksSchema).length).toBeGreaterThan(0);
+
+    // Invalid optional setCode format
+    const badSetCode = structuredClone(sample);
+    badSetCode.decks[0].setCode = 'invalid-set';
+    expect(validateSchema(badSetCode, decksSchema, decksSchema).length).toBeGreaterThan(0);
   });
 });

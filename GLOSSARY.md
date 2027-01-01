@@ -164,4 +164,6 @@ _Avoid_: Dead slot, synergy-less card
 A high-level or high-cost Main Deck card (`Lv. 5+` or `Cost 4+`) whose **Effect Prerequisites** or synergy requirements lack deck support, or that sits in a deck with insufficient early-game enablers (`Cost <= 2` plays or Resource acceleration).
 _Avoid_: Brick card, top-end trap
 
-
+**Official Reference Deck**:
+A static, schema-validated sample or prebuilt deck synced offline from the official Gundam Card Game website into `data/decks.json` and exposed as an optional loadable preset and regression fixture. Strictly separate from competitive meta matchups, it is not required to satisfy current tournament **Deck Legality**.
+_Avoid_: Meta archetype, Golden deck, Tournament list

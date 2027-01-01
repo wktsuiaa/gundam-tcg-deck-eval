@@ -1,4 +1,16 @@
-import type { CardColor, DeckEntry, GundamCardPrint, SavedDeck } from '@/types/gundam';
+import type {
+  CardColor,
+  DeckEntry,
+  GundamCardPrint,
+  GundamPackage,
+  OfficialDeckCardEntry,
+  OfficialDecksPayload,
+  OfficialReferenceDeck,
+  SavedDeck,
+} from '@/types/gundam';
+import packagesData from '@/data/packages.json';
+import officialDecksData from '@/data/decks.json';
+import { resolveCardMap } from './deck-validation';
 import { MAIN_DECK_TYPES } from './shared';
 import { DEFAULT_BLUEPRINT } from './strategy-meta';
 
@@ -138,26 +150,191 @@ export interface StarterPresetMeta {
   subtitle: string;
 }
 
-export const STARTER_PRESETS: StarterPresetMeta[] = [
-  { code: 'ST01', name: 'ST01 Heroic Beginnings', colors: ['Blue', 'White'], subtitle: 'White Base Repair & Link Control' },
-  { code: 'ST02', name: 'ST02 Wings of Advance', colors: ['Green', 'Blue'], subtitle: 'Operation Meteor Ramp & Tempo' },
-  { code: 'ST03', name: "ST03 Zeon's Rush", colors: ['Red', 'Green'], subtitle: 'Zeon Aggro & Early Breach' },
-  { code: 'ST04', name: 'ST04 SEED Strike', colors: ['White', 'Red'], subtitle: 'ZAFT / Archangel Link Midrange' },
-  { code: 'ST05', name: 'ST05 Iron Bloom', colors: ['Purple', 'White'], subtitle: 'Tekkadan Disruption & Recursion' },
-  { code: 'ST06', name: 'ST06 Clan Unity', colors: ['Red', 'Blue'], subtitle: 'Clan Link Tempo' },
-];
+const CATALOG_PACKAGES = packagesData as GundamPackage[];
+const OFFICIAL_DECKS_PAYLOAD = officialDecksData as OfficialDecksPayload;
+
+/**
+ * Official Reference Decks synced from the official Gundam Card Game website (`data/decks.json`).
+ * Strictly reference presets / test fixtures — never mixed into competitive `META_ARCHETYPES`.
+ */
+export const OFFICIAL_REFERENCE_DECKS: OfficialReferenceDeck[] = OFFICIAL_DECKS_PAYLOAD.decks;
+
+// shortcut: curated metadata covers ST01-ST14 only, so uncurated ST15+ packages without a synced official starter list start with empty colors; upgrade by inferring colors from package cards or syncing official starter lists when new sets release.
+const STARTER_PRESET_CURATED_META: Record<string, { colors: CardColor[]; subtitle: string }> = {
+  ST01: { colors: ['Blue', 'White'], subtitle: 'White Base Repair & Link Control' },
+  ST02: { colors: ['Green', 'Blue'], subtitle: 'Operation Meteor Ramp & Tempo' },
+  ST03: { colors: ['Red', 'Green'], subtitle: 'Zeon Aggro & Early Breach' },
+  ST04: { colors: ['White', 'Red'], subtitle: 'ZAFT / Archangel Link Midrange' },
+  ST05: { colors: ['Purple', 'White'], subtitle: 'Tekkadan Disruption & Recursion' },
+  ST06: { colors: ['Red', 'Green'], subtitle: 'Clan Link Tempo' },
+  ST07: { colors: ['Purple', 'Green'], subtitle: 'Celestial Being GN Drive Midrange' },
+  ST08: { colors: ['Red', 'Blue'], subtitle: 'Mafty & Federation High-Mobility Tempo' },
+  ST09: { colors: ['Purple', 'White'], subtitle: 'Minerva Squad & Orb Link Midrange' },
+  ST10: { colors: ['Blue', 'White'], subtitle: 'G Generation Cross-Era Tactical Synergy' },
+  ST11: { colors: ['Blue', 'Purple'], subtitle: 'Marine Amphibious Pressure & Control' },
+  ST12: { colors: ['Red', 'Purple'], subtitle: 'White Fang & Banshee Aggressive Disruption' },
+  ST13: { colors: ['Green', 'Red'], subtitle: 'Neo Zeon & Academy Link Barrage' },
+  ST14: { colors: ['White', 'Green'], subtitle: 'Titans & Unicorn Heavy Attrition' },
+};
+
+const STARTER_CODE_RE = /^ST(\d+)$/;
+
+function formatStarterPresetName(pkg: GundamPackage): string {
+  const suffix = `[${pkg.code}]`;
+  const trimmed = pkg.name.endsWith(suffix)
+    ? pkg.name.slice(0, -suffix.length).trim()
+    : pkg.name.trim();
+  return `${pkg.code} ${trimmed}`;
+}
+
+export function deriveStarterPresetsFromPackages(
+  packages: GundamPackage[],
+  officialDecks: OfficialReferenceDeck[] = OFFICIAL_REFERENCE_DECKS
+): StarterPresetMeta[] {
+  return packages
+    .filter((pkg) => pkg.category === 'Starter Deck' && STARTER_CODE_RE.test(pkg.code))
+    .sort((a, b) => Number(a.code.slice(2)) - Number(b.code.slice(2)))
+    .map((pkg) => {
+      const curated = STARTER_PRESET_CURATED_META[pkg.code];
+      if (curated) {
+        return {
+          code: pkg.code,
+          name: formatStarterPresetName(pkg),
+          colors: [...curated.colors],
+          subtitle: curated.subtitle,
+        };
+      }
+      const officialStarter = officialDecks.find(
+        (d) => d.category === 'starter' && d.setCode === pkg.code
+      );
+      return {
+        code: pkg.code,
+        name: formatStarterPresetName(pkg),
+        colors: officialStarter ? [...officialStarter.colors] : [],
+        subtitle: officialStarter?.title || 'Starter Deck Preset',
+      };
+    });
+}
+
+export const STARTER_PRESETS: StarterPresetMeta[] = deriveStarterPresetsFromPackages(
+  CATALOG_PACKAGES,
+  OFFICIAL_REFERENCE_DECKS
+);
+
+function pickResourceCard(
+  allCards: GundamCardPrint[],
+  preferredPackageCode?: string
+): GundamCardPrint | undefined {
+  const resources = allCards.filter((c) => c.type === 'RESOURCE');
+  if (resources.length === 0) return undefined;
+  if (preferredPackageCode) {
+    const prefix = `${preferredPackageCode}-`;
+    const inPackage = resources.filter(
+      (c) => c.packageCodes.includes(preferredPackageCode) || c.cardNo.startsWith(prefix)
+    );
+    const preferred = inPackage.find((c) => !c.isParallel) ?? inPackage[0];
+    if (preferred) return preferred;
+  }
+  return resources.find((c) => !c.isParallel) ?? resources[0];
+}
+
+function resolveResourceDeckEntries(
+  officialResources: OfficialDeckCardEntry[],
+  allCards: GundamCardPrint[],
+  cardByNo: Map<string, GundamCardPrint>,
+  preferredPackageCode?: string
+): DeckEntry[] {
+  if (officialResources.length > 0) {
+    const resolved: DeckEntry[] = [];
+    let allMatched = true;
+    for (const entry of officialResources) {
+      const card = cardByNo.get(entry.cardNo);
+      if (!card || entry.qty <= 0) {
+        allMatched = false;
+        break;
+      }
+      resolved.push({ cardNo: card.cardNo, printId: card.printId, qty: entry.qty });
+    }
+    if (allMatched && resolved.length > 0) return resolved;
+  }
+  const fallbackResource = pickResourceCard(allCards, preferredPackageCode);
+  return fallbackResource
+    ? [{ cardNo: fallbackResource.cardNo, printId: fallbackResource.printId, qty: 10 }]
+    : [];
+}
+
+function capCardsToTwoColors(
+  cards: GundamCardPrint[],
+  preferredColors: CardColor[]
+): GundamCardPrint[] {
+  const colorCounts = new Map<CardColor, number>();
+  for (const card of cards) {
+    if (card.color === 'Colorless') continue;
+    colorCounts.set(card.color, (colorCounts.get(card.color) ?? 0) + 1);
+  }
+  if (colorCounts.size <= 2) return cards;
+
+  const preferredTwo = preferredColors.filter((c) => c !== 'Colorless' && colorCounts.has(c)).slice(0, 2);
+  const allowed =
+    preferredTwo.length === 2
+      ? new Set<CardColor>(preferredTwo)
+      : new Set<CardColor>(
+          [...colorCounts.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 2)
+            .map(([color]) => color)
+        );
+  return cards.filter((c) => c.color === 'Colorless' || allowed.has(c.color));
+}
 
 export function buildStarterDeckFromCatalog(
   presetCode: string,
   allCards: GundamCardPrint[]
 ): SavedDeck {
   const preset = STARTER_PRESETS.find((p) => p.code === presetCode) ?? STARTER_PRESETS[0];
-  const prefix = `${preset.code}-`;
-  const stCards = allCards.filter(
-    (c) => c.cardNo.startsWith(prefix) && !c.isParallel && MAIN_DECK_TYPES.has(c.type)
-  );
-  const resCard = allCards.find((c) => c.type === 'RESOURCE');
+  const { byCardNo: cardByNo } = resolveCardMap(allCards);
 
+  const officialStarter = OFFICIAL_REFERENCE_DECKS.find(
+    (d) => d.category === 'starter' && d.setCode === preset.code
+  );
+  if (officialStarter && officialStarter.mainDeck.length > 0) {
+    const exactMain: DeckEntry[] = [];
+    let allResolved = true;
+    for (const entry of officialStarter.mainDeck) {
+      const card = cardByNo.get(entry.cardNo);
+      if (!card || !MAIN_DECK_TYPES.has(card.type) || entry.qty <= 0) {
+        allResolved = false;
+        break;
+      }
+      exactMain.push({ cardNo: card.cardNo, printId: card.printId, qty: entry.qty });
+    }
+    if (allResolved) {
+      return {
+        id: `starter-${preset.code}-${Date.now()}`,
+        name: preset.name,
+        updatedAt: new Date().toISOString(),
+        mainDeck: exactMain,
+        resourceDeck: resolveResourceDeckEntries(
+          officialStarter.resourceDeck,
+          allCards,
+          cardByNo,
+          preset.code
+        ),
+      };
+    }
+  }
+
+  const prefix = `${preset.code}-`;
+  const { byCardNo: candidateByNo } = resolveCardMap(
+    allCards.filter(
+      (card) =>
+        MAIN_DECK_TYPES.has(card.type) &&
+        (card.cardNo.startsWith(prefix) || card.packageCodes.includes(preset.code))
+    )
+  );
+  const stCards = capCardsToTwoColors([...candidateByNo.values()], preset.colors);
+
+  // shortcut: rarity-weighted copy counts (LR=2, R=3, others=4) with round-robin top-up approximate unshipped starter decklists rather than exact retail ratios; upgrade when official starter decklists for ST05-ST08 and ST10-ST14+ are published and synced into data/decks.json.
   const mainDeck: DeckEntry[] = [];
   let total = 0;
 
@@ -185,6 +362,42 @@ export function buildStarterDeckFromCatalog(
     name: preset.name,
     updatedAt: new Date().toISOString(),
     mainDeck,
-    resourceDeck: resCard ? [{ cardNo: resCard.cardNo, printId: resCard.printId, qty: 10 }] : [],
+    resourceDeck: resolveResourceDeckEntries([], allCards, cardByNo, preset.code),
+  };
+}
+
+export function getOfficialReferenceDeckById(deckId: string): OfficialReferenceDeck | undefined {
+  return OFFICIAL_REFERENCE_DECKS.find((d) => d.id === deckId);
+}
+
+export function buildOfficialReferenceDeckFromCatalog(
+  deckId: string,
+  allCards: GundamCardPrint[]
+): SavedDeck | null {
+  const refDeck = getOfficialReferenceDeckById(deckId);
+  if (!refDeck) return null;
+
+  const { byCardNo: cardByNo } = resolveCardMap(allCards);
+  const mainDeck: DeckEntry[] = [];
+  for (const entry of refDeck.mainDeck) {
+    const card = cardByNo.get(entry.cardNo);
+    if (card && entry.qty > 0) {
+      mainDeck.push({ cardNo: card.cardNo, printId: card.printId, qty: entry.qty });
+    }
+  }
+
+  const summarySuffix = refDeck.summary ? ` ${refDeck.summary}` : '';
+  return {
+    id: `official-ref-${refDeck.id}-${Date.now()}`,
+    name: `[Official Ref] ${refDeck.title}`,
+    updatedAt: new Date().toISOString(),
+    mainDeck,
+    resourceDeck: resolveResourceDeckEntries(
+      refDeck.resourceDeck,
+      allCards,
+      cardByNo,
+      refDeck.setCode
+    ),
+    notes: `Official Reference Deck (${refDeck.format}, ${refDeck.publishedAt}).${summarySuffix} Source: ${refDeck.sourceUrl}`,
   };
 }

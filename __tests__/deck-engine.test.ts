@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { GundamCardPrint, StrategyBlueprint } from '@/types/gundam';
+import type { GundamCardPrint, OfficialDecksPayload, PacingTier, StrategyBlueprint } from '@/types/gundam';
 import { compileCardEffect, evaluatePrerequisiteOdds, type CompiledCardEffect, type EffectShardFile } from '@/lib/effect-parser';
 import { doesPilotLinkUnit } from '@/lib/gundam-keywords';
 import {
   analyzeDeck,
+  buildOfficialReferenceDeckFromCatalog,
+  buildStarterDeckFromCatalog,
   computeTurnWinChances,
   createBlankCustomDeck,
   DEFAULT_BLUEPRINT,
@@ -21,9 +23,11 @@ import {
   getRecommendedCardsForStrategy,
   META_ARCHETYPES,
   normalizeTraitFocus,
+  OFFICIAL_REFERENCE_DECKS,
   parseDeckFromText,
   resolveCardMap,
   scoreSingleCardSignals,
+  STARTER_PRESETS,
   validateDeck,
   OFFICIAL_BAN_LIST,
   getCardRestrictionStatus,
@@ -890,5 +894,89 @@ describe('Official Banned, Restricted, and Banned Pair Rules', () => {
     );
     expect(feasWithBan.maxCards).toBe(feasCasual.maxCards - 2);
     expect(findBannedPairConflicts(realByCardNo.get('ST05-010')!, new Set(['ST01-010']), realByCardNo, OFFICIAL_BAN_LIST)).toHaveLength(1);
+  });
+});
+
+describe('Starter Decks (ST01–ST14+) & Official Reference Decks Regression Suite', () => {
+  const realCatalog = loadRealCatalog();
+  const { byPrintId, byCardNo } = resolveCardMap(realCatalog);
+  const VALID_PACING_TIERS: readonly PacingTier[] = [
+    'Early Rush',
+    'Midrange Tempo',
+    'Late-Game Control',
+    'Ramp / Combo',
+  ];
+  const HEXAGON_KEYS = ['aggro', 'defense', 'attack', 'liquidity', 'synergy', 'control'] as const;
+  const EXPECTED_STARTER_CODES = Array.from(
+    { length: 14 },
+    (_, i) => `ST${String(i + 1).padStart(2, '0')}`
+  );
+  const sumQty = (entries: { qty: number }[]) => entries.reduce((sum, entry) => sum + entry.qty, 0);
+
+  it('analyzes all available Starter Decks (ST01–ST14+) with valid 50+10 counts, finite Hexagon scores, and non-empty Deck Tactical Profile', () => {
+    const presetCodes = STARTER_PRESETS.map((p) => p.code);
+    for (const code of EXPECTED_STARTER_CODES) {
+      expect(presetCodes, `Missing Starter Deck preset ${code}`).toContain(code);
+    }
+
+    for (const preset of STARTER_PRESETS) {
+      const deck = buildStarterDeckFromCatalog(preset.code, realCatalog);
+      expect(sumQty(deck.mainDeck), `${preset.code} Main Deck count`).toBe(50);
+      expect(sumQty(deck.resourceDeck), `${preset.code} Resource Deck count`).toBe(10);
+
+      const analysis = analyzeDeck(deck, byPrintId, byCardNo);
+      for (const axis of HEXAGON_KEYS) {
+        const value = analysis.hexagon[axis];
+        expect(Number.isFinite(value), `${preset.code} hexagon.${axis} must be finite`).toBe(true);
+        expect(value, `${preset.code} hexagon.${axis} >= 0`).toBeGreaterThanOrEqual(0);
+        expect(value, `${preset.code} hexagon.${axis} <= 100`).toBeLessThanOrEqual(100);
+      }
+
+      expect(analysis.styles.length, `${preset.code} Deck Tactical Profile styles`).toBeGreaterThan(0);
+      expect(analysis.styles.length).toBeLessThanOrEqual(3);
+      expect(VALID_PACING_TIERS).toContain(analysis.pacing);
+      expect(analysis.breakdowns).toHaveLength(6);
+      expect(analysis.matchups).toHaveLength(META_ARCHETYPES.length);
+    }
+  });
+
+  it('hydrates and analyzes all ingested Official Reference Decks cleanly while keeping META_ARCHETYPES strictly separate', () => {
+    const decksPayload = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), 'data', 'decks.json'), 'utf8')
+    ) as OfficialDecksPayload;
+    expect(OFFICIAL_REFERENCE_DECKS.length).toBeGreaterThanOrEqual(58);
+    expect(OFFICIAL_REFERENCE_DECKS).toHaveLength(decksPayload.decks.length);
+
+    const metaNames = META_ARCHETYPES.map((a) => a.name);
+    const metaNameSet = new Set(metaNames);
+
+    for (const refDeck of OFFICIAL_REFERENCE_DECKS) {
+      expect(metaNameSet.has(refDeck.id), `${refDeck.id} must not appear in META_ARCHETYPES`).toBe(false);
+      expect(metaNameSet.has(refDeck.title), `${refDeck.title} must not appear in META_ARCHETYPES`).toBe(false);
+
+      const hydrated = buildOfficialReferenceDeckFromCatalog(refDeck.id, realCatalog);
+      expect(hydrated, `${refDeck.id} failed to hydrate`).not.toBeNull();
+      const expectedMainCount = sumQty(refDeck.mainDeck);
+      expect(expectedMainCount, `${refDeck.id} source Main Deck count`).toBeGreaterThan(0);
+      expect(sumQty(hydrated!.mainDeck), `${refDeck.id} Main Deck count`).toBe(expectedMainCount);
+      if (refDeck.format === 'standard') {
+        expect(sumQty(hydrated!.mainDeck), `${refDeck.id} Standard Main Deck count`).toBe(50);
+      }
+      expect(sumQty(hydrated!.resourceDeck), `${refDeck.id} Resource Deck count`).toBe(10);
+
+      // Guardrail: never assert tournament banlist Deck Legality or golden meta win-rates on Official Reference Decks.
+      const analysis = analyzeDeck(hydrated!, byPrintId, byCardNo);
+      for (const axis of HEXAGON_KEYS) {
+        const value = analysis.hexagon[axis];
+        expect(Number.isFinite(value), `${refDeck.id} hexagon.${axis} must be finite`).toBe(true);
+        expect(value, `${refDeck.id} hexagon.${axis} >= 0`).toBeGreaterThanOrEqual(0);
+        expect(value, `${refDeck.id} hexagon.${axis} <= 100`).toBeLessThanOrEqual(100);
+      }
+
+      expect(analysis.styles.length, `${refDeck.id} Deck Tactical Profile styles`).toBeGreaterThan(0);
+      expect(VALID_PACING_TIERS).toContain(analysis.pacing);
+      expect(analysis.matchups).toHaveLength(META_ARCHETYPES.length);
+      expect(analysis.matchups.map((m) => m.opponentName)).toEqual(metaNames);
+    }
   });
 });

@@ -2,12 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GundamCardPrint, SavedDeck } from '@/types/gundam';
-import { compileCardEffect, type EffectShardFile } from '@/lib/effect-parser';
+import { compileCardEffect, type CompiledCardEffect, type EffectShardFile } from '@/lib/effect-parser';
 import {
   buildDeckSelectionRationale,
   buildDeckSynergyGraph,
+  buildOfficialReferenceDeckFromCatalog,
   buildStarterDeckFromCatalog,
+  OFFICIAL_REFERENCE_DECKS,
   resolveCardMap,
+  STARTER_PRESETS,
 } from '@/lib/deck-engine';
 
 function makeCard(overrides: Partial<GundamCardPrint>): GundamCardPrint {
@@ -441,6 +444,97 @@ describe('buildDeckSelectionRationale', () => {
     expect(unitItem.reasons.some((r) => r.includes('Amuro Ray'))).toBe(true);
     expect(pilotItem.role).toBe('Link Pilot');
     expect(pilotItem.reasons.some((r) => r.includes('Gundam'))).toBe(true);
+  });
+});
+
+function loadRealCatalog(): GundamCardPrint[] {
+  const effectsDir = path.join(process.cwd(), 'data', 'effects');
+  const effectsByCardNo = new Map<string, CompiledCardEffect>();
+  for (const file of fs.readdirSync(effectsDir).filter((f) => f.endsWith('.json')).sort()) {
+    const shard = JSON.parse(fs.readFileSync(path.join(effectsDir, file), 'utf8')) as EffectShardFile;
+    for (const [cardNo, eff] of Object.entries(shard.effects ?? {})) {
+      effectsByCardNo.set(cardNo, eff);
+    }
+  }
+
+  const colDir = path.join(process.cwd(), 'data', 'collections');
+  const cards: GundamCardPrint[] = [];
+  for (const file of fs.readdirSync(colDir).filter((f) => f.endsWith('.json')).sort()) {
+    const raw = JSON.parse(fs.readFileSync(path.join(colDir, file), 'utf8')) as {
+      cards?: GundamCardPrint[];
+    };
+    for (const card of raw.cards ?? []) {
+      const compiledEffect = effectsByCardNo.get(card.cardNo);
+      cards.push(compiledEffect ? { ...card, compiledEffect } : card);
+    }
+  }
+  return cards;
+}
+
+describe('Synergy Graph Regression across ST01–ST14+ Starter Decks and Official Reference Decks', () => {
+  const realCatalog = loadRealCatalog();
+  const { byPrintId, byCardNo } = resolveCardMap(realCatalog);
+  const EXPECTED_STARTER_CODES = Array.from(
+    { length: 14 },
+    (_, i) => `ST${String(i + 1).padStart(2, '0')}`
+  );
+
+  function assertValidSynergyGraph(label: string, deck: SavedDeck) {
+    const graph = buildDeckSynergyGraph(deck, byPrintId, byCardNo);
+    const uniqueMainCards = new Set(deck.mainDeck.filter((e) => e.qty > 0).map((e) => e.cardNo));
+
+    expect(graph.nodes.length, `${label} node count > 0`).toBeGreaterThan(0);
+    expect(graph.nodes.length, `${label} matches unique Main Deck cards`).toBe(uniqueMainCards.size);
+
+    const nodeIds = new Set<string>();
+    for (const node of graph.nodes) {
+      expect(uniqueMainCards.has(node.id), `${label} node ${node.id} in Main Deck`).toBe(true);
+      expect(Number.isFinite(node.position.x), `${label} node ${node.id} x finite`).toBe(true);
+      expect(Number.isFinite(node.position.y), `${label} node ${node.id} y finite`).toBe(true);
+      nodeIds.add(node.id);
+    }
+    expect(nodeIds.size).toBe(graph.nodes.length);
+
+    for (const edge of graph.edges) {
+      expect(nodeIds.has(edge.source), `${label} edge source ${edge.source} exists`).toBe(true);
+      expect(nodeIds.has(edge.target), `${label} edge target ${edge.target} exists`).toBe(true);
+      expect(edge.source, `${label} no self-loop`).not.toBe(edge.target);
+    }
+
+    const standaloneNodes = graph.nodes.filter((n) => n.podKind === 'STANDALONE');
+    const podIndices = new Set(
+      graph.nodes.filter((n) => n.podKind !== 'STANDALONE').map((n) => n.podIndex)
+    );
+
+    expect(graph.summary.nodeCount).toBe(graph.nodes.length);
+    expect(graph.summary.edgeCount).toBe(graph.edges.length);
+    expect(graph.summary.standaloneCount).toBe(standaloneNodes.length);
+    expect(graph.summary.podCount).toBe(podIndices.size);
+    expect(graph.summary.errorCount).toBe(graph.flaws.filter((f) => f.severity === 'error').length);
+    expect(graph.summary.warningCount).toBe(graph.flaws.filter((f) => f.severity === 'warning').length);
+    expect(graph.summary.infoCount).toBe(graph.flaws.filter((f) => f.severity === 'info').length);
+  }
+
+  it('builds valid Synergy Graphs across all available Starter Decks (ST01–ST14+)', () => {
+    const presetCodes = STARTER_PRESETS.map((p) => p.code);
+    for (const code of EXPECTED_STARTER_CODES) {
+      expect(presetCodes, `Missing Starter Deck preset ${code}`).toContain(code);
+    }
+
+    for (const preset of STARTER_PRESETS) {
+      const deck = buildStarterDeckFromCatalog(preset.code, realCatalog);
+      assertValidSynergyGraph(preset.code, deck);
+    }
+  });
+
+  it('builds valid Synergy Graphs across all ingested Official Reference Decks', () => {
+    expect(OFFICIAL_REFERENCE_DECKS.length).toBeGreaterThanOrEqual(58);
+
+    for (const refDeck of OFFICIAL_REFERENCE_DECKS) {
+      const deck = buildOfficialReferenceDeckFromCatalog(refDeck.id, realCatalog);
+      expect(deck, `${refDeck.id} failed to hydrate`).not.toBeNull();
+      assertValidSynergyGraph(refDeck.id, deck!);
+    }
   });
 });
 
