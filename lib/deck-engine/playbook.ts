@@ -156,12 +156,12 @@ export function generateDeckPlaybook(
       : 'Keep if you open your lowest-cost Units (Cost ≤ 3) plus a Resource or Base card.',
   ];
   if (liquidityCards.length > 0) {
-    keepRules.push('Keep hands pairing an early Unit with a Card Liquidity card (draw/search) to smooth midgame turns.');
+    keepRules.push('Keep hands pairing an early Unit with a Card & Resource Flow card (draw/search) to smooth midgame turns.');
   }
   if (linkCombos.length > 0) {
     keepRules.push(`Keep if you hold a matching Link pair (${linkCombos[0].title}) alongside a playable Turn 2–3 curve.`);
   }
-  if (pacing === 'Ramp / Combo') {
+  if (pacing === 'Ramp / Late Boss') {
     keepRules.push('Prioritize keeping any Resource ramp card to hit Lv. 5–6 ahead of schedule.');
   }
 
@@ -173,18 +173,21 @@ export function generateDeckPlaybook(
 
   let primaryObjective = 'Control board tempo through efficient trades and Linked Unit spikes, then close out Shields.';
   let advantageMechanism = 'Balanced card-for-card value and timely Pilot pairings.';
-  if (styles.includes('Rush / Aggro') || pacing === 'Early Rush') {
-    primaryObjective = 'Apply relentless Turn 1–4 Shield pressure using low-cost attackers and <Breach> / <First Strike>.';
+  if (styles.includes('Rush / Aggro') || pacing === 'Fast / Early Rush') {
+    primaryObjective = 'Apply relentless Turn 1–4 Shield pressure using low-cost attackers and Combat Mobility.';
     advantageMechanism = 'Forces opponents into unfavorable blocks before their high-Lv Units come online.';
   } else if (styles.includes('Burn / Ping')) {
-    primaryObjective = 'Chip Shields and Units with direct damage and attack triggers while staying ahead on board.';
+    primaryObjective = 'Chip Shields and Units with Direct Damage and Attack triggers while staying ahead on board.';
     advantageMechanism = 'Effect damage bypasses blockers and turns every attack into extra value.';
+  } else if (styles.includes('Trash / Sacrifice')) {
+    primaryObjective = 'Fuel the Trash and trigger Self-Sacrifice or Death Trigger chains to recur high-value payoffs.';
+    advantageMechanism = 'Converts expendable bodies and milled cards into recurring board and removal advantages.';
   } else if (styles.includes('Midrange / Value')) {
-    primaryObjective = 'Out-resource the opponent via superior Card Liquidity, never missing curve drops.';
-    advantageMechanism = 'Continuous draw & deck filtering generates +2 to +4 card advantage by midgame.';
+    primaryObjective = 'Out-resource the opponent via superior Card & Resource Flow, never missing curve drops.';
+    advantageMechanism = 'Continuous draw and deck filtering generate +2 to +4 card advantage by midgame.';
   } else if (styles.includes('Control / Attrition')) {
-    primaryObjective = 'Stabilize with <Blocker>, <Repair> and removal, turning combat into free attrition.';
-    advantageMechanism = 'Opponent runs out of attackers while your Units heal back and Link payoffs are denied.';
+    primaryObjective = 'Stabilize with Blocker & Ready, Repair & Heal, and removal, turning combat into free attrition.';
+    advantageMechanism = 'Opponent runs out of attackers while your Units recover and Link payoffs are denied.';
   } else if (styles.includes('Link / Synergy Combo')) {
     primaryObjective = 'Assemble Link Unit + Pilot pairs to trigger massive 【When Linked】 swing turns.';
     advantageMechanism = 'Combined Unit+Pilot stats and dual triggers create 2-for-1 tempo swings.';

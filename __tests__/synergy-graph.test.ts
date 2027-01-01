@@ -420,11 +420,9 @@ describe('buildDeckSelectionRationale', () => {
     const { deck, byPrintId, byCardNo } = buildTestDeck([gundam, amuro]);
     deck.strategyBlueprint = {
       colors: ['Blue'],
-      pacing: 'Midrange Tempo',
       styles: ['Link / Synergy Combo'],
-      effectStyles: [],
       traitFocus: ['White Base Team'],
-      targetHexagon: { aggro: 50, defense: 50, attack: 50, liquidity: 50, synergy: 80, control: 50 },
+      targetHexagon: { earlySpeed: 50, firepower: 50, defense: 50, flow: 50, synergy: 80, control: 50 },
       constraints: {
         allowedPackageCodes: [],
         maxCopiesPerCard: 4,
@@ -441,8 +439,10 @@ describe('buildDeckSelectionRationale', () => {
     const unitItem = rationale.items.find((i) => i.card.cardNo === 'U-300')!;
     const pilotItem = rationale.items.find((i) => i.card.cardNo === 'P-300')!;
     expect(unitItem.role).toBe('Link Core Unit');
+    expect(unitItem.tier1Partners.some((p) => p.cardNo === 'P-300')).toBe(true);
     expect(unitItem.reasons.some((r) => r.includes('Amuro Ray'))).toBe(true);
     expect(pilotItem.role).toBe('Link Pilot');
+    expect(pilotItem.tier1Partners.some((p) => p.cardNo === 'U-300')).toBe(true);
     expect(pilotItem.reasons.some((r) => r.includes('Gundam'))).toBe(true);
   });
 });

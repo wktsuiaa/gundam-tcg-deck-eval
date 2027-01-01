@@ -1,4 +1,5 @@
-import type { EffectStyleTag, GundamCardPrint } from '@/types/gundam';
+import type { EffectStyleTag, GundamCardPrint, HexagonAxes } from '@/types/gundam';
+import { isCommandPilot } from '@/lib/gundam-keywords';
 import {
   ATTACK_KEYWORDS,
   extractEffectStyles,
@@ -6,13 +7,22 @@ import {
   PAIR_TIMINGS,
   type EffectCondition,
   type EffectStep,
+  type RuleHit,
 } from '@/lib/effect-parser';
 import { getAbilitySteps, getAbilityTimings } from '@/lib/cfg-parser';
+import { CARD_AXIS_RULES, type CardAxisContext, type CardAxisRule } from './card-axis-rules';
 import { clamp } from './shared';
+
+export { CARD_AXIS_RULES };
+export type { CardAxisContext, CardAxisRule };
 
 export function hasDensityGateCondition(cond: EffectCondition | undefined): boolean {
   if (!cond) return false;
-  if (cond.kind === 'DEPLOYED_FROM_ZONE' || cond.kind === 'TRASH_COUNT_AT_LEAST' || cond.kind === 'DEVELOPMENT_EXILE') {
+  if (
+    cond.kind === 'DEPLOYED_FROM_ZONE' ||
+    cond.kind === 'TRASH_COUNT_AT_LEAST' ||
+    cond.kind === 'DEVELOPMENT_EXILE'
+  ) {
     return true;
   }
   if (cond.kind === 'ALL_OF' || cond.kind === 'ANY_OF') {
@@ -46,11 +56,86 @@ export function detectEffectStyles(card: GundamCardPrint): EffectStyleTag[] {
   return extractEffectStyles(parsed);
 }
 
+function emptyAxes(): HexagonAxes {
+  return { earlySpeed: 0, firepower: 0, defense: 0, flow: 0, synergy: 0, control: 0 };
+}
+
+function emptyAxisHits(): Record<keyof HexagonAxes, RuleHit[]> {
+  return { earlySpeed: [], firepower: [], defense: [], flow: [], synergy: [], control: [] };
+}
+
+export interface CardAxisSignalEvaluation {
+  points: HexagonAxes;
+  unconditionalPoints: HexagonAxes;
+  lockedPoints: HexagonAxes;
+  axisHits: Record<keyof HexagonAxes, RuleHit[]>;
+  effectStyles: EffectStyleTag[];
+  hasAttackTrigger: boolean;
+  hasConditionalGate: boolean;
+}
+
+/** Evaluates a card against CARD_AXIS_RULES, scaling effect-locked rules by deck reliability (0–1). */
+export function evaluateCardAxisSignals(
+  card: GundamCardPrint,
+  reliabilityFactor = 1
+): CardAxisSignalEvaluation {
+  const { parsed, steps } = collectLoweredSteps(card);
+  const effectStyles = detectEffectStyles(card);
+  const styleSet = new Set(effectStyles);
+  const hasAttackTrigger = parsed.abilities.some((ab) => getAbilityTimings(ab).includes('ATTACK'));
+  const hasConditionalGate = steps.length > 0 && steps.every((x) => x.gated);
+  const clampedRel = Math.max(0, Math.min(1, reliabilityFactor));
+
+  const ctx: CardAxisContext = {
+    card,
+    cost: card.cost ?? 0,
+    lv: card.lv ?? 0,
+    ap: card.ap ?? 0,
+    hp: card.hp ?? 0,
+    isPilotLike: card.type === 'PILOT' || isCommandPilot(card),
+    styleSet,
+    hasAttackTrigger,
+  };
+
+  const points = emptyAxes();
+  const unconditionalPoints = emptyAxes();
+  const lockedPoints = emptyAxes();
+  const axisHits = emptyAxisHits();
+
+  for (const rule of CARD_AXIS_RULES) {
+    if (!rule.predicate(ctx)) continue;
+    const weighted = rule.isEffectLocked ? rule.weight * clampedRel : rule.weight;
+    if (rule.isEffectLocked) {
+      lockedPoints[rule.axis] += weighted;
+    } else {
+      unconditionalPoints[rule.axis] += weighted;
+    }
+    points[rule.axis] += weighted;
+    axisHits[rule.axis].push({
+      ruleId: rule.id,
+      label: rule.label,
+      summary: rule.summary,
+      weight: Number(weighted.toFixed(2)),
+      detail: rule.isEffectLocked && clampedRel < 1 ? `reliability=${Math.round(clampedRel * 100)}%` : undefined,
+    });
+  }
+
+  return {
+    points,
+    unconditionalPoints,
+    lockedPoints,
+    axisHits,
+    effectStyles,
+    hasAttackTrigger,
+    hasConditionalGate,
+  };
+}
+
 export interface CardSignalScores {
-  aggro: number;
+  earlySpeed: number;
+  firepower: number;
   defense: number;
-  attack: number;
-  liquidity: number;
+  flow: number;
   synergy: number;
   control: number;
   hasDraw: boolean;
@@ -65,178 +150,46 @@ export interface CardSignalScores {
   hasSupport: boolean;
   hasPing: boolean;
   hasPairTrigger: boolean;
+  hasAttackTrigger: boolean;
   hasConditionalGate: boolean;
   effectStyles: EffectStyleTag[];
 }
 
 export function scoreSingleCardSignals(card: GundamCardPrint): CardSignalScores {
   const { parsed, steps } = collectLoweredSteps(card);
-  const cost = card.cost ?? 2;
-  const ap = card.ap ?? 0;
-  const hp = card.hp ?? 0;
   const effectStyles = detectEffectStyles(card);
+  const styleSet = new Set(effectStyles);
+  const hasConditionalGate = steps.length > 0 && steps.every((x) => x.gated);
+  const evalResult = evaluateCardAxisSignals(card, hasConditionalGate ? 0.5 : 1);
 
-  const hasStep = (pred: (s: EffectStep) => boolean) => steps.some((x) => pred(x.step));
   const hasKeywordNamed = (name: string) =>
     parsed.keywords.some((k) => k.name === name) ||
-    hasStep((s) => s.action === 'GRANT_KEYWORD' && s.keyword.name === name);
-
-  const hasDraw = hasStep((s) => s.action === 'DRAW');
-  const hasSearch = hasStep(
-    (s) =>
-      s.action === 'LOOK_TOP' ||
-      s.action === 'ADD_FROM_TRASH_TO_HAND' ||
-      s.action === 'DEPLOY_FROM_TRASH'
-  );
-  const hasRamp = hasStep(
-    (s) =>
-      s.action === 'ADD_RESOURCE' ||
-      s.action === 'COST_REDUCTION' ||
-      (s.action === 'SET_ACTIVE' && (s.target.cardType === 'RESOURCE' || s.target.cardType === 'EX_RESOURCE'))
-  );
-  const hasRest = hasStep((s) => s.action === 'REST' || s.action === 'FREEZE');
-  const hasPing = hasStep((s) => s.action === 'DEAL_DAMAGE');
-  const hasRemoval = hasStep(
-    (s) => s.action === 'DEAL_DAMAGE' || s.action === 'DESTROY' || s.action === 'BOUNCE' || (s.action === 'MODIFY_AP' && s.delta < 0)
-  );
-
-  const hasRepair = hasKeywordNamed('Repair');
-  const hasBlocker = hasKeywordNamed('Blocker');
-  const hasBreach = hasKeywordNamed('Breach');
-  const hasFirstStrike = hasKeywordNamed('First Strike');
-  const hasHighManeuver = hasKeywordNamed('High-Maneuver');
-  const hasSupport = hasKeywordNamed('Support');
-  const hasPairTrigger = parsed.abilities.some((ab) => getAbilityTimings(ab).some((t) => PAIR_TIMINGS.includes(t)));
-  const hasAttackTrigger = parsed.abilities.some((ab) => getAbilityTimings(ab).includes('ATTACK'));
-  const hasConditionalGate = steps.length > 0 && steps.every((x) => x.gated);
-  const gateMult = hasConditionalGate ? 0.5 : 1;
-
-  let aggro = 0;
-  let defense = 0;
-  let attack = 0;
-  let liquidity = 0;
-  let synergy = 0;
-  let control = 0;
-
-  // Aggro / Pressure
-  if (card.type === 'UNIT') {
-    if (cost <= 2) aggro += 28;
-    else if (cost === 3) aggro += 18;
-    const apEff = cost > 0 ? ap / cost : ap;
-    if (apEff >= 1.5) aggro += 26;
-    else if (apEff >= 1.0) aggro += 14;
-    if (ap >= 4) aggro += 12;
-  } else if (card.type === 'PILOT' && ap >= 2) {
-    aggro += 22;
-  }
-  if (hasBreach) aggro += 28;
-  if (hasFirstStrike) aggro += 22;
-  if (hasHighManeuver) aggro += 22;
-  if (hasAttackTrigger) aggro += 16;
-  if (hasStep((s) => s.action === 'MODIFY_AP' && s.delta > 0)) aggro += 12;
-
-  // Defense / Durability
-  if (card.type === 'UNIT') {
-    const hpEff = cost > 0 ? hp / cost : hp;
-    if (hpEff >= 1.5) defense += 25;
-    else if (hpEff >= 1.1) defense += 14;
-    if (hp >= 5) defense += 15;
-  }
-  if (card.type === 'BASE') defense += 42;
-  if (card.type === 'PILOT' && hp >= 2) defense += 22;
-  if (hasBlocker) defense += 34;
-  if (hasRepair) defense += 32;
-  if (hasStep((s) => s.action === 'DAMAGE_PROOF')) defense += 28;
-  if (hasStep((s) => s.action === 'RECOVER_HP' || s.action === 'ADD_SHIELD_TO_HAND')) defense += 14;
-
-  // Attack / Ping: effect-driven damage, evasion keywords and attack triggers, plus heavy hitters
-  if (hasPing) attack += 40 * gateMult;
-  if (hasBreach) attack += 26;
-  if (hasFirstStrike) attack += 16;
-  if (hasHighManeuver) attack += 22;
-  if (hasKeywordNamed('Suppression')) attack += 22;
-  if (hasAttackTrigger) attack += 20;
-  if (hasStep((s) => s.action === 'MODIFY_AP' && s.delta > 0)) attack += 14;
-  if (card.type === 'UNIT' && ap >= 4) attack += 14;
-  else if (card.type === 'PILOT' && ap >= 2) attack += 10;
-
-  // Card Liquidity
-  if (hasDraw) liquidity += 48 * gateMult;
-  if (hasRamp) liquidity += 30;
-  if (hasSearch) liquidity += 34 * gateMult;
-  if (
-    parsed.abilities.some(
-      (ab) =>
-        ab.kind === 'EFFECT_CLAUSE' &&
-        ab.timings.includes('BURST') &&
-        ab.steps.some((s) => s.action === 'DRAW' || s.action === 'ADD_SELF_TO_HAND')
-    )
-  ) {
-    // Burst self-add preserves card presence without inflating active deck draw velocity
-    if (hasDraw) liquidity += 12;
-  }
-
-  // Synergy / Link
-  if (card.link) synergy += 26;
-  if (card.type === 'PILOT') synergy += 32;
-  if (hasPairTrigger) synergy += 28;
-  if (hasSupport) synergy += 24;
-  if (hasStep((s) => s.action === 'PAIR_SELF_FROM_TRASH')) synergy += 14;
-  if (hasStep((s) => 'target' in s && Boolean(s.target?.trait || s.target?.traits?.length))) synergy += 22;
-
-  // Control / Disruption (with conditional discount on gated effects like ST09-006)
-  if (card.type === 'COMMAND') control += 26;
-  if (hasRest) control += 26 * gateMult;
-  if (hasRemoval) control += 32 * gateMult;
-  if (hasStep((s) => s.action === 'MODIFY_AP' && s.delta < 0)) control += 18 * gateMult;
-  if (hasStep((s) => s.action === 'DESTROY')) control += 20 * gateMult;
-  if (hasStep((s) => s.action === 'BOUNCE')) control += 20 * gateMult;
-  if (
-    parsed.abilities.some(
-      (ab) =>
-        ab.kind === 'EFFECT_CLAUSE' &&
-        ab.timings.includes('BURST') &&
-        ab.steps.some(
-          (s) =>
-            s.action === 'REST' ||
-            s.action === 'DESTROY' ||
-            s.action === 'DEAL_DAMAGE' ||
-            s.action === 'ACTIVATE_MAIN_EFFECT'
-        )
-    )
-  ) {
-    control += 14;
-  }
-  if (hasStep((s) => s.action === 'CANT_ATTACK' || (s.action === 'RESTRICTION' && s.target.owner === 'ENEMY'))) {
-    control += 16 * gateMult;
-  }
-  if (hasStep((s) => s.action === 'RESTRICTION' && s.target.owner === 'SELF')) {
-    defense += 14;
-  }
-  if (hasStep((s) => s.action === 'REDIRECT_ATTACK_TARGET')) {
-    defense += 16;
-  }
+    steps.some((x) => x.step.action === 'GRANT_KEYWORD' && x.step.keyword.name === name);
 
   return {
-    aggro: clamp(aggro),
-    defense: clamp(defense),
-    attack: clamp(attack),
-    liquidity: clamp(liquidity),
-    synergy: clamp(synergy),
-    control: clamp(control),
-    hasDraw,
-    hasSearch,
-    hasRamp,
-    hasRest,
-    hasRemoval,
-    hasRepair,
-    hasBlocker,
-    hasBreach,
-    hasFirstStrike,
-    hasSupport,
-    hasPing,
-    hasPairTrigger,
-    hasConditionalGate,
+    earlySpeed: clamp(evalResult.points.earlySpeed * 18),
+    firepower: clamp(evalResult.points.firepower * 18),
+    defense: clamp(evalResult.points.defense * 18),
+    flow: clamp(evalResult.points.flow * 18),
+    synergy: clamp(evalResult.points.synergy * 18),
+    control: clamp(evalResult.points.control * 18),
+    hasDraw: styleSet.has('Card Draw'),
+    hasSearch: styleSet.has('Deck Search'),
+    hasRamp: styleSet.has('Ramp & Cost'),
+    hasRest: styleSet.has('Rest & Disrupt'),
+    hasRemoval:
+      styleSet.has('Enemy Destroy') || styleSet.has('Bounce & Deck') || styleSet.has('AP Shrink'),
+    hasRepair: hasKeywordNamed('Repair'),
+    hasBlocker: hasKeywordNamed('Blocker'),
+    hasBreach: hasKeywordNamed('Breach'),
+    hasFirstStrike: hasKeywordNamed('First Strike'),
+    hasSupport: hasKeywordNamed('Support'),
+    hasPing: styleSet.has('Direct Damage'),
+    hasPairTrigger: parsed.abilities.some((ab) =>
+      getAbilityTimings(ab).some((t) => PAIR_TIMINGS.includes(t))
+    ),
+    hasAttackTrigger: evalResult.hasAttackTrigger,
+    hasConditionalGate: evalResult.hasConditionalGate,
     effectStyles,
   };
 }

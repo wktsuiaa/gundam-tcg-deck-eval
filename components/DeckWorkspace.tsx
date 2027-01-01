@@ -1408,7 +1408,7 @@ export function DeckWorkspace({
               <div className="rounded-xl border border-white/[0.08] bg-[#131822] p-5 space-y-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-4">
                   <div>
-                    <div className="text-xs text-slate-400">Deck Pacing &amp; Tactical Style</div>
+                    <div className="text-xs text-slate-400">Deck Pacing &amp; Tactical Profile</div>
                     <div className="mt-1 font-display text-2xl font-bold text-white">
                       {analysis.pacing}{' '}
                       <span className="text-blue-400 font-normal">

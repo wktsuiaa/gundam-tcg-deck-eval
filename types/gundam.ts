@@ -1,4 +1,19 @@
-import type { CompiledCardEffect, EffectClause, EffectDuration, KeywordName } from '@/lib/effect-parser';
+import type {
+  CompiledCardEffect,
+  EffectClause,
+  EffectDuration,
+  KeywordName,
+  RuleHit,
+} from '@/lib/effect-parser';
+import type {
+  AxisBreakdown,
+  DeckEffectStyleSummary,
+  DeckHealthSummary,
+  HexagonAxes,
+  PacingTier,
+  StrategyMatchScore,
+  TacticalStyleTag,
+} from './deck-scoring';
 import type { EffectStyleFolder, EffectStyleTag } from './effect-styles';
 
 export type CardColor = 'Blue' | 'Green' | 'Red' | 'Purple' | 'White' | 'Colorless';
@@ -153,34 +168,19 @@ export interface DeckEntry {
   qty: number;
 }
 
-export type PacingTier = 'Early Rush' | 'Midrange Tempo' | 'Late-Game Control' | 'Ramp / Combo';
-
-export type TacticalStyleTag =
-  | 'Rush / Aggro'
-  | 'Midrange / Value'
-  | 'Control / Attrition'
-  | 'Ramp / Big Unit'
-  | 'Link / Synergy Combo'
-  | 'Burn / Ping';
+export type {
+  PacingTier,
+  TacticalStyleTag,
+  HexagonAxes,
+  AxisContributor,
+  AxisTeamBonus,
+  AxisBreakdown,
+  StrategyMatchScore,
+  DeckHealthSummary,
+  DeckEffectStyleSummary,
+} from './deck-scoring';
 
 export type { EffectStyleFolder, EffectStyleTag };
-
-export interface HexagonAxes {
-  aggro: number;
-  defense: number;
-  attack: number;
-  liquidity: number;
-  synergy: number;
-  control: number;
-}
-
-export interface AxisBreakdown {
-  key: keyof HexagonAxes;
-  label: string;
-  score: number;
-  summary: string;
-  drivers: string[];
-}
 
 export interface DeckGenerationConstraints {
   allowedPackageCodes: string[]; // empty = All Sets
@@ -194,9 +194,7 @@ export interface DeckGenerationConstraints {
 
 export interface StrategyBlueprint {
   colors: CardColor[]; // empty = Auto Best 2
-  pacing: PacingTier;
   styles: TacticalStyleTag[];
-  effectStyles: EffectStyleTag[];
   traitFocus: string[];
   targetHexagon: HexagonAxes;
   constraints: DeckGenerationConstraints;
@@ -308,7 +306,12 @@ export interface DeckAnalysis {
   hexagon: HexagonAxes;
   breakdowns: AxisBreakdown[];
   pacing: PacingTier;
+  pacingHits: RuleHit[];
   styles: TacticalStyleTag[];
+  tacticalProfile: StrategyMatchScore[];
+  allStrategyMatches: StrategyMatchScore[];
+  health: DeckHealthSummary;
+  effectStyleSummary: DeckEffectStyleSummary[];
   strengths: string[];
   weaknesses: string[];
   avgCost: number;
@@ -465,23 +468,6 @@ export interface DeckSynergyGraph {
   };
 }
 
-export interface CardSelectionRationale {
-  card: GundamCardPrint;
-  qty: number;
-  role: string;
-  primaryAxisLabel: string;
-  matchedEffectStyles: EffectStyleTag[];
-  reasons: string[];
-}
-
-export interface DeckSelectionRationale {
-  headline: string;
-  strategyLabel: string;
-  pacing: PacingTier;
-  colors: CardColor[];
-  traitFocus: string[];
-  effectStyles: EffectStyleTag[];
-  items: CardSelectionRationale[];
-}
+export type { CardSelectionRationale, DeckSelectionRationale } from './deck-scoring';
 
 

@@ -6,6 +6,8 @@ import { compileCardEffect, evaluatePrerequisiteOdds, type CompiledCardEffect, t
 import { doesPilotLinkUnit } from '@/lib/gundam-keywords';
 import {
   analyzeDeck,
+  applyFormulaC2,
+  buildDeckSelectionRationale,
   buildOfficialReferenceDeckFromCatalog,
   buildStarterDeckFromCatalog,
   computeTurnWinChances,
@@ -14,6 +16,9 @@ import {
   DEFAULT_CONSTRAINTS,
   detectEffectStyles,
   EFFECT_STYLE_META,
+  evaluateCardAxisSignals,
+  getStrategyTargetHexagon,
+  HEXAGON_AXIS_META,
   TACTICAL_STYLE_META,
   normalizeBlueprint,
   evaluateConstraintFeasibility,
@@ -310,7 +315,6 @@ describe('Effect Styles, Coherence (No Series) & Generation Constraints', () => 
       ...DEFAULT_BLUEPRINT,
       colors: [], // Test Any (Auto Best 2)
       styles: ['Link / Synergy Combo'],
-      effectStyles: ['Enemy Destroy', 'Direct Damage'],
       constraints: {
         ...DEFAULT_CONSTRAINTS,
         maxCopiesPerCard: 3,
@@ -458,9 +462,11 @@ describe('Seam 2: Parsed Effect Styles, False-Positive Fixes & Knowledge Map Syn
   it('eliminates Card Draw / Deck Search false positives on ST09-006 and applies conditional discount', () => {
     expect(detectEffectStyles(st09006)).toEqual(['Enemy Destroy', 'Trash Payoff']);
     const sig = scoreSingleCardSignals(st09006);
+    expect(sig.hasDraw).toBe(false);
     expect(sig.hasSearch).toBe(false);
     expect(sig.hasRemoval).toBe(true);
-    expect(sig.liquidity).toBe(0);
+    // Trash Payoff contributes to Card & Resource Flow (flow) per ADR-0008.
+    expect(sig.flow).toBeGreaterThan(0);
 
     // Unconditional destroy Command should outscore conditional ST09-006 on Control axis
     const unconditionalDestroy = makeCard({
@@ -479,7 +485,7 @@ describe('Seam 2: Parsed Effect Styles, False-Positive Fixes & Knowledge Map Syn
     const kiraSig = scoreSingleCardSignals(kiraBurst);
     expect(kiraSig.hasDraw).toBe(false);
     expect(kiraSig.hasSearch).toBe(false);
-    expect(kiraSig.liquidity).toBe(0);
+    expect(kiraSig.flow).toBe(0);
 
     expect(detectEffectStyles(blastBlocker)).toEqual(['Blocker & Ready']);
     expect(scoreSingleCardSignals(blastBlocker).hasRest).toBe(false);
@@ -561,10 +567,8 @@ describe('Seam 3: Effect Prerequisite Enforcement, Trait Cohesion & Multi-Pass D
   const zaftMidrangeBp: StrategyBlueprint = {
     ...DEFAULT_BLUEPRINT,
     colors: ['Purple', 'Red'],
-    pacing: 'Midrange Tempo',
     styles: ['Midrange / Value'],
     traitFocus: ['ZAFT'],
-    effectStyles: ['Enemy Destroy', 'Trash Payoff'],
   };
 
   it('stops tagging GD05-112 and GD05-113 as Card Draw or Deck Search', () => {
@@ -668,7 +672,7 @@ describe('Seam 3: Effect Prerequisite Enforcement, Trait Cohesion & Multi-Pass D
 });
 
 describe('Strategy vocabulary & 22 System-Computed Effect Styles', () => {
-  it('offers the 22 system-computed Effect Styles across 6 folders', () => {
+  it('offers the 7 unified Build Deck Strategies and 22 system-computed Effect Styles across 6 folders', () => {
     expect(TACTICAL_STYLE_META.map((m) => m.tag)).toEqual([
       'Rush / Aggro',
       'Midrange / Value',
@@ -676,6 +680,7 @@ describe('Strategy vocabulary & 22 System-Computed Effect Styles', () => {
       'Ramp / Big Unit',
       'Link / Synergy Combo',
       'Burn / Ping',
+      'Trash / Sacrifice',
     ]);
     expect(EFFECT_STYLE_META).toHaveLength(22);
     expect(EFFECT_STYLE_META.map((m) => m.tag)).toEqual([
@@ -704,7 +709,7 @@ describe('Strategy vocabulary & 22 System-Computed Effect Styles', () => {
     ]);
   });
 
-  it('scores Direct Damage from lowered damage steps, not from card cost', () => {
+  it('scores Direct Damage from lowered damage steps onto Firepower / Ping', () => {
     const pinger = makeCard({
       cardNo: 'T-PING',
       printId: 'T-PING',
@@ -716,28 +721,46 @@ describe('Strategy vocabulary & 22 System-Computed Effect Styles', () => {
     });
     const vanilla = makeCard({ cardNo: 'T-VAN', printId: 'T-VAN', type: 'COMMAND', cost: 3, ap: null, hp: null, effect: '' });
     expect(detectEffectStyles(pinger)).toContain('Direct Damage');
-    expect(scoreSingleCardSignals(pinger).attack).toBeGreaterThan(scoreSingleCardSignals(vanilla).attack);
+    expect(scoreSingleCardSignals(pinger).firepower).toBeGreaterThan(scoreSingleCardSignals(vanilla).firepower);
   });
 
-  it('replaces the Tempo axis with attack on analyzed decks', () => {
+  it('uses Axis Set 2 keys on analyzed decks', () => {
     const analysis = analyzeDeck(createBlankCustomDeck(1), new Map(), new Map());
-    expect(Object.keys(analysis.hexagon)).toContain('attack');
-    expect(Object.keys(analysis.hexagon)).not.toContain('tempo');
+    expect(Object.keys(analysis.hexagon)).toEqual([
+      'earlySpeed',
+      'firepower',
+      'defense',
+      'flow',
+      'synergy',
+      'control',
+    ]);
   });
 
-  it('migrates legacy strategies and drops legacy Effect Style names without auto-mapping per ADR-0008', () => {
+  it('migrates legacy strategies and drops legacy effectStyles, pacing, and renamed targetHexagon keys per ADR-0008', () => {
     const legacy = {
       ...DEFAULT_BLUEPRINT,
+      pacing: 'Early Rush',
       styles: ['Shield Breach'],
       effectStyles: ['Removal / Disrupt', 'Rest Lock', 'Direct Damage'],
-      targetHexagon: { aggro: 60, defense: 50, tempo: 77, liquidity: 40, synergy: 30, control: 20 },
+      targetHexagon: { aggro: 60, defense: 50, attack: 77, tempo: 88, liquidity: 40, synergy: 30, control: 20 },
     } as unknown as StrategyBlueprint;
     const next = normalizeBlueprint(legacy);
+    const rushPreset = getStrategyTargetHexagon('Rush / Aggro');
     expect(next.styles).toEqual(['Rush / Aggro']);
-    expect(next.effectStyles).toEqual(['Direct Damage']);
-    expect(next.targetHexagon.attack).toBe(DEFAULT_BLUEPRINT.targetHexagon.attack);
-    expect(next.targetHexagon.aggro).toBe(60);
+    expect('effectStyles' in next).toBe(false);
+    expect('pacing' in next).toBe(false);
+    expect(next.targetHexagon).toEqual({
+      earlySpeed: rushPreset.earlySpeed,
+      firepower: rushPreset.firepower,
+      defense: 50,
+      flow: rushPreset.flow,
+      synergy: 30,
+      control: 20,
+    });
+    expect('aggro' in next.targetHexagon).toBe(false);
+    expect('attack' in next.targetHexagon).toBe(false);
     expect('tempo' in next.targetHexagon).toBe(false);
+    expect('liquidity' in next.targetHexagon).toBe(false);
   });
 
   it('reads pre-compiled effectStyles from compiledEffect and classifies Resource SET_ACTIVE as Ramp & Cost', () => {
@@ -851,7 +874,6 @@ describe('Official Banned, Restricted, and Banned Pair Rules', () => {
     const bp: StrategyBlueprint = {
       ...DEFAULT_BLUEPRINT,
       colors: ['Blue', 'Purple'],
-      pacing: 'Early Rush',
       styles: ['Rush / Aggro'],
     };
     const pool = filterPoolByConstraints(realCards, bp, OFFICIAL_BAN_LIST);
@@ -901,12 +923,12 @@ describe('Starter Decks (ST01–ST14+) & Official Reference Decks Regression Sui
   const realCatalog = loadRealCatalog();
   const { byPrintId, byCardNo } = resolveCardMap(realCatalog);
   const VALID_PACING_TIERS: readonly PacingTier[] = [
-    'Early Rush',
-    'Midrange Tempo',
+    'Fast / Early Rush',
+    'Midrange',
     'Late-Game Control',
-    'Ramp / Combo',
+    'Ramp / Late Boss',
   ];
-  const HEXAGON_KEYS = ['aggro', 'defense', 'attack', 'liquidity', 'synergy', 'control'] as const;
+  const HEXAGON_KEYS = ['earlySpeed', 'firepower', 'defense', 'flow', 'synergy', 'control'] as const;
   const EXPECTED_STARTER_CODES = Array.from(
     { length: 14 },
     (_, i) => `ST${String(i + 1).padStart(2, '0')}`
@@ -980,3 +1002,320 @@ describe('Starter Decks (ST01–ST14+) & Official Reference Decks Regression Sui
     }
   });
 });
+
+describe('ADR-0008 Formula C2, Unified Strategy Rulebook & Real-Deck Regressions', () => {
+  const realCatalog = loadRealCatalog();
+  const { byPrintId, byCardNo } = resolveCardMap(realCatalog);
+  const resCard = realCatalog.find((c) => c.type === 'RESOURCE')!;
+
+  const buildDeck = (
+    name: string,
+    specs: readonly (readonly [string, number])[],
+    blueprint?: StrategyBlueprint
+  ) => {
+    const deck = createBlankCustomDeck(1);
+    deck.name = name;
+    deck.mainDeck = specs.map(([cardNo, qty]) => {
+      const card = byCardNo.get(cardNo);
+      if (!card) throw new Error(`Unknown cardNo in test fixture: ${cardNo}`);
+      return { cardNo: card.cardNo, printId: card.printId, qty };
+    });
+    deck.resourceDeck = [{ cardNo: resCard.cardNo, printId: resCard.printId, qty: 10 }];
+    if (blueprint) deck.strategyBlueprint = blueprint;
+    return deck;
+  };
+
+  it('computes exact linear Formula C2 scores through 80 and diminishing returns above 80 without Support flow or Control double-counting', () => {
+    expect(applyFormulaC2(0, 100).score).toBe(0);
+    expect(applyFormulaC2(40, 100).score).toBe(40);
+    expect(applyFormulaC2(80, 100).score).toBe(80);
+    expect(applyFormulaC2(100, 100).score).toBe(89);
+    expect(applyFormulaC2(120, 100).score).toBe(94);
+    expect(applyFormulaC2(150, 100).score).toBe(97);
+
+    const supportOnly = makeCard({
+      cardNo: 'T-SUP',
+      printId: 'T-SUP',
+      type: 'UNIT',
+      effect: '<Support 2>',
+    });
+    expect(evaluateCardAxisSignals(supportOnly, 1).points.flow).toBe(0);
+
+    const destroyer = makeCard({
+      cardNo: 'T-CTRL',
+      printId: 'T-CTRL',
+      type: 'UNIT',
+      effect: '【Deploy】Choose 1 enemy Unit. Destroy it.',
+    });
+    const destEval = evaluateCardAxisSignals(destroyer, 1);
+    expect(destEval.axisHits.control.filter((h) => h.ruleId === 'control:enemy-destroy')).toHaveLength(1);
+    expect(destEval.axisHits.control).toHaveLength(1);
+    expect(destEval.points.firepower).toBe(0);
+
+    const st01 = buildStarterDeckFromCatalog('ST01', realCatalog);
+    const analysis = analyzeDeck(st01, byPrintId, byCardNo);
+    expect(analysis.breakdowns).toHaveLength(HEXAGON_AXIS_META.length);
+    for (const bd of analysis.breakdowns) {
+      expect(bd.ruleHits.length).toBeGreaterThan(0);
+      expect(bd.topContributors.length).toBeGreaterThan(0);
+      expect(bd.targetPoints).toBeGreaterThan(0);
+    }
+    const earlyBd = analysis.breakdowns.find((b) => b.key === 'earlySpeed')!;
+    const synBd = analysis.breakdowns.find((b) => b.key === 'synergy')!;
+    expect(earlyBd.teamBonuses.length).toBe(2);
+    expect(synBd.teamBonuses.length).toBe(3);
+  });
+
+  it('applies targetHexagon slider weights directly without hidden blending while keeping saved deck cards intact', () => {
+    const aggroBp: StrategyBlueprint = {
+      ...DEFAULT_BLUEPRINT,
+      colors: ['Red'],
+      styles: ['Midrange / Value'],
+      targetHexagon: { earlySpeed: 95, firepower: 85, defense: 10, flow: 10, synergy: 10, control: 10 },
+    };
+    const controlBp: StrategyBlueprint = {
+      ...DEFAULT_BLUEPRINT,
+      colors: ['Red'],
+      styles: ['Midrange / Value'],
+      targetHexagon: { earlySpeed: 10, firepower: 10, defense: 85, flow: 10, synergy: 10, control: 95 },
+    };
+    const topAggro = getRecommendedCardsForStrategy(realCatalog, aggroBp, [], 5).map((r) => r.card.cardNo);
+    const topControl = getRecommendedCardsForStrategy(realCatalog, controlBp, [], 5).map((r) => r.card.cardNo);
+    expect(topAggro).not.toEqual(topControl);
+
+    const saved = buildStarterDeckFromCatalog('ST01', realCatalog);
+    const originalCardNos = saved.mainDeck.map((e) => `${e.cardNo}x${e.qty}`);
+    const migrated = normalizeBlueprint({
+      ...DEFAULT_BLUEPRINT,
+      pacing: 'Early Rush',
+      effectStyles: ['Removal / Disrupt'],
+      targetHexagon: { aggro: 99, attack: 88, tempo: 77, liquidity: 66, defense: 55, synergy: 44, control: 33 },
+    } as unknown as StrategyBlueprint);
+    saved.strategyBlueprint = migrated;
+    expect(saved.mainDeck.map((e) => `${e.cardNo}x${e.qty}`)).toEqual(originalCardNos);
+    expect('pacing' in migrated).toBe(false);
+    expect('effectStyles' in migrated).toBe(false);
+    expect(migrated.targetHexagon.defense).toBe(55);
+    expect(migrated.targetHexagon.synergy).toBe(44);
+    expect(migrated.targetHexagon.control).toBe(33);
+  });
+
+  it('orders ST01–ST06 archetypes cleanly on Axis Set 2 with transparent tacticalProfile percentages', () => {
+    const analyses = ['ST01', 'ST02', 'ST03', 'ST04', 'ST05', 'ST06'].map((code) => ({
+      code,
+      analysis: analyzeDeck(buildStarterDeckFromCatalog(code, realCatalog), byPrintId, byCardNo),
+    }));
+    const byCode = new Map(analyses.map((x) => [x.code, x.analysis]));
+
+    const st01 = byCode.get('ST01')!;
+    const st03 = byCode.get('ST03')!;
+    const st04 = byCode.get('ST04')!;
+    expect(st03.hexagon.earlySpeed).toBeGreaterThan(st01.hexagon.earlySpeed);
+    expect(st03.hexagon.earlySpeed).toBeGreaterThan(st04.hexagon.earlySpeed);
+    expect(st03.hexagon.firepower).toBeGreaterThan(st01.hexagon.firepower);
+    expect(st03.hexagon.firepower).toBeGreaterThan(st04.hexagon.firepower);
+    expect(st03.pacing).toBe('Fast / Early Rush');
+    expect(st03.tacticalProfile[0].tag).toBe('Rush / Aggro');
+    expect(st03.tacticalProfile[0].matchPct).toBeGreaterThanOrEqual(80);
+    expect(st04.hexagon.defense).toBeGreaterThan(st03.hexagon.defense);
+    expect(st04.hexagon.control).toBeGreaterThan(st03.hexagon.control);
+
+    for (const { code, analysis } of analyses) {
+      expect(analysis.tacticalProfile.length, code).toBeGreaterThanOrEqual(1);
+      expect(analysis.tacticalProfile.length, code).toBeLessThanOrEqual(3);
+      for (const m of analysis.tacticalProfile) {
+        expect(m.matchPct, `${code} ${m.tag}`).toBeGreaterThanOrEqual(0);
+        expect(m.matchPct, `${code} ${m.tag}`).toBeLessThanOrEqual(100);
+        expect(m.ruleHits.length, `${code} ${m.tag}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('recognizes Red/White MF Link & Special Move loops with Reliable odds and Tier 1 partners', () => {
+    const mfDeck = buildDeck('Red/White MF', [
+      ['GD05-068', 4], // Shining Gundam (Super Mode)
+      ['GD06-071', 4], // Shining Gundam (Meikyo Shisui)
+      ['GD05-044', 4], // Gundam Rose (re-fires paired 【Main】 Command Pilot)
+      ['GD06-066', 4], // Shadow Gundam (re-fires paired 【Action】 Command Pilot)
+      ['GD05-069', 4], // Gundam Maxter
+      ['GD05-076', 4], // Bolt Gundam
+      ['GD05-097', 4], // Domon Kasshu
+      ['GD05-128', 4], // Gundam Fight Base
+      ['GD05-110', 3], // Darkness Finger (Special Move)
+      ['GD05-113', 4], // Rose Screamer (George de Sand 【Main】)
+      ['GD05-120', 3], // Shining Finger (Special Move)
+      ['GD05-121', 4], // Cyclone Punch (Chibodee Crocket 【Main】)
+      ['GD06-119', 4], // Sturm und Drang (Schwarz Bruder 【Action】)
+    ], {
+      ...DEFAULT_BLUEPRINT,
+      colors: ['Red', 'White'],
+      styles: ['Link / Synergy Combo'],
+    });
+    expect(mfDeck.mainDeck.reduce((s, e) => s + e.qty, 0)).toBe(50);
+
+    const analysis = analyzeDeck(mfDeck, byPrintId, byCardNo);
+    expect(analysis.tacticalProfile.some((m) => m.tag === 'Link / Synergy Combo')).toBe(true);
+    expect(analysis.health.byCardNo['GD06-071'].worstStatus).toBe('RELIABLE');
+
+    const rationale = buildDeckSelectionRationale(mfDeck, byPrintId, byCardNo);
+    const rose = rationale.items.find((i) => i.card.cardNo === 'GD05-044')!;
+    const shadow = rationale.items.find((i) => i.card.cardNo === 'GD06-066')!;
+    const meikyo = rationale.items.find((i) => i.card.cardNo === 'GD06-071')!;
+    expect(rose.tier1Partners.some((p) => p.cardNo === 'GD05-113')).toBe(true);
+    expect(shadow.tier1Partners.some((p) => p.cardNo === 'GD06-119')).toBe(true);
+    expect(meikyo.tier1Partners.some((p) => p.cardNo === 'GD05-110' || p.cardNo === 'GD05-120')).toBe(true);
+  });
+
+  it('classifies Purple Sazabi decks as Trash / Sacrifice with zero false Control points on GD05-052', () => {
+    const officialSazabi = buildOfficialReferenceDeckFromCatalog('deck-042-2', realCatalog)!;
+    const officialAnalysis = analyzeDeck(officialSazabi, byPrintId, byCardNo);
+    expect(officialAnalysis.tacticalProfile[0].tag).toBe('Trash / Sacrifice');
+    expect(officialAnalysis.tacticalProfile[0].matchPct).toBeGreaterThanOrEqual(70);
+
+    const purpleSazabi = buildDeck('Purple Sazabi', [
+      ['GD05-049', 4], // Sazabi (Self-Sacrifice)
+      ['GD05-052', 4], // Sazabi (Trash Payoff, Trash Fuel, Self-Sacrifice)
+      ['GD05-053', 4], // Quess's Jagd Doga (Trash Payoff, Death Trigger)
+      ['GD05-057', 4], // Gyunei's Jagd Doga (Self-Sacrifice)
+      ['GD05-129', 4], // Axis (Token & Deploy, Death Trigger)
+      ['GD02-058', 4], // Ryusei-Go (Trash Fuel, Self-Damage)
+      ['GD02-054', 4],
+      ['GD02-055', 4],
+      ['GD03-056', 4],
+      ['GD05-056', 4],
+      ['GD05-093', 4],
+      ['GD02-112', 4],
+      ['GD02-110', 2],
+    ], {
+      ...DEFAULT_BLUEPRINT,
+      colors: ['Purple'],
+      styles: ['Trash / Sacrifice'],
+    });
+    expect(purpleSazabi.mainDeck.reduce((s, e) => s + e.qty, 0)).toBe(50);
+
+    const analysis = analyzeDeck(purpleSazabi, byPrintId, byCardNo);
+    expect(analysis.tacticalProfile[0].tag).toBe('Trash / Sacrifice');
+    expect(analysis.tacticalProfile[0].matchPct).toBeGreaterThanOrEqual(70);
+
+    const sazabi052 = byCardNo.get('GD05-052')!;
+    expect(evaluateCardAxisSignals(sazabi052, 1).points.control).toBe(0);
+
+    const rationale = buildDeckSelectionRationale(purpleSazabi, byPrintId, byCardNo);
+    const quess = rationale.items.find((i) => i.card.cardNo === 'GD05-053')!;
+    expect(
+      quess.tier1Partners.some((p) => p.cardNo === 'GD05-049' || p.cardNo === 'GD05-052') ||
+      quess.tier2Partners.some((p) => p.cardNo === 'GD05-049' || p.cardNo === 'GD05-052')
+    ).toBe(true);
+  });
+
+  it('classifies a non-<Breach> Rush deck as Fast / Early Rush and Rush / Aggro without keyword hardcoding', () => {
+    const rushDeck = buildDeck('Non-Breach Rush', [
+      ['GD01-026', 4],
+      ['ST02-005', 4],
+      ['ST03-007', 4],
+      ['ST03-008', 4],
+      ['GD02-029', 4],
+      ['GD02-039', 4],
+      ['GD02-048', 4],
+      ['GD03-020', 4],
+      ['GD03-024', 4],
+      ['GD03-027', 4],
+      ['GD04-038', 4],
+      ['GD05-042', 4],
+      ['ST03-006', 2],
+    ]);
+    expect(rushDeck.mainDeck.reduce((s, e) => s + e.qty, 0)).toBe(50);
+    for (const e of rushDeck.mainDeck) {
+      const card = byCardNo.get(e.cardNo)!;
+      expect(card.compiledEffect?.keywords.some((k) => k.name === 'Breach') ?? false, e.cardNo).toBe(false);
+    }
+
+    const analysis = analyzeDeck(rushDeck, byPrintId, byCardNo);
+    expect(analysis.pacing).toBe('Fast / Early Rush');
+    expect(analysis.tacticalProfile[0].tag).toBe('Rush / Aggro');
+    expect(analysis.tacticalProfile[0].matchPct).toBeGreaterThanOrEqual(65);
+  });
+
+  it('classifies a non-<Repair> Control deck as Control / Attrition without keyword hardcoding', () => {
+    const controlDeck = buildDeck('Non-Repair Control', [
+      ['GD01-068', 4],
+      ['GD01-072', 4],
+      ['GD01-075', 4],
+      ['GD01-081', 4],
+      ['GD01-097', 4],
+      ['GD01-099', 4],
+      ['GD01-117', 4],
+      ['GD01-120', 4],
+      ['ST01-010', 4],
+      ['ST01-015', 4],
+      ['ST04-001', 4],
+      ['ST04-010', 4],
+      ['ST04-013', 2],
+    ]);
+    expect(controlDeck.mainDeck.reduce((s, e) => s + e.qty, 0)).toBe(50);
+    for (const e of controlDeck.mainDeck) {
+      const card = byCardNo.get(e.cardNo)!;
+      expect(card.compiledEffect?.keywords.some((k) => k.name === 'Repair') ?? false, e.cardNo).toBe(false);
+    }
+
+    const analysis = analyzeDeck(controlDeck, byPrintId, byCardNo);
+    expect(analysis.tacticalProfile[0].tag).toBe('Control / Attrition');
+    expect(analysis.tacticalProfile[0].matchPct).toBeGreaterThanOrEqual(65);
+    expect(analysis.hexagon.defense).toBeGreaterThanOrEqual(55);
+    expect(analysis.hexagon.control).toBeGreaterThanOrEqual(55);
+  });
+
+  it('zeroes locked-effect points and surfaces warnings on Broken Duel Gundam trap deck vs Fixed Duel Gundam deck', () => {
+    const duelCard = byCardNo.get('GD01-045')!;
+    const brokenDeck = buildDeck('Broken Duel Gundam', [
+      ['GD01-045', 4],
+      ['GD03-033', 4], // Lv.7 ZAFT
+      ['GD03-042', 4], // Lv.5 ZAFT
+      ['GD04-050', 4], // Lv.7 ZAFT
+      ['GD04-055', 4], // Lv.5 ZAFT
+      ['GD05-055', 4], // Lv.8 ZAFT
+      ['GD06-050', 4], // Lv.6 ZAFT
+      ['ST09-002', 4], // Lv.5 ZAFT
+      ['ST09-003', 4], // Lv.6 ZAFT
+      ['ST09-007', 4], // Lv.5 ZAFT
+      ['ST11-005', 4], // Lv.5 ZAFT
+      ['ST01-015', 4], // Base (non-ZAFT)
+      ['ST04-013', 2], // Command (non-ZAFT)
+    ]);
+    const fixedDeck = buildDeck('Fixed Duel Gundam', [
+      ['GD01-045', 4],
+      ['GD04-056', 4], // Lv.4 ZAFT
+      ['GD01-046', 4], // Lv.4 ZAFT
+      ['GD01-049', 4], // Lv.4 ZAFT
+      ['GD01-050', 4], // Lv.3 ZAFT
+      ['GD01-054', 4], // Lv.3 ZAFT
+      ['GD01-055', 4], // Lv.3 ZAFT
+      ['GD01-061', 4], // Lv.1 ZAFT
+      ['GD01-062', 4], // Lv.1 ZAFT
+      ['GD01-063', 4], // Lv.2 ZAFT
+      ['GD01-064', 4], // Lv.2 ZAFT
+      ['ST01-015', 4],
+      ['ST04-013', 2],
+    ]);
+
+    expect(evaluateCardAxisSignals(duelCard, 0).lockedPoints.earlySpeed).toBe(0);
+    expect(evaluateCardAxisSignals(duelCard, 0).lockedPoints.synergy).toBe(0);
+
+    const brokenAnalysis = analyzeDeck(brokenDeck, byPrintId, byCardNo);
+    expect(brokenAnalysis.health.byCardNo['GD01-045'].worstStatus).toBe('DEAD');
+    expect(brokenAnalysis.weaknesses.some((w) => w.includes('Dead prerequisites'))).toBe(true);
+    const brokenEarly = brokenAnalysis.breakdowns.find((b) => b.key === 'earlySpeed')!;
+    expect(brokenEarly.topContributors.some((c) => c.cardNo === 'GD01-045')).toBe(false);
+    expect(brokenEarly.ruleHits.some((h) => h.detail?.includes('GD01-045') && h.weight === 0)).toBe(true);
+
+    const brokenRationale = buildDeckSelectionRationale(brokenDeck, byPrintId, byCardNo);
+    const brokenDuelItem = brokenRationale.items.find((i) => i.card.cardNo === 'GD01-045')!;
+    expect(brokenDuelItem.reasons.some((r) => r.includes('Dead'))).toBe(true);
+
+    const fixedAnalysis = analyzeDeck(fixedDeck, byPrintId, byCardNo);
+    expect(fixedAnalysis.health.byCardNo['GD01-045'].worstStatus).toBe('RELIABLE');
+    expect(evaluateCardAxisSignals(duelCard, 1).lockedPoints.earlySpeed).toBeGreaterThan(0);
+    expect(evaluateCardAxisSignals(duelCard, 1).lockedPoints.synergy).toBeGreaterThan(0);
+  });
+});
+

@@ -3,6 +3,7 @@ import { doesPilotLinkUnit, isCommandPilot } from '@/lib/gundam-keywords';
 import { OFFICIAL_BAN_LIST, findBannedPairConflicts, getEffectiveMaxCopies } from './banlist';
 import { rankCandidatesForStrategy } from './candidate-ranking';
 import { ConstraintFeasibility, evaluateConstraintFeasibility, filterPoolByConstraints } from './constraints';
+import { getStrategyMeta } from './strategy-meta';
 
 export function getRecommendedCardsForStrategy(
   allCards: GundamCardPrint[],
@@ -69,16 +70,11 @@ export function generateStrategyDeck(
     effectiveBlueprint = { ...blueprint, colors: bestPair };
   }
 
-  const activeStyles = new Set(effectiveBlueprint.styles);
-
-  const targetUnits =
-    effectiveBlueprint.pacing === 'Early Rush'
-      ? 30
-      : effectiveBlueprint.pacing === 'Late-Game Control'
-      ? 24
-      : 26;
-  const targetPilots = activeStyles.has('Link / Synergy Combo') ? 10 : 8;
-  const targetBases = activeStyles.has('Control / Attrition') ? 6 : 4;
+  const primaryStrategy = effectiveBlueprint.styles[0] ?? 'Midrange / Value';
+  const ratios = getStrategyMeta(primaryStrategy).deckRatioTargets;
+  const targetUnits = ratios.units;
+  const targetPilots = ratios.pilots;
+  const targetBases = ratios.bases;
   const targetCommands = 50 - targetUnits - targetPilots - targetBases;
 
   const allByCardNo = new Map<string, GundamCardPrint>();
@@ -116,7 +112,7 @@ export function generateStrategyDeck(
   const pass1Units = rankCandidatesForStrategy(allCards, effectiveBlueprint, [], 400, banList);
   let unitTotal = 0;
   let earlyUnitTotal = 0;
-  const minEarlyUnits = effectiveBlueprint.pacing === 'Early Rush' ? 16 : 10;
+  const minEarlyUnits = ratios.minEarlyUnits;
 
   for (const { card, unmetPrimary } of pass1Units) {
     if (earlyUnitTotal >= minEarlyUnits || unitTotal >= targetUnits) break;
