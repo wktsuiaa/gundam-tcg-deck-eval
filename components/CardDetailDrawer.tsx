@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ExternalLink, HelpCircle, Layers, Link2, Plus, ShieldAlert, X } from 'lucide-react';
+import { ExternalLink, HelpCircle, Layers, Link2, Minus, Plus, ShieldAlert, X } from 'lucide-react';
 import type { BanListRules, GundamCardGroup, GundamCardPrint, SavedDeck } from '@/types/gundam';
 import { CARD_COLOR_META, extractCardKeywords } from '@/lib/gundam-keywords';
 import {
@@ -22,6 +22,7 @@ interface CardDetailDrawerProps {
   byPrintId?: Map<string, GundamCardPrint>;
   byCardNo?: Map<string, GundamCardPrint>;
   onAddToDeck?: (card: GundamCardPrint) => void;
+  onAdjustDeckQty?: (card: GundamCardPrint, delta: number) => void;
   activeDeckName?: string;
   onSelectCardNo: (cardNo: string) => void;
   onSearchCatalog?: (query: string) => void;
@@ -37,6 +38,7 @@ export function CardDetailDrawer({
   byPrintId,
   byCardNo,
   onAddToDeck,
+  onAdjustDeckQty,
   activeDeckName,
   onSelectCardNo,
   onSearchCatalog,
@@ -154,7 +156,35 @@ export function CardDetailDrawer({
             )}
 
             <div className="space-y-3 border-t border-white/[0.08] pt-4">
-              {onAddToDeck && (
+              {onAdjustDeckQty && deckFit && deckFit.copiesInDeck > 0 ? (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#131822] px-3 py-2">
+                  <span className="truncate text-xs text-slate-300">
+                    In {activeDeckName ? `"${activeDeckName}"` : 'Active Deck'}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5 font-mono text-xs tabular-nums">
+                    <button
+                      type="button"
+                      onClick={() => onAdjustDeckQty(activeCard, -1)}
+                      aria-label={`Remove 1 ${activeCard.name}`}
+                      className="flex h-7 w-7 items-center justify-center rounded border border-white/15 bg-[#0B0E14] text-slate-200 hover:bg-white/10"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="w-7 text-center font-bold text-white">
+                      ×{deckFit.copiesInDeck}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onAdjustDeckQty(activeCard, 1)}
+                      disabled={deckFit.copiesInDeck >= (activeCard.type === 'RESOURCE' ? 10 : 4)}
+                      aria-label={`Add 1 ${activeCard.name}`}
+                      className="flex h-7 w-7 items-center justify-center rounded border border-white/15 bg-[#0B0E14] text-slate-200 hover:bg-white/10 disabled:opacity-35"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ) : onAddToDeck ? (
                 <button
                   type="button"
                   onClick={() => onAddToDeck(activeCard)}
@@ -163,10 +193,9 @@ export function CardDetailDrawer({
                   <Plus className="h-4 w-4" />
                   <span>
                     Add to {activeDeckName ? `"${activeDeckName}"` : 'Active Deck'}
-                    {deckFit && deckFit.copiesInDeck > 0 ? ` (×${deckFit.copiesInDeck} in deck)` : ''}
                   </span>
                 </button>
-              )}
+              ) : null}
 
               <a
                 href={`https://www.gundam-gcg.com/asia-en/cards/detail.php?detailSearch=${encodeURIComponent(

@@ -396,77 +396,23 @@ export interface SandboxMatchState {
   log: SandboxActionLogEntry[];
 }
 
-export type SynergyEdgeLayer =
-  | 'LINK_PAIR'
-  | 'TRAIT_SYNERGY'
-  | 'DEFENSE_BASE'
-  | 'REMOVAL_TRIGGER'
-  | 'RESOURCE_ENGINE'
-  | 'PASSIVE_TRAIT';
-
-export type DeckFlawKind =
-  | 'ORPHAN_PILOT'
-  | 'UNPAIRED_LINK_UNIT'
-  | 'UNSUPPORTED_PAYOFF'
-  | 'ISOLATED_TECH';
-
-export type DeckFlawSeverity = 'error' | 'warning' | 'info';
-
-export interface DeckFlaw {
-  id: string;
-  kind: DeckFlawKind;
-  severity: DeckFlawSeverity;
-  cardNo: string;
-  cardName: string;
-  title: string;
-  detail: string;
-  suggestedSearchQuery?: string;
-}
-
-export type SynergyPodKind = 'LINK_POD' | 'ENGINE_POD' | 'DEFENSE_POD' | 'STANDALONE';
-
-export interface SynergyGraphNode {
-  id: string;
-  card: GundamCardPrint;
-  qty: number;
-  podKind: SynergyPodKind;
-  podIndex: number;
-  isCommandPilot: boolean;
-  flaws: DeckFlaw[];
-  degree: number;
-  position: { x: number; y: number };
-}
-
-export interface SynergyGraphEdge {
-  id: string;
-  source: string;
-  target: string;
-  layer: SynergyEdgeLayer;
-  label: string;
-  detail: string;
-}
-
-export interface TraitCluster {
-  trait: string;
-  cardNos: string[];
-}
-
-export interface DeckSynergyGraph {
-  nodes: SynergyGraphNode[];
-  edges: SynergyGraphEdge[];
-  passiveTraitEdges: SynergyGraphEdge[];
-  traitClusters: TraitCluster[];
-  flaws: DeckFlaw[];
-  summary: {
-    nodeCount: number;
-    edgeCount: number;
-    podCount: number;
-    standaloneCount: number;
-    errorCount: number;
-    warningCount: number;
-    infoCount: number;
-  };
-}
+export type {
+  SynergyEdgeLayer,
+  DeckFlawKind,
+  DeckFlawSeverity,
+  DeckFlaw,
+  SynergyPodKind,
+  SynergyVisualFamily,
+  SynergyPartnerBadge,
+  SynergyPodSide,
+  SynergyPodGroup,
+  MergedSynergyPair,
+  SynergyNodeIssueCue,
+  SynergyGraphNode,
+  SynergyGraphEdge,
+  TraitCluster,
+  DeckSynergyGraph,
+} from './synergy-graph';
 
 export type { CardSelectionRationale, DeckSelectionRationale } from './deck-scoring';
 

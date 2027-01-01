@@ -1,7 +1,9 @@
 import type {
+  DeckFlaw,
   EffectStyleTag,
   GundamCardPrint,
   HexagonAxes,
+  MergedSynergyPair,
   SavedDeck,
 } from '@/types/gundam';
 import {
@@ -26,6 +28,7 @@ import { detectEffectStyles, evaluateCardAxisSignals } from './card-signals';
 import { computeCardEffectReliability } from './hexagon';
 import { clamp } from './shared';
 import { HEXAGON_AXIS_META } from './strategy-meta';
+import { buildDeckSynergyGraph } from './synergy-graph';
 
 export type CardLinkStatus = 'LINKED' | 'UNPAIRED' | 'NONE';
 
@@ -85,6 +88,8 @@ export interface CardDeckFitSummary {
   tier1Teammates: DeckTeammateSynergy[];
   tier2Teammates: DeckTeammateSynergy[];
   axisStrengths: CardAxisBar[];
+  structuralFlaws?: DeckFlaw[];
+  mergedSynergies?: { partner: GundamCardPrint; qty: number; pair: MergedSynergyPair }[];
 }
 
 function formatRangeLabel(min?: number, max?: number, unit = ''): string {
@@ -393,6 +398,20 @@ export function evaluateCardDeckFit(
     hits: liveEval.axisHits[meta.key],
   }));
 
+  const graph = buildDeckSynergyGraph(deck, byPrintId, byCardNo);
+  const structuralFlaws = graph.flaws.filter((f) => f.cardNo === card.cardNo);
+  const cardByNoFromDeck = new Map(deckItems.map((x) => [x.card.cardNo, x]));
+  const mergedSynergies = graph.mergedPairs
+    .filter((pair) => pair.source === card.cardNo || pair.target === card.cardNo)
+    .map((pair) => {
+      const partnerNo = pair.source === card.cardNo ? pair.target : pair.source;
+      const entry = cardByNoFromDeck.get(partnerNo);
+      if (!entry) return null;
+      return { partner: entry.card, qty: entry.qty, pair };
+    })
+    .filter((item): item is { partner: GundamCardPrint; qty: number; pair: MergedSynergyPair } => item !== null)
+    .sort((a, b) => b.pair.priority - a.pair.priority || a.partner.cardNo.localeCompare(b.partner.cardNo));
+
   return {
     deckName: deck.name,
     deckCardCount,
@@ -404,5 +423,7 @@ export function evaluateCardDeckFit(
     tier1Teammates: [...tier1Map.values()].sort((a, b) => a.card.cardNo.localeCompare(b.card.cardNo)),
     tier2Teammates: [...tier2Map.values()].sort((a, b) => a.card.cardNo.localeCompare(b.card.cardNo)),
     axisStrengths,
+    structuralFlaws,
+    mergedSynergies,
   };
 }
