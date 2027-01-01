@@ -112,8 +112,90 @@ export function CardDeckFitSection({
         )}
       </div>
 
+      {/* Structural Deck Flaws on This Card */}
+      {deckFit.structuralFlaws && deckFit.structuralFlaws.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+            Deck Issues on This Card ({deckFit.structuralFlaws.length})
+          </div>
+          <div className="space-y-2">
+            {deckFit.structuralFlaws.map((flaw) => (
+              <div
+                key={flaw.id}
+                className={`space-y-1.5 rounded-lg border p-2.5 text-xs ${
+                  flaw.severity === 'error'
+                    ? 'border-red-500/40 bg-red-500/10 text-red-100'
+                    : flaw.severity === 'warning'
+                    ? 'border-amber-400/40 bg-amber-500/10 text-amber-100'
+                    : 'border-white/15 bg-[#0B0E14] text-slate-200'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold">{flaw.title}</span>
+                  {onSearchCatalog && flaw.suggestedSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => onSearchCatalog(flaw.suggestedSearchQuery!)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded border border-white/20 bg-black/25 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-black/40"
+                    >
+                      <Search className="h-3 w-3" />
+                      <span>Find &ldquo;{flaw.suggestedSearchQuery}&rdquo;</span>
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] opacity-90">{flaw.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Complete Merged Card Synergies */}
+      {deckFit.mergedSynergies && deckFit.mergedSynergies.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            All Card Synergies ({deckFit.mergedSynergies.length})
+          </div>
+          <div className="space-y-1.5">
+            {deckFit.mergedSynergies.map(({ partner, qty, pair }) => (
+              <button
+                key={pair.id}
+                type="button"
+                onClick={() => onSelectCardNo(partner.cardNo)}
+                className="flex w-full flex-col gap-1 rounded-lg border border-white/[0.08] bg-[#0B0E14] px-3 py-2 text-left text-xs transition-colors hover:border-blue-400/60"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-white">
+                    {partner.name} <span className="font-mono text-[10px] text-slate-400">×{qty}</span>
+                  </span>
+                  <span
+                    className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                      pair.bestLink
+                        ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-200'
+                        : pair.family === 'LINK'
+                        ? 'border-blue-500/45 bg-blue-500/15 text-blue-200'
+                        : pair.primaryOnFocus
+                        ? 'border-purple-500/45 bg-purple-500/15 text-purple-200'
+                        : 'border-sky-500/35 bg-sky-500/15 text-sky-200'
+                    }`}
+                  >
+                    {pair.badge}
+                  </span>
+                </div>
+                {pair.reasons.map((reason, idx) => (
+                  <span key={idx} className="text-[11px] leading-snug text-slate-300">
+                    • {reason}
+                  </span>
+                ))}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Tier 1 & Tier 2 Teammates in Deck */}
-      {(deckFit.tier1Teammates.length > 0 || deckFit.tier2Teammates.length > 0) && (
+      {(!deckFit.mergedSynergies || deckFit.mergedSynergies.length === 0) &&
+        (deckFit.tier1Teammates.length > 0 || deckFit.tier2Teammates.length > 0) && (
         <div className="space-y-3">
           {deckFit.tier1Teammates.length > 0 && (
             <div className="space-y-1.5">

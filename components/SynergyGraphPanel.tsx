@@ -1,29 +1,18 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Background,
-  Controls,
-  MarkerType,
-  MiniMap,
-  ReactFlow,
-  useEdgesState,
-  useNodesState,
-  type Edge,
-  type NodeMouseHandler,
-  type NodeTypes,
-} from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
-import { RotateCcw, Search } from 'lucide-react';
+import { HelpCircle, RotateCcw, Search } from 'lucide-react';
 import type {
   DeckSynergyGraph,
   GundamCardPrint,
   SavedDeck,
-  SynergyEdgeLayer,
+  SynergyGraphNode,
 } from '@/types/gundam';
 import { buildDeckSynergyGraph } from '@/lib/deck-engine';
-import { SynergyGraphNodeMemo, type FlowCardNode, type FlowCardNodeData } from '@/components/SynergyGraphNode';
-import { SYNERGY_LAYER_META, SynergyGraphSidebar } from '@/components/SynergyGraphSidebar';
+import { SynergyCardTile, type PartnerBadgeInfo } from '@/components/SynergyGraphNode';
+import { SynergyPodBand } from '@/components/SynergyPodBand';
+import { SynergyPlayLineStrip } from '@/components/SynergyPlayLineStrip';
+import { SynergyDeckIssuesDrawer } from '@/components/SynergyDeckIssuesDrawer';
 
 interface SynergyGraphPanelProps {
   deck: SavedDeck;
@@ -34,15 +23,81 @@ interface SynergyGraphPanelProps {
   onJumpToSearch: (query: string) => void;
 }
 
-const NODE_TYPES: NodeTypes = {
-  synergyCard: SynergyGraphNodeMemo,
-};
+const KEY_ITEMS = [
+  {
+    id: 'link',
+    label: 'Solid line: Pilot Link',
+    tip: 'A Pilot or Command Pilot matches this Unit so it attacks right away and turns on its link bonus.',
+    swatch: (
+      <svg width="28" height="10" aria-hidden="true">
+        <line x1="1" y1="5" x2="21" y2="5" stroke="#3B82F6" strokeWidth="2.2" />
+        <polygon points="20,1.5 27,5 20,8.5" fill="#3B82F6" />
+      </svg>
+    ),
+  },
+  {
+    id: 'combo',
+    label: 'Dash-dot: Card Combo',
+    tip: 'One card directly fetches, deploys, or boosts another card outside a Pilot Link.',
+    swatch: (
+      <svg width="28" height="10" aria-hidden="true">
+        <line
+          x1="1"
+          y1="5"
+          x2="21"
+          y2="5"
+          stroke="#A855F7"
+          strokeWidth="2"
+          strokeDasharray="6 2 2 2"
+        />
+        <polygon points="20,1.5 27,5 20,8.5" fill="#A855F7" />
+      </svg>
+    ),
+  },
+  {
+    id: 'setup',
+    label: 'Dashed: Support (on click)',
+    tip: 'Hidden at rest to keep the map calm. Click a card to reveal sacrifice, Base, and buff chains.',
+    swatch: (
+      <svg width="28" height="10" aria-hidden="true">
+        <line
+          x1="1"
+          y1="5"
+          x2="21"
+          y2="5"
+          stroke="#38BDF8"
+          strokeWidth="1.8"
+          strokeDasharray="4 3"
+        />
+        <polygon points="20,1.8 27,5 20,8.2" fill="#0F141E" stroke="#38BDF8" strokeWidth="1.4" />
+      </svg>
+    ),
+  },
+  {
+    id: 'issue',
+    label: 'Colored dot: Deck Issue',
+    tip: 'Red marks a Pilot with no matching Unit. Amber marks missing link partners or weak odds.',
+    swatch: (
+      <span className="inline-flex items-center gap-1" aria-hidden="true">
+        <span className="h-[7px] w-[7px] rounded-full bg-red-500" />
+        <span className="h-[7px] w-[7px] rounded-full bg-amber-400" />
+      </span>
+    ),
+  },
+] as const;
+
+const FLAW_ORDER: readonly [string, string][] = [
+  ['Orphan Pilot', 'Orphan Pilots'],
+  ['Unpaired Link Unit', 'Unpaired Link Units'],
+  ['Unsupported High-Level Payoff', 'Unsupported High-Level Payoffs'],
+  ['Isolated Tech Card', 'Isolated Tech Cards'],
+];
 
 export function SynergyGraphPanel({
   deck,
   byPrintId,
   byCardNo,
-  onAdjustQty,
+  onAdjustQty: _onAdjustQty,
   onInspectCard,
   onJumpToSearch,
 }: SynergyGraphPanelProps) {
@@ -51,153 +106,91 @@ export function SynergyGraphPanel({
     [deck, byPrintId, byCardNo]
   );
 
-  const [enabledLayers, setEnabledLayers] = useState<Record<SynergyEdgeLayer, boolean>>({
-    LINK_PAIR: true,
-    TRAIT_SYNERGY: true,
-    DEFENSE_BASE: true,
-    REMOVAL_TRIGGER: true,
-    RESOURCE_ENGINE: true,
-    PASSIVE_TRAIT: false,
-  });
   const [selectedCardNo, setSelectedCardNo] = useState<string | null>(null);
-  const [layoutVersion, setLayoutVersion] = useState(0);
-  const lastLayoutVersionRef = useRef(0);
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [openTipId, setOpenTipId] = useState<string | null>(null);
+  const [issuesDrawerOpen, setIssuesDrawerOpen] = useState(false);
+  const keyAreaRef = useRef<HTMLDivElement | null>(null);
 
-  const activeEdgesRaw = useMemo(() => {
-    const base = graph.edges.filter((e) => enabledLayers[e.layer]);
-    if (enabledLayers.PASSIVE_TRAIT) {
-      return [...base, ...graph.passiveTraitEdges];
-    }
-    return base;
-  }, [graph.edges, graph.passiveTraitEdges, enabledLayers]);
-
-  const connectedNeighbors = useMemo(() => {
-    if (!selectedCardNo) return null;
-    const set = new Set<string>([selectedCardNo]);
-    for (const e of activeEdgesRaw) {
-      if (e.source === selectedCardNo) set.add(e.target);
-      if (e.target === selectedCardNo) set.add(e.source);
-    }
-    return set;
-  }, [selectedCardNo, activeEdgesRaw]);
-
-  const computedNodes: FlowCardNode[] = useMemo(
-    () =>
-      graph.nodes.map((gn) => ({
-        id: gn.id,
-        type: 'synergyCard',
-        position: gn.position,
-        data: {
-          graphNode: gn,
-          focused: selectedCardNo === gn.id,
-          dimmed: Boolean(connectedNeighbors && !connectedNeighbors.has(gn.id)),
-        },
-      })),
-    [graph.nodes, selectedCardNo, connectedNeighbors]
+  const nodeById = useMemo(
+    () => new Map<string, SynergyGraphNode>(graph.nodes.map((n) => [n.id, n])),
+    [graph.nodes]
   );
 
-  const computedEdges: Edge[] = useMemo(
-    () =>
-      activeEdgesRaw.map((e) => {
-        const meta = SYNERGY_LAYER_META[e.layer];
-        const touchesSelected =
-          !selectedCardNo || e.source === selectedCardNo || e.target === selectedCardNo;
-        const opacity = touchesSelected ? (e.layer === 'PASSIVE_TRAIT' ? 0.55 : 0.92) : 0.1;
-        return {
-          id: e.id,
-          source: e.source,
-          target: e.target,
-          label: touchesSelected && selectedCardNo ? e.label : undefined,
-          markerEnd:
-            e.layer === 'PASSIVE_TRAIT' || e.layer === 'DEFENSE_BASE'
-              ? undefined
-              : { type: MarkerType.ArrowClosed, color: meta.color, width: 14, height: 14 },
-          style: {
-            stroke: meta.color,
-            strokeWidth: touchesSelected && selectedCardNo ? 2.4 : e.layer === 'LINK_PAIR' ? 2.1 : 1.5,
-            strokeDasharray: meta.strokeDasharray,
-            opacity,
-          },
-          labelStyle: {
-            fill: '#E2E8F0',
-            fontSize: 10,
-            fontFamily: 'var(--font-mono)',
-          },
-          labelBgStyle: {
-            fill: '#0B0E14',
-            fillOpacity: 0.9,
-          },
-        };
-      }),
-    [activeEdgesRaw, selectedCardNo]
+  const activeSelectedNo =
+    selectedCardNo && nodeById.has(selectedCardNo) ? selectedCardNo : null;
+
+  const incidentPairs = useMemo(() => {
+    if (!activeSelectedNo) return [];
+    return graph.mergedPairs.filter(
+      (p) => p.source === activeSelectedNo || p.target === activeSelectedNo
+    );
+  }, [activeSelectedNo, graph.mergedPairs]);
+
+  const { focusIds, partnerInfo } = useMemo(() => {
+    if (!activeSelectedNo) {
+      return { focusIds: null, partnerInfo: new Map<string, PartnerBadgeInfo>() };
+    }
+    const ids = new Set<string>([activeSelectedNo]);
+    const info = new Map<string, PartnerBadgeInfo>();
+    for (const pair of incidentPairs) {
+      const otherId = pair.source === activeSelectedNo ? pair.target : pair.source;
+      ids.add(otherId);
+      info.set(otherId, {
+        label: pair.badge,
+        bestLink: pair.bestLink,
+        family: pair.family,
+      });
+    }
+    return { focusIds: ids, partnerInfo: info };
+  }, [activeSelectedNo, incidentPairs]);
+
+  const handleOpenDetails = useCallback(
+    (card: GundamCardPrint) => {
+      onInspectCard(card.cardNo, card.printId);
+    },
+    [onInspectCard]
   );
 
-  const [nodes, setNodes, onNodesChange] = useNodesState<FlowCardNode>(computedNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(computedEdges);
-
-  useEffect(() => {
-    const resetRequested = lastLayoutVersionRef.current !== layoutVersion;
-    lastLayoutVersionRef.current = layoutVersion;
-    setNodes((prev) => {
-      const posById = new Map(prev.map((n) => [n.id, n.position]));
-      return computedNodes.map((n) => ({
-        ...n,
-        position: resetRequested ? n.position : posById.get(n.id) ?? n.position,
-      }));
+  const handleJumpToCard = useCallback((cardNo: string) => {
+    setSelectedCardNo(cardNo);
+    setIssuesDrawerOpen(false);
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(cardNo)}"]`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
-  }, [computedNodes, layoutVersion, setNodes]);
-
-  useEffect(() => {
-    setEdges(computedEdges);
-  }, [computedEdges, setEdges]);
-
-  const toggleLayer = (layer: SynergyEdgeLayer) => {
-    setEnabledLayers((prev) => ({ ...prev, [layer]: !prev[layer] }));
-  };
-
-  const handleNodeClick: NodeMouseHandler<FlowCardNode> = useCallback((_, node) => {
-    setSelectedCardNo((prev) => (prev === node.id ? null : node.id));
   }, []);
 
-  const selectedNode = useMemo(
-    () => graph.nodes.find((n) => n.id === selectedCardNo) ?? null,
-    [graph.nodes, selectedCardNo]
-  );
-
-  const selectedNodeEdges = useMemo(() => {
-    if (!selectedCardNo) return [];
-    const nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
-    return activeEdgesRaw
-      .filter((e) => e.source === selectedCardNo || e.target === selectedCardNo)
-      .map((e) => {
-        const partnerId = e.source === selectedCardNo ? e.target : e.source;
-        return {
-          edge: e,
-          partner: nodeById.get(partnerId),
-          direction: (e.source === selectedCardNo ? 'outgoing' : 'incoming') as 'outgoing' | 'incoming',
-        };
-      });
-  }, [selectedCardNo, activeEdgesRaw, graph.nodes]);
-
-  const layerCounts = useMemo(() => {
-    const counts: Record<SynergyEdgeLayer, number> = {
-      LINK_PAIR: 0,
-      TRAIT_SYNERGY: 0,
-      DEFENSE_BASE: 0,
-      REMOVAL_TRIGGER: 0,
-      RESOURCE_ENGINE: 0,
-      PASSIVE_TRAIT: graph.passiveTraitEdges.length,
+  useEffect(() => {
+    const onDocClick = (ev: MouseEvent) => {
+      if (keyOpen && keyAreaRef.current && !keyAreaRef.current.contains(ev.target as Node)) {
+        setKeyOpen(false);
+      }
     };
-    for (const e of graph.edges) counts[e.layer] += 1;
-    return counts;
-  }, [graph.edges, graph.passiveTraitEdges.length]);
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      if (issuesDrawerOpen) {
+        setIssuesDrawerOpen(false);
+      } else if (keyOpen) {
+        setKeyOpen(false);
+      } else if (activeSelectedNo) {
+        setSelectedCardNo(null);
+      }
+    };
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('click', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [issuesDrawerOpen, keyOpen, activeSelectedNo]);
 
   if (graph.nodes.length === 0) {
     return (
-      <div className="rounded-xl border border-white/[0.08] bg-[#131822] p-12 text-center space-y-3">
+      <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#131822] p-12 text-center">
         <h3 className="font-display text-xl font-bold text-white">Empty Main Deck</h3>
         <p className="mx-auto max-w-md text-xs text-slate-400">
-          Add Units, Pilots, Commands, or Bases to visualize Link pairings, Trait targets, mechanical synergies, and structural deck flaws.
+          Add Units, Pilots, Commands, or Bases to map Link pairings, Card Synergies, and structural deck flaws.
         </p>
         <button
           type="button"
@@ -211,118 +204,196 @@ export function SynergyGraphPanel({
     );
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#131822] p-3.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(Object.keys(SYNERGY_LAYER_META) as SynergyEdgeLayer[]).map((layer) => {
-            const meta = SYNERGY_LAYER_META[layer];
-            const active = enabledLayers[layer];
-            return (
-              <button
-                key={layer}
-                type="button"
-                onClick={() => toggleLayer(layer)}
-                className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'border-white/25 bg-white/[0.08] text-white'
-                    : 'border-white/[0.06] bg-[#0B0E14] text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <span
-                  className="h-1.5 w-3 shrink-0 rounded-xs"
-                  style={{ backgroundColor: active ? meta.color : '#475569' }}
-                />
-                <span>{meta.label}</span>
-                <span className="font-mono text-[10px] tabular-nums text-slate-400">
-                  {layerCounts[layer]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+  const warningSummary = (() => {
+    if (graph.flaws.length === 0) return null;
+    const cardCount = new Set(graph.flaws.map((f) => f.cardNo)).size;
+    const hasErr = graph.flaws.some((f) => f.severity === 'error');
+    const hasWarn = graph.flaws.some((f) => f.severity === 'warning');
+    const counts = new Map<string, number>();
+    for (const f of graph.flaws) counts.set(f.title, (counts.get(f.title) ?? 0) + 1);
+    const parts = FLAW_ORDER.filter(([title]) => counts.get(title)).map(([singular, plural]) => {
+      const n = counts.get(singular)!;
+      return `${n} ${n === 1 ? singular : plural}`;
+    });
+    return {
+      cardCount,
+      hasErr,
+      hasWarn,
+      text:
+        cardCount === 1
+          ? `1 card note: ${graph.flaws[0].cardName} is an ${graph.flaws[0].title}.`
+          : `${cardCount} cards need attention: ${parts.join(', ')}.`,
+    };
+  })();
 
-        <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums text-slate-300">
-          <span>{graph.summary.nodeCount} cards</span>
-          <span className="text-slate-600">·</span>
-          <span>{activeEdgesRaw.length} edges</span>
-          <span className="text-slate-600">·</span>
-          <span className={graph.summary.errorCount > 0 ? 'text-red-400' : 'text-slate-400'}>
-            {graph.summary.errorCount} errors
-          </span>
-          <span className="text-slate-600">·</span>
-          <span className={graph.summary.warningCount > 0 ? 'text-amber-300' : 'text-slate-400'}>
-            {graph.summary.warningCount} warnings
-          </span>
+  const focusedNode = activeSelectedNo ? nodeById.get(activeSelectedNo) ?? null : null;
+
+  return (
+    <div className={`space-y-2.5 ${focusedNode ? 'pb-64' : ''}`}>
+      {/* Shell 0 minimal top bar */}
+      <div className="relative flex items-center justify-end gap-2" ref={keyAreaRef}>
+        {activeSelectedNo && (
           <button
             type="button"
-            onClick={() => {
-              setSelectedCardNo(null);
-              setLayoutVersion((v) => v + 1);
-            }}
-            className="flex items-center gap-1 rounded-md border border-white/10 bg-[#0B0E14] px-2.5 py-1 font-sans text-xs text-slate-200 hover:bg-white/10 whitespace-nowrap shrink-0"
+            onClick={() => setSelectedCardNo(null)}
+            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#131822] px-3 py-1 text-xs font-medium text-slate-200 hover:bg-white/10"
           >
             <RotateCcw className="h-3 w-3" />
-            <span>Reset Layout</span>
+            <span>Reset</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setKeyOpen((prev) => !prev);
+          }}
+          aria-expanded={keyOpen}
+          aria-controls="synergy-key-popover"
+          className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#131822] px-3 py-1 text-xs font-medium text-slate-200 hover:bg-white/10"
+        >
+          <HelpCircle className="h-3.5 w-3.5" />
+          <span>? Key</span>
+        </button>
+
+        {keyOpen && (
+          <div
+            id="synergy-key-popover"
+            role="dialog"
+            aria-label="Visual key"
+            className="absolute right-0 top-[calc(100%+6px)] z-40 flex w-[min(330px,calc(100vw-24px))] flex-col gap-2 rounded-xl border border-white/15 bg-[#131822] p-3 text-xs shadow-2xl"
+          >
+            <div className="text-[13px] font-bold text-white">Reading this map</div>
+            <p className="leading-snug text-slate-400">
+              Click any card to see partners and why they work together. Click{' '}
+              <strong className="text-slate-200">Details</strong> for full card text, odds, and fixes.
+            </p>
+            <div className="flex flex-col gap-1.5">
+              {KEY_ITEMS.map((item) => {
+                const expanded = openTipId === item.id;
+                return (
+                  <div key={item.id} className="group flex flex-col">
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      onClick={() => setOpenTipId((prev) => (prev === item.id ? null : item.id))}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-[#0B0E14] px-2.5 py-1.5 text-left text-slate-200 hover:border-blue-400/70 focus-visible:border-blue-400 focus-visible:outline-none"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        {item.swatch}
+                        <span>{item.label}</span>
+                      </span>
+                      <span className="font-mono text-slate-400">?</span>
+                    </button>
+                    <div
+                      className={`${
+                        expanded ? 'block' : 'hidden group-hover:block group-focus-within:block'
+                      } mt-1 rounded-md border border-white/10 bg-[#0B0E14] px-2 py-1.5 text-[11px] leading-snug text-slate-300`}
+                    >
+                      {item.tip}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Persistent warning bar (hidden completely on clean decks) */}
+      {warningSummary && (
+        <div
+          role="status"
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs ${
+            warningSummary.hasErr
+              ? 'border-red-500/45 bg-red-500/15 text-red-100'
+              : warningSummary.hasWarn
+              ? 'border-amber-400/45 bg-amber-500/15 text-amber-100'
+              : 'border-white/15 bg-white/[0.05] text-slate-200'
+          }`}
+        >
+          <span className="font-medium">{warningSummary.text}</span>
+          <button
+            type="button"
+            onClick={() => setIssuesDrawerOpen(true)}
+            className="shrink-0 rounded-md border border-white/20 bg-black/25 px-2.5 py-1 font-semibold text-white hover:bg-black/40"
+          >
+            Review &amp; fix →
           </button>
         </div>
+      )}
+
+      {/* Expanded Synergy Pods */}
+      <div className="flex flex-col gap-2.5">
+        {graph.pods.map((pod) => (
+          <SynergyPodBand
+            key={pod.id}
+            pod={pod}
+            nodeById={nodeById}
+            mergedPairs={graph.mergedPairs}
+            focusId={activeSelectedNo}
+            focusIds={focusIds}
+            partnerInfo={partnerInfo}
+            onSelectCard={setSelectedCardNo}
+            onOpenDetails={handleOpenDetails}
+          />
+        ))}
+
+        {graph.standaloneIds.length > 0 && (
+          <section className="flex flex-col gap-2 rounded-xl border border-dashed border-white/20 bg-[#0F141E] px-3.5 pb-3 pt-2.5">
+            <h3 className="text-[13px] font-bold tracking-tight text-slate-400">Standalone</h3>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-x-[84px] sm:px-7">
+              {graph.standaloneIds.map((id) => {
+                const node = nodeById.get(id);
+                if (!node) return null;
+                return (
+                  <SynergyCardTile
+                    key={id}
+                    node={node}
+                    focused={activeSelectedNo === id}
+                    dimmed={Boolean(focusIds && !focusIds.has(id))}
+                    partnerBadge={partnerInfo.get(id) ?? null}
+                    onSelect={setSelectedCardNo}
+                    onOpenDetails={handleOpenDetails}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-8 flex flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0B0E14]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-[#131822] px-4 py-2 text-[11px] text-slate-300">
-            <span className="font-medium">
-              Synergy Pods · Pilots &amp; Enablers → Linked Units &amp; Payoffs (Standalone below)
-            </span>
-            <span className="font-mono tabular-nums text-slate-400">
-              {graph.summary.podCount} pod{graph.summary.podCount === 1 ? '' : 's'} ·{' '}
-              {graph.summary.standaloneCount} standalone
-            </span>
-          </div>
-          <div className="h-[600px] w-full">
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={NODE_TYPES}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              onNodeClick={handleNodeClick}
-              onPaneClick={() => setSelectedCardNo(null)}
-              fitView
-              fitViewOptions={{ padding: 0.16 }}
-              minZoom={0.35}
-              maxZoom={1.6}
-              proOptions={{ hideAttribution: true }}
-            >
-              <Background color="#1E293B" gap={24} size={1} />
-              <Controls className="!border-white/10 !bg-[#131822] !text-slate-200 [&>button]:!border-white/10 [&>button]:!bg-[#131822] [&>button]:!fill-slate-200" />
-              <MiniMap
-                pannable
-                zoomable
-                nodeColor={(n) => {
-                  const flaws = (n.data as FlowCardNodeData | undefined)?.graphNode?.flaws ?? [];
-                  if (flaws.some((f) => f.severity === 'error')) return '#EF4444';
-                  if (flaws.some((f) => f.severity === 'warning')) return '#F59E0B';
-                  return '#3B82F6';
-                }}
-                maskColor="rgba(11, 14, 20, 0.75)"
-                className="!border !border-white/10 !bg-[#131822]"
-              />
-            </ReactFlow>
-          </div>
-        </div>
-
-        <SynergyGraphSidebar
-          selectedNode={selectedNode}
-          selectedNodeEdges={selectedNodeEdges}
-          flaws={graph.flaws}
-          selectedCardNo={selectedCardNo}
-          onSelectCardNo={setSelectedCardNo}
-          onAdjustQty={onAdjustQty}
-          onInspectCard={onInspectCard}
-          onJumpToSearch={onJumpToSearch}
+      {/* Shell 1 docked Play-Line Strip */}
+      {focusedNode && (
+        <SynergyPlayLineStrip
+          key={focusedNode.id}
+          focusedNode={focusedNode}
+          incidentPairs={incidentPairs}
+          nodeById={nodeById}
+          partnerInfo={partnerInfo}
+          onJumpToCard={handleJumpToCard}
+          onOpenDetails={handleOpenDetails}
+          onClose={() => setSelectedCardNo(null)}
         />
-      </div>
+      )}
+
+      {/* Shell 2 on-demand Deck Issues slide-over drawer */}
+      {issuesDrawerOpen && (
+        <SynergyDeckIssuesDrawer
+          flaws={graph.flaws}
+          nodeById={nodeById}
+          onSelectCard={handleJumpToCard}
+          onInspectCard={(card) => {
+            setIssuesDrawerOpen(false);
+            handleOpenDetails(card);
+          }}
+          onJumpToSearch={(q) => {
+            setIssuesDrawerOpen(false);
+            onJumpToSearch(q);
+          }}
+          onClose={() => setIssuesDrawerOpen(false)}
+        />
+      )}
     </div>
   );
 }

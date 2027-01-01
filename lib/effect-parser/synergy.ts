@@ -15,7 +15,7 @@ import type {
   TargetSelector,
 } from './types.ts';
 
-export { collectNestedConditions, flattenEffectSteps } from './ast-walk.ts';
+export { collectNestedConditions, flattenEffectSteps, getCommandPilotTimings } from './ast-walk.ts';
 
 export type SynergyTier = 1 | 2 | 3;
 

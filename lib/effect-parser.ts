@@ -24,6 +24,7 @@ export { getEffectSetPrefix } from './cfg-parser/normalize.ts';
 export {
   collectNestedConditions,
   flattenEffectSteps,
+  getCommandPilotTimings,
   SYNERGY_CHANNEL_RULES,
   SYNERGY_CHANNEL_BY_KEY,
   evaluateSynergyChannelRules,

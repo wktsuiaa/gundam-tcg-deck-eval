@@ -172,6 +172,30 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
     setActiveDeckId(newDeck.id);
   };
 
+  const handleAdjustActiveDeckCard = (card: GundamCardPrint, delta: number) => {
+    if (!activeDeck) return;
+    const isResource = card.type === 'RESOURCE';
+    const listKey = isResource ? 'resourceDeck' : 'mainDeck';
+    const existing = activeDeck[listKey].find((e) => e.printId === card.printId || e.cardNo === card.cardNo);
+    const maxCap = isResource ? 10 : 4;
+    const nextQty = Math.max(0, Math.min(maxCap, (existing?.qty ?? 0) + delta));
+    const nextList =
+      nextQty === 0
+        ? activeDeck[listKey].filter((e) => e.cardNo !== card.cardNo)
+        : existing
+        ? activeDeck[listKey].map((e) =>
+            e.cardNo === card.cardNo && e.printId === existing.printId
+              ? { ...e, qty: nextQty }
+              : e
+          )
+        : [...activeDeck[listKey], { cardNo: card.cardNo, printId: card.printId, qty: nextQty }];
+    handleSaveDeck({
+      ...activeDeck,
+      updatedAt: new Date().toISOString(),
+      [listKey]: nextList,
+    });
+  };
+
   const handleDeleteDeck = (id: string) => {
     setDecks((prev) => {
       const remaining = prev.filter((d) => d.id !== id);
@@ -306,6 +330,7 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
           byPrintId={byPrintId}
           byCardNo={byCardNo}
           onAddToDeck={activeDeck ? handleAddToActiveDeck : undefined}
+          onAdjustDeckQty={activeDeck ? handleAdjustActiveDeckCard : undefined}
           activeDeckName={activeDeck?.name}
           onSelectCardNo={(cardNo) => setInspected({ cardNo })}
           onSearchCatalog={(q) => {
