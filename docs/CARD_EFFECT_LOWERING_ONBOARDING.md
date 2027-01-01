@@ -13,7 +13,7 @@ By the end of this document, you will understand:
 
 ## 1. The 60-Second Big Picture
 
-**Gundam Deck Atlas** helps players browse `1,300` unique Gundam cards (`2,220` total prints including alternate art), generate competitive 50-card decks around a **Strategy Blueprint**, inspect card relationships in a **Synergy Graph**, verify legal multi-card **Playbook Combos**, and playtest decks in a 2-player **Match Sandbox**.
+**Gundam Deck Atlas** helps players browse `1,318` unique Gundam cards (`2,258` total prints including alternate art), generate competitive 50-card decks around a **Strategy Blueprint**, inspect card relationships in a **Synergy Graph**, verify legal multi-card **Playbook Combos**, and playtest decks in a 2-player **Match Sandbox**.
 
 To make all of those features fast, deterministic, and trustworthy, **runtime code never parses English card text**. Instead, an offline compiler translates English sentences into structured JSON (**Effect Shards**) ahead of time:
 
@@ -223,7 +223,7 @@ Additional action-level separations in `schemaVersion: 3`:
 - **`PAIR_CARD { fromZone: 'HAND' | 'TRASH' | 'DECK' }`**: Replaces `PAIR_FROM_HAND` so pairing a Pilot from Deck (`GD06-042`) or Trash (`GD01-023`, `GD04-021`) carries its true origin zone.
 - **`ACTIVATE_PAIRED_EFFECT { timing: 'MAIN' | 'ACTION', target }`**: Models Units that fire the spell half of an already-paired **Command Pilot** in place (`GD05-035`, `GD06-066`) without confusing it with a Shield `【Burst】` self-activation (`ACTIVATE_MAIN_EFFECT`).
 - **`DEPLOY_FROM_TRASH { free: false }`**: Properly lowers `"Choose 1 ... Unit card from your trash. Pay its cost to deploy it"` (`GD02-096`, `GD04-050`) instead of dropping the deployment.
-- **Modal `■` Grouping (`modalGroup`)**: Bulleted `■` options under `"Choose 1 of the following effects"` (`GD05-102`, `ST12-015`) receive a shared `modalGroup` ID (e.g. `"modal_0"`), allowing `chain-verifier` to check target legality for **1 chosen branch** rather than demanding targets for all branches at once.
+- **Modal `■` Grouping (`modalGroup`)**: Bulleted `■` options under `"Choose 1 of the following effects"` (`GD05-102`, `ST12-015`) receive a shared `modalGroup` ID (e.g. `"modal-1"`), allowing `chain-verifier` to check target legality for **1 chosen branch** rather than demanding targets for all branches at once.
 
 ### 5.4 Tokens, Atomic 4-Layer Continuous Modifiers, Scaling, and Replacement Targets
 
@@ -243,29 +243,29 @@ Additional action-level separations in `schemaVersion: 3`:
 - **`EffectPrerequisite` playability rules (`lib/effect-parser/prerequisites.ts`)**:
   - `primaryClause: false` when an ability is gated by `【When Linked】`/`【During Link】` (the Unit still has printed body stats), when the card is a `PILOT` (playable onto any Unit for stats), or when a Unit's only ability is a passive hand/trash `COST_REDUCTION` (`GD01-016` *Jegan*, `GD01-070` *Gundam Aerial*).
   - `primaryClause: true` only when a card has **no** unconditional baseline utility without deck support (for example, a Command that requires a `(MF)` Unit target to resolve at all).
-  - Declarative scoring tables for **Effect Style** (`lib/effect-parser/styles.ts`) and **Card Synergy** (`lib/effect-parser/synergy.ts`) remain pre-compiled on `CompiledCardEffect` and are specified in their dedicated scoring transparency ruleset.
+  - Declarative scoring tables for **Effect Style** (`lib/effect-parser/styles.ts`) and **Card Synergy** (`lib/effect-parser/synergy.ts`) remain pre-compiled on `CompiledCardEffect` and are specified in `ADR-0008`.
 
 ---
 
 ## 6. Three-Layer Automated Safety Net (How CI Catches Bugs)
 
-To make sure future card sets (`GD07+`, `ST15+`) can never reintroduce silent semantic drops, `npm test` enforces three stacked verification gates:
+To make sure future card sets (`GD07+`, `ST15+`) can never reintroduce silent semantic drops, `npm test` enforces three stacked verification gates across all `28` `schemaVersion: 3` **Effect Shards** (`1,318` canonical cards; `1,399` ability nodes: `1,147` `EFFECT_CLAUSE`, `248` `CONTINUOUS_MODIFIER`, `3` `REPLACEMENT_EFFECT`, `1` `CUSTOM_HOOK`, `0` `DIAGNOSTIC`):
 
 ```mermaid
 flowchart LR
   Gate1["Gate 1: Fail-Closed Lowering (0 silent [] / default WHEN_ATTACKED / empty SELF_STATE -> emits DIAGNOSTIC)"]
-  Gate2["Gate 2: Corpus Conservation Invariants (All 1,300 cards checked for Trait, Quoted Name, Keyword, Modal & Dev N survival)"]
-  Gate3["Gate 3: ~45 Golden Card & FAQ Fixtures (Hand-verified CompiledCardEffect AST + Chain Verifier gameplay traces)"]
+  Gate2["Gate 2: Corpus Conservation Invariants (All 1,318 cards checked for Trait, Quoted Name, Keyword, Modal & Dev N survival)"]
+  Gate3["Gate 3: 48 Golden Cards & 8 Official FAQ Ruling Classes (Exact CompiledCardEffect AST + Chain Verifier traces)"]
 
   Gate1 --> Gate2 --> Gate3
 ```
 
-- **Gate 1 — Fail-Closed Lowering (`lib/cfg-parser/`)**: Every lowering helper must account for its tokens or return an explicit `DIAGNOSTIC` (`NO_LOWERING` / `UNPARSED_RESIDUAL`). Committed **Effect Shards** require `0` `DIAGNOSTIC` nodes.
-- **Gate 2 — Corpus-Wide Lexical Conservation (`__tests__/effect-parser.test.ts`)**: Across all `1,300` canonical cards:
-  - `0` empty `EFFECT_CLAUSE.steps`, `0` empty `IF_*.thenSteps`, `0` empty `GRANT_CLAUSE.clause.steps`, and `0` empty `{ kind: 'SELF_STATE' }` guards.
-  - Every `(Trait)` token, `"Quoted"` card name, and ability-body `<Keyword>` in normalized prose must appear inside a non-`raw` structured AST property on that ability.
-  - Every `■` modal card has `modalGroup` populated; every `Development N` card has `DEVELOPMENT_EXILE { count: N }` and exile `count === N`; every filter-role selector has `count === undefined`; and `0` unallowlisted schema variants have `0` corpus occurrences.
-- **Gate 3 — Golden Card & Official FAQ Ruling Suite**: Locks exact `CompiledCardEffect` snapshots and executable `lib/chain-verifier.ts` scenarios across ~45 representative cards spanning all 8 mismatch families and all 8 official FAQ ruling classes.
+- **Gate 1 — Fail-Closed Lowering (`lib/cfg-parser/`, `__tests__/cfg-parser.test.ts`)**: Every lowering helper must account for its tokens or return an explicit `DIAGNOSTIC` (`NO_LOWERING` / `UNPARSED_RESIDUAL`). Committed **Effect Shards** require `0` `DIAGNOSTIC` nodes.
+- **Gate 2 — Corpus-Wide Lexical Conservation (`__tests__/corpus-invariants.test.ts`, `__tests__/effect-parser.test.ts`, `__tests__/data-schemas.test.ts`)**: Across all `1,318` canonical cards:
+  - `0` `DIAGNOSTIC`s, `0` empty `EFFECT_CLAUSE.steps`, `0` empty `IF_*.thenSteps`, `0` empty `GRANT_CLAUSE.clause.steps`, and `0` empty `{ kind: 'SELF_STATE' }` guards.
+  - Every `(Trait)` token, `"Quoted"` card name, and ability-body `<Keyword>` in normalized prose must appear inside a non-`raw` structured AST property on that ability (with innate `【Activate･Main】<Support N>` verified in `keywords`).
+  - Every `■` modal card has `modalGroup` populated; every `Development N` card has `DEVELOPMENT_EXILE { count: N }` and exile `count === N`; every filter-role selector has `count === undefined`; and `0` unallowlisted zero-occurrence schema variants exist in `docs/schemas/effect-shard.schema.json`.
+- **Gate 3 — Golden Card & Official FAQ Ruling Suites (`__tests__/lowering-golden.test.ts`, `__tests__/faq-ruling-classes.test.ts`, `__tests__/rulings-engine.test.ts`)**: Locks exact `CompiledCardEffect` output for `48` representative cards (`data/lowering-golden/golden-cards.json`) spanning all `8` mismatch families and executes all `8` official FAQ ruling classes from `data/rules.json` through `lib/chain-verifier.ts`.
 
 ---
 
@@ -275,12 +275,13 @@ flowchart LR
 | --- | --- |
 | [`GLOSSARY.md`](../GLOSSARY.md) | Canonical domain vocabulary (read first—never use `_Avoid_` terms in code or UI). |
 | [`docs/adr/0007-schema-v3-semantic-lowering-contracts.md`](adr/0007-schema-v3-semantic-lowering-contracts.md) | Architectural Decision Record locking the `schemaVersion: 3` contracts summarized here. |
-| [`docs/research/semantic-lowering-audit.md`](research/semantic-lowering-audit.md) | Primary-source audit cataloging every `schemaVersion: 2` mismatch across `1,300` cards and `437` FAQs. |
-| `data/collections/*.json` & `data/rules.json` | Raw scraped official cards and FAQs (read-only inputs; never hand-edit). |
+| [`docs/research/semantic-lowering-audit.md`](research/semantic-lowering-audit.md) | Primary-source audit cataloging every `schemaVersion: 2` mismatch across the `1,300`-card baseline and `437` FAQs. |
+| `data/collections/*.json` & `data/rules.json` | Raw scraped official cards (`26` files, `2,258` prints / `1,318` canonical cards) and FAQs (read-only inputs; never hand-edit). |
 | `lib/cfg-parser/` | Text normalizer (`normalize.ts`), Chevrotain lexer/CFG (`tokens.ts`, `grammar*.ts`), and CST-to-AST **Lowering** (`lift*.ts`, `lower-*.ts`). |
 | `lib/effect-parser/` | `CompiledCardEffect` types (`types.ts`), `extractEffectPrerequisites`, `extractSynergyProfile`, and `extractEffectStyles`. |
 | `docs/schemas/effect-shard.schema.json` & [`docs/CARD_EFFECT_JSON_GUIDE.md`](CARD_EFFECT_JSON_GUIDE.md) | Strict JSON Schema (`additionalProperties: false`) and human reference guide; `__tests__/data-schemas.test.ts` enforces 100% parity between them. |
-| `data/effects/*.json` | Pre-compiled `schemaVersion: 3` **Effect Shards** generated via `npm run compile:effects`. |
+| `data/effects/*.json` | Pre-compiled `schemaVersion: 3` **Effect Shards** (`28` shards, `1,318` cards) generated via `npm run compile:effects`. |
+| `data/lowering-golden/golden-cards.json` & `__tests__/corpus-invariants.test.ts` / `__tests__/lowering-golden.test.ts` / `__tests__/faq-ruling-classes.test.ts` | Gate 2 corpus-wide conservation invariants, `48`-card exact AST golden suite, and all `8` official FAQ ruling class scenarios in `lib/chain-verifier.ts`. |
 | `lib/gundam-db/` | Hydrates `card.compiledEffect` from JSON shards and manages the version-checked local SQLite cache (`data/gundam.db`). |
 | `lib/chain-verifier/`, `lib/sandbox-engine/`, `lib/deck-engine/` | Runtime consumers reading `card.compiledEffect` exclusively. |
 

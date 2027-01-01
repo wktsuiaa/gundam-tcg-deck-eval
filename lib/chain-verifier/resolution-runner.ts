@@ -2,15 +2,20 @@ import type { GundamCardPrint } from '../../types/gundam.ts';
 import type { CustomHookAst, EffectClauseAst } from '../cfg-parser.ts';
 import { type EffectStep, type TargetSelector } from '../effect-parser.ts';
 import { evaluateCondition, evaluateScaleMetric } from './conditions';
-import { evaluateUnitEffectiveState } from './effective-state';
+import { evaluateUnitEffectiveState, isSetActiveBlockedByEnemyAura } from './effective-state';
 import {
   applyDamageProofOnUnits,
   buildTokenCardPrint,
+  createDeployedUnitInstance,
   deploySt01015Token,
   executeBounceHelper,
   executeExileTrashStep,
+  executeLookTopHelper,
   findPairableCardIndex,
+  type LookTopWindow,
+  pickDeployFromTopDeckCard,
   pickUnitTargetIdsHelper,
+  placeLookTopRemainder,
   resolveTargetSide,
 } from './resolution-helpers';
 import { RunnerBase } from './runner-base';
@@ -61,8 +66,12 @@ export abstract class ResolutionRunner extends RunnerBase {
   ): void {
     let prevSucceeded = true;
     const targetBindings = new Map<string, string[]>();
+    const lookWindowRef: { current?: LookTopWindow } = {};
     for (const step of clause.steps) {
-      prevSucceeded = this.executeStep(side, step, sourceCard, selfUnit, prevSucceeded, targetBindings);
+      prevSucceeded = this.executeStep(side, step, sourceCard, selfUnit, prevSucceeded, targetBindings, lookWindowRef);
+    }
+    if (lookWindowRef.current) {
+      placeLookTopRemainder(this.state.players[side], lookWindowRef.current.cards, lookWindowRef.current.remainderPosition);
     }
   }
 
@@ -72,14 +81,17 @@ export abstract class ResolutionRunner extends RunnerBase {
     sourceCard: GundamCardPrint,
     selfUnit: ChainUnitInstance | undefined,
     prevSucceeded: boolean,
-    targetBindings?: Map<string, string[]>
+    targetBindings?: Map<string, string[]>,
+    lookWindowRef?: { current?: LookTopWindow }
   ): boolean {
     const player = this.state.players[side];
     const resolveIds = (target: TargetSelector, allowSelf = true): string[] => {
       if (target.targetRef && targetBindings) {
         return (targetBindings.get(target.targetRef) ?? []).filter((id) => Boolean(findUnitById(this.state, id)));
       }
-      if (allowSelf && target.self && selfUnit) return [selfUnit.instanceId];
+      if (allowSelf && target.self && selfUnit) {
+        return findUnitById(this.state, selfUnit.instanceId) ? [selfUnit.instanceId] : [];
+      }
       const candidates = this.findLegalUnitTargets(target, side, selfUnit, targetBindings);
       if (candidates.length === 0) return [];
       return this.pickUnitTargetIds(target, candidates, targetBindings);
@@ -120,7 +132,7 @@ export abstract class ResolutionRunner extends RunnerBase {
           const found = findUnitById(this.state, id);
           if (!found) continue;
           const eff = evaluateUnitEffectiveState(found.unit, this.state, found.side);
-          if (eff.prohibitions.has('CANT_SET_ACTIVE')) continue;
+          if (eff.prohibitions.has('CANT_SET_ACTIVE') || isSetActiveBlockedByEnemyAura(found.unit, this.state, found.side, side)) continue;
           found.unit.rested = false;
           readied = true;
         }
@@ -186,7 +198,7 @@ export abstract class ResolutionRunner extends RunnerBase {
           else if (opp.shields.length > 0) this.destroyShieldsSimultaneously(oppSide, 1, selfUnit, side, false);
           return true;
         }
-        const ids = resolveIds(step.target, false);
+        const ids = resolveIds(step.target);
         if (ids.length === 0) return false;
         for (const id of ids) {
           const found = findUnitById(this.state, id);
@@ -243,11 +255,20 @@ export abstract class ResolutionRunner extends RunnerBase {
         return true;
       }
       case 'REST': {
+        if (step.target.cardType === 'BASE') {
+          const targetPlayer = this.state.players[resolveTargetSide(side, step.target.owner)];
+          if (!targetPlayer.base) return false;
+          if (step.target.state === 'ACTIVE' && targetPlayer.base.rested) return false;
+          if (!this.tryRunBaseRestReplacement(resolveTargetSide(side, step.target.owner), selfUnit)) {
+            targetPlayer.base.rested = true;
+          }
+          return true;
+        }
         const ids = resolveIds(step.target, false);
         if (ids.length === 0) return false;
         for (const id of ids) {
           const found = findUnitById(this.state, id);
-          if (found && !this.tryRunRestReplacement(found.side, found.unit)) found.unit.rested = true;
+          if (found && !this.tryRunRestReplacement(found.side, found.unit, selfUnit)) found.unit.rested = true;
         }
         return true;
       }
@@ -255,26 +276,30 @@ export abstract class ResolutionRunner extends RunnerBase {
         return step.target.zone === 'TRASH'
           ? executeExileTrashStep(this.state.players[resolveTargetSide(side, step.target.owner)], step.target, selfUnit, this.state, targetBindings)
           : true;
+      case 'LOOK_TOP': {
+        const res = executeLookTopHelper(player, step, selfUnit, this.state, targetBindings, (def) =>
+          this.witness.nextOptionalAccept(def)
+        );
+        if (res.pendingWindow && lookWindowRef) lookWindowRef.current = res.pendingWindow;
+        return res.succeeded;
+      }
+      case 'DEPLOY_FROM_TOP_DECK': {
+        const win = lookWindowRef?.current;
+        if (!win) return false;
+        lookWindowRef.current = undefined;
+        const chosen = pickDeployFromTopDeckCard(player, win, step.target, selfUnit, this.state, targetBindings, (def) =>
+          this.witness.nextOptionalAccept(def)
+        );
+        if (!chosen) return false;
+        this.deployUnitAndTrigger(side, chosen, false, 'hand');
+        return true;
+      }
       case 'DEPLOY_FROM_TRASH': {
         const chosen = player.trash.find((c) => matchesCardSelectorChain(c, step.target, 'TRASH', selfUnit, this.state, targetBindings));
         if (!chosen) return false;
         if (!step.free && (chosen.cost ?? 0) > 0) this.payActivationCost(side, undefined, { resourceCost: chosen.cost ?? 0 });
         player.trash.splice(player.trash.indexOf(chosen), 1);
-        const unit: ChainUnitInstance = {
-          instanceId: `${side}-U-${this.nextEventId('unit')}`,
-          card: chosen,
-          rested: Boolean(step.rested),
-          damage: 0,
-          deployedTurn: this.state.turn,
-          deployedFromZone: 'trash',
-          temporaryModifiers: [],
-          triggeredOnceThisTurn: [],
-        };
-        player.battleArea.push(unit);
-        const frame: QueuedTrigger[] = [];
-        this.collectUnitTimingTriggers(side, unit, 'DEPLOY', frame);
-        this.collectBoardTimingTriggers('WHEN_UNIT_DEPLOYED', frame, side);
-        this.drainResolutionFrame(frame);
+        this.deployUnitAndTrigger(side, chosen, step.rested, 'trash');
         return true;
       }
       case 'IF_CONDITION': {
@@ -283,13 +308,13 @@ export abstract class ResolutionRunner extends RunnerBase {
           : step.elseSteps;
         if (!branch) return false;
         let ok = true;
-        for (const sub of branch) ok = this.executeStep(side, sub, sourceCard, selfUnit, ok, targetBindings);
+        for (const sub of branch) ok = this.executeStep(side, sub, sourceCard, selfUnit, ok, targetBindings, lookWindowRef);
         return ok;
       }
       case 'IF_PREVIOUS_SUCCEEDED': {
         if (step.negated ? prevSucceeded : !prevSucceeded) return false;
         let ok = true;
-        for (const sub of step.thenSteps) ok = this.executeStep(side, sub, sourceCard, selfUnit, ok, targetBindings);
+        for (const sub of step.thenSteps) ok = this.executeStep(side, sub, sourceCard, selfUnit, ok, targetBindings, lookWindowRef);
         return ok;
       }
       case 'ADD_RESOURCE': {
@@ -378,10 +403,20 @@ export abstract class ResolutionRunner extends RunnerBase {
       case 'RECOVER_HP': {
         const ids = resolveIds(step.target);
         if (ids.length === 0) return false;
+        const frame: QueuedTrigger[] = [];
         for (const id of ids) {
           const found = findUnitById(this.state, id);
-          if (found) found.unit.damage = Math.max(0, found.unit.damage - step.amount);
+          if (!found) continue;
+          const before = found.unit.damage;
+          found.unit.damage = Math.max(0, found.unit.damage - step.amount);
+          if (before - found.unit.damage > 0) {
+            this.collectUnitTimingTriggers(found.side, found.unit, 'WHEN_RECOVER_HP', frame, {
+              actorUnit: found.unit,
+              actorSide: found.side,
+            });
+          }
         }
+        this.drainResolutionFrame(frame);
         return true;
       }
       case 'PAIR_CARD': {
@@ -394,13 +429,7 @@ export abstract class ResolutionRunner extends RunnerBase {
         const chosenIds = this.pickUnitTargetIds(step.target, candidates, targetBindings);
         const target = candidates.find((c) => c.unit.instanceId === chosenIds[0])?.unit ?? candidates[0].unit;
         const [pilotCard] = foundCard.pool.splice(foundCard.index, 1);
-        target.pairedPilot = pilotCard;
-        const linked = isUnitLinked(target);
-        this.trace.push({ kind: 'ACTION', detail: `${side} paired ${pilotCard.cardNo} from ${step.fromZone} onto ${target.card.cardNo} (linked=${linked})` });
-        const frame: QueuedTrigger[] = [];
-        this.collectUnitTimingTriggers(side, target, 'WHEN_PAIRED', frame);
-        if (linked) this.collectUnitTimingTriggers(side, target, 'WHEN_LINKED', frame);
-        this.drainResolutionFrame(frame);
+        this.completePairAndTrigger(side, target, pilotCard, step.fromZone);
         return true;
       }
       case 'ACTIVATE_PAIRED_EFFECT': {
@@ -432,18 +461,31 @@ export abstract class ResolutionRunner extends RunnerBase {
         const trashIdx = player.trash.indexOf(sourceCard);
         if (trashIdx >= 0) player.trash.splice(trashIdx, 1);
         else this.selfPairedCards.add(sourceCard);
-        target.pairedPilot = sourceCard;
-        const linked = isUnitLinked(target);
-        this.trace.push({ kind: 'ACTION', detail: `${side} paired ${sourceCard.cardNo} from trash onto ${target.card.cardNo} (linked=${linked})` });
-        const frame: QueuedTrigger[] = [];
-        this.collectUnitTimingTriggers(side, target, 'WHEN_PAIRED', frame);
-        if (linked) this.collectUnitTimingTriggers(side, target, 'WHEN_LINKED', frame);
-        this.drainResolutionFrame(frame);
+        this.completePairAndTrigger(side, target, sourceCard, 'trash');
         return true;
       }
       default:
         return true;
     }
+  }
+
+  protected deployUnitAndTrigger(side: ChainSide, card: GundamCardPrint, rested: boolean | undefined, fromZone: 'hand' | 'trash'): void {
+    const unit = createDeployedUnitInstance(side, this.nextEventId('unit'), card, this.state.turn, { rested, deployedFromZone: fromZone });
+    this.state.players[side].battleArea.push(unit);
+    const frame: QueuedTrigger[] = [];
+    this.collectUnitTimingTriggers(side, unit, 'DEPLOY', frame);
+    this.collectBoardTimingTriggers('WHEN_UNIT_DEPLOYED', frame, side);
+    this.drainResolutionFrame(frame);
+  }
+
+  protected completePairAndTrigger(side: ChainSide, target: ChainUnitInstance, pilotCard: GundamCardPrint, fromZone: string): void {
+    target.pairedPilot = pilotCard;
+    const linked = isUnitLinked(target);
+    this.trace.push({ kind: 'ACTION', detail: `${side} paired ${pilotCard.cardNo} from ${fromZone} onto ${target.card.cardNo} (linked=${linked})` });
+    const frame: QueuedTrigger[] = [];
+    this.collectUnitTimingTriggers(side, target, 'WHEN_PAIRED', frame);
+    if (linked) this.collectUnitTimingTriggers(side, target, 'WHEN_LINKED', frame);
+    this.drainResolutionFrame(frame);
   }
 
   protected executeCustomHook(side: ChainSide, unit: ChainUnitInstance, hook: CustomHookAst): void {

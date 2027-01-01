@@ -243,3 +243,113 @@ export function findPairableCardIndex(
   return idx >= 0 ? { pool, index: idx } : null;
 }
 
+export interface LookTopWindow {
+  cards: GundamCardPrint[];
+  remainderPosition?: 'BOTTOM' | 'TOP' | 'TRASH' | 'TOP_OR_BOTTOM' | 'TOP_OR_TRASH';
+  pickOptional?: boolean;
+}
+
+export function placeLookTopRemainder(
+  player: ChainPlayerState,
+  remaining: GundamCardPrint[],
+  remainderPosition?: LookTopWindow['remainderPosition']
+): void {
+  if (remaining.length === 0) return;
+  if (remainderPosition === 'TRASH') {
+    player.trash.push(...remaining);
+  } else if (remainderPosition === 'TOP') {
+    player.deck.unshift(...remaining);
+  } else {
+    player.deck.push(...remaining);
+  }
+}
+
+export function executeLookTopHelper(
+  player: ChainPlayerState,
+  step: Extract<EffectStep, { action: 'LOOK_TOP' }>,
+  selfUnit: ChainUnitInstance | undefined,
+  state: ChainMatchState,
+  targetBindings: Map<string, string[]> | undefined,
+  nextOptionalAccept: (defaultAccept: boolean) => boolean
+): { succeeded: boolean; pendingWindow?: LookTopWindow } {
+  if (step.lookOptional && !nextOptionalAccept(true)) {
+    return { succeeded: false };
+  }
+  const looked = player.deck.splice(0, Math.min(step.count, player.deck.length));
+  if (looked.length === 0) return { succeeded: false };
+
+  if (step.pickedDestination === 'DEPLOY' || step.pickedDestination === 'PAIR') {
+    return {
+      succeeded: true,
+      pendingWindow: {
+        cards: looked,
+        remainderPosition: step.remainderPosition,
+        pickOptional: step.pickOptional,
+      },
+    };
+  }
+
+  let pickedCard: GundamCardPrint | undefined;
+  if (step.pickedDestination && step.pickedDestination !== 'NONE' && step.target) {
+    const matchIdx = looked.findIndex((c) =>
+      matchesCardSelectorChain(c, step.target!, 'DECK', selfUnit, state, targetBindings)
+    );
+    if (matchIdx >= 0 && (!step.pickOptional || nextOptionalAccept(true))) {
+      [pickedCard] = looked.splice(matchIdx, 1);
+      if (step.pickedDestination === 'HAND') {
+        player.hand.push(pickedCard);
+      } else if (step.pickedDestination === 'TOP') {
+        player.deck.unshift(pickedCard);
+      }
+    }
+  } else if (step.pickedDestination === 'NONE' && step.remainderPosition === 'TRASH' && looked.length >= 2) {
+    // e.g. GD03-097: "look at the top 2 cards of your deck and return 1 to the top. Place the remaining card into your trash."
+    const keptTop = looked.shift()!;
+    player.deck.unshift(keptTop);
+  }
+
+  placeLookTopRemainder(player, looked, step.remainderPosition);
+  return { succeeded: true };
+}
+
+export function createDeployedUnitInstance(
+  side: ChainSide,
+  instanceId: string,
+  card: GundamCardPrint,
+  turn: number,
+  opts: { rested?: boolean; deployedFromZone: 'hand' | 'trash' }
+): ChainUnitInstance {
+  return {
+    instanceId: `${side}-U-${instanceId}`,
+    card,
+    rested: Boolean(opts.rested),
+    damage: 0,
+    deployedTurn: turn,
+    deployedFromZone: opts.deployedFromZone,
+    temporaryModifiers: [],
+    triggeredOnceThisTurn: [],
+  };
+}
+
+export function pickDeployFromTopDeckCard(
+  player: ChainPlayerState,
+  win: LookTopWindow,
+  target: TargetSelector,
+  selfUnit: ChainUnitInstance | undefined,
+  state: ChainMatchState,
+  targetBindings: Map<string, string[]> | undefined,
+  nextOptionalAccept: (defaultAccept: boolean) => boolean
+): GundamCardPrint | null {
+  const matchIdx = win.cards.findIndex((c) =>
+    matchesCardSelectorChain(c, target, 'DECK', selfUnit, state, targetBindings)
+  );
+  if (matchIdx >= 0 && (!win.pickOptional || nextOptionalAccept(true))) {
+    const [chosen] = win.cards.splice(matchIdx, 1);
+    placeLookTopRemainder(player, win.cards, win.remainderPosition);
+    return chosen;
+  }
+  placeLookTopRemainder(player, win.cards, win.remainderPosition);
+  return null;
+}
+
+

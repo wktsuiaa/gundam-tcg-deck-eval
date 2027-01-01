@@ -168,6 +168,8 @@ export function evaluateCondition(
         if (cond.linked && !isUnitLinked(u)) return false;
         if (cond.paired && !u.pairedPilot) return false;
         if (cond.color && u.card.color !== cond.color) return false;
+        if (cond.lvMin !== undefined && (u.card.lv ?? 1) < cond.lvMin) return false;
+        if (cond.lvMax !== undefined && (u.card.lv ?? 1) > cond.lvMax) return false;
         if (
           cond.traits?.length &&
           !cond.traits.some((tr) => u.card.traits.some((ct) => ct.toLowerCase() === tr.toLowerCase()))

@@ -191,8 +191,15 @@ export abstract class CombatRunner extends ResolutionRunner {
           lastKnownUnit: unitA,
         });
       }
-      if (findUnitById(this.state, unitA.instanceId)) {
-        this.collectUnitTimingTriggers(sideA, unitA, 'WHEN_DESTROY_BY_BATTLE', frame, {
+      this.collectUnitTimingTriggers(sideA, unitA, 'WHEN_DESTROY_BY_BATTLE', frame, {
+        destroyedByBattle: true,
+        damageType: 'BATTLE',
+        actorUnit: unitA,
+        actorSide: sideA,
+      });
+      for (const ally of this.state.players[sideA].battleArea) {
+        if (ally.instanceId === unitA.instanceId) continue;
+        this.collectUnitTimingTriggers(sideA, ally, 'WHEN_DESTROY_BY_BATTLE', frame, {
           destroyedByBattle: true,
           damageType: 'BATTLE',
           actorUnit: unitA,
@@ -204,8 +211,15 @@ export abstract class CombatRunner extends ResolutionRunner {
       if (unitB.pairedPilot && sideA !== sideB) {
         this.state.players[sideB].pairedUnitDestroyedEnemyByBattle = true;
       }
-      if (findUnitById(this.state, unitB.instanceId)) {
-        this.collectUnitTimingTriggers(sideB, unitB, 'WHEN_DESTROY_BY_BATTLE', frame, {
+      this.collectUnitTimingTriggers(sideB, unitB, 'WHEN_DESTROY_BY_BATTLE', frame, {
+        destroyedByBattle: true,
+        damageType: 'BATTLE',
+        actorUnit: unitB,
+        actorSide: sideB,
+      });
+      for (const ally of this.state.players[sideB].battleArea) {
+        if (ally.instanceId === unitB.instanceId) continue;
+        this.collectUnitTimingTriggers(sideB, ally, 'WHEN_DESTROY_BY_BATTLE', frame, {
           destroyedByBattle: true,
           damageType: 'BATTLE',
           actorUnit: unitB,

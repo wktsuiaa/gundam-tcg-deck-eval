@@ -1,10 +1,10 @@
 import type { GundamCardPrint } from '../../types/gundam.ts';
 import { type ActivationCost, type EffectDuration, type EffectStep, type EffectTiming, type TargetSelector } from '../effect-parser.ts';
 import { evaluateCondition } from './conditions';
-import { effectivePlayCost, evaluateUnitEffectiveState } from './effective-state';
+import { effectivePlayCost, effectivePlayLv, evaluateUnitEffectiveState } from './effective-state';
 import { ChainFailError, QueuedTrigger, WitnessCursor } from './runner-support';
 import { cloneState, getCardAbilities, isUnitLinked, matchesTargetSelectorSimple } from './state-helpers';
-import { assertMandatoryTargetsHelper } from './target-checks';
+import { assertMandatoryTargetsHelper, requiredTargetCount } from './target-checks';
 import { ChainMatchState, ChainSide, ChainTraceEntry, ChainUnitInstance, ChainWitness } from './types';
 
 export abstract class RunnerBase {
@@ -28,7 +28,7 @@ export abstract class RunnerBase {
   protected payLvAndCost(side: ChainSide, card: GundamCardPrint, extraCost = 0): void {
     const player = this.state.players[side];
     const totalLv = player.activeResources + player.restedResources + player.exResources;
-    const reqLv = card.lv ?? 1;
+    const reqLv = effectivePlayLv(card, this.state, side);
     if (totalLv < reqLv) {
       throw new ChainFailError(
         'INSUFFICIENT_LV',
@@ -86,14 +86,18 @@ export abstract class RunnerBase {
     }
     if (cost.restTarget) {
       const candidates = this.findLegalUnitTargets(cost.restTarget, side, unit);
-      if (candidates.length === 0) {
+      const req = requiredTargetCount(cost.restTarget, candidates.length);
+      if (candidates.length < req) {
         throw new ChainFailError('NO_LEGAL_TARGET', 'No legal target to rest for activation cost.');
       }
-      const chosenIds = this.witness.nextTargets() ?? [candidates[0].unit.instanceId];
+      const chosenIds = this.witness.nextTargets() ?? candidates.slice(0, req).map((c) => c.unit.instanceId);
+      if (chosenIds.length < req) {
+        throw new ChainFailError('NO_LEGAL_TARGET', 'Not enough targets chosen for restTarget activation cost.');
+      }
       for (const id of chosenIds) {
         const entry = candidates.find((c) => c.unit.instanceId === id);
         if (!entry) throw new ChainFailError('INVALID_TARGET', `Invalid restTarget ${id}.`);
-        if (!this.tryRunRestReplacement(entry.side, entry.unit)) {
+        if (!this.tryRunRestReplacement(entry.side, entry.unit, unit)) {
           entry.unit.rested = true;
         }
       }
@@ -299,6 +303,15 @@ export abstract class RunnerBase {
         if (ab.triggerEvent?.damageType === 'EFFECT' && ctx?.damageType === 'BATTLE') continue;
         if (ab.triggerEvent?.whileAttacking && this.state.currentAttackerId !== unit.instanceId) continue;
         if (ab.oncePerTurn && unit.triggeredOnceThisTurn.includes(ab.raw)) continue;
+        if (
+          ab.oncePerTurn &&
+          !unit.rested &&
+          ab.steps.length === 1 &&
+          ab.steps[0].action === 'SET_ACTIVE' &&
+          ab.steps[0].target.self
+        ) {
+          continue;
+        }
         if (!evaluateCondition(ab.condition, this.state, side, unit, ctx)) continue;
         if (ab.oncePerTurn) unit.triggeredOnceThisTurn.push(ab.raw);
         frame.push({
@@ -388,7 +401,11 @@ export abstract class RunnerBase {
     return out;
   }
 
-  protected tryRunRestReplacement(targetSide: ChainSide, targetUnit: ChainUnitInstance): boolean {
+  protected tryRunRestReplacement(
+    targetSide: ChainSide,
+    targetUnit: ChainUnitInstance,
+    sourceUnit?: ChainUnitInstance
+  ): boolean {
     const player = this.state.players[targetSide];
     const sources: { card: GundamCardPrint; id: string; isBase: boolean; unit?: ChainUnitInstance }[] = [];
     if (player.base) sources.push({ card: player.base.card, id: player.base.instanceId, isBase: true });
@@ -407,6 +424,9 @@ export abstract class RunnerBase {
             continue;
           }
         }
+        if (ab.sourceFilter && (!sourceUnit || !matchesTargetSelectorSimple(sourceUnit, ab.sourceFilter, this.state, targetSide, src.unit))) {
+          continue;
+        }
         if (ab.outcome.kind === 'REST_OTHER') {
           if (src.isBase && player.base?.rested) continue;
           if (!src.isBase && src.unit?.rested) continue;
@@ -423,6 +443,33 @@ export abstract class RunnerBase {
         }
         this.appliedReplacements.add(key);
         this.trace.push({ kind: 'REPLACEMENT', detail: `${src.card.cardNo} replaced WOULD_REST` });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  protected tryRunBaseRestReplacement(targetSide: ChainSide, sourceUnit?: ChainUnitInstance): boolean {
+    const player = this.state.players[targetSide];
+    if (!player.base) return false;
+    const eventId = this.nextEventId('brest');
+    for (const u of player.battleArea) {
+      for (const ab of getCardAbilities(u.card).abilities) {
+        if (ab.kind !== 'REPLACEMENT_EFFECT' || ab.intercepts !== 'WOULD_REST') continue;
+        if (ab.interceptedTarget?.cardType !== 'BASE') continue;
+        if (ab.sourceFilter && (!sourceUnit || !matchesTargetSelectorSimple(sourceUnit, ab.sourceFilter, this.state, targetSide, u))) {
+          continue;
+        }
+        if (ab.outcome.kind === 'REST_OTHER' && u.rested) continue;
+        const key = `${eventId}:${u.instanceId}:${ab.clauseIndex}`;
+        if (this.appliedReplacements.has(key)) continue;
+        if (!evaluateCondition(ab.condition, this.state, targetSide, u)) continue;
+        const choice = this.witness.nextReplacementChoice();
+        const accept = choice ? choice.accept : ab.optional ? this.witness.nextOptionalAccept(true) : true;
+        if (!accept) continue;
+        if (ab.outcome.kind === 'REST_OTHER') u.rested = true;
+        this.appliedReplacements.add(key);
+        this.trace.push({ kind: 'REPLACEMENT', detail: `${u.card.cardNo} replaced Base WOULD_REST` });
         return true;
       }
     }

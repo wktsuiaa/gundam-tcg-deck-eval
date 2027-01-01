@@ -1,0 +1,4264 @@
+{
+  "schemaVersion": 3,
+  "cards": [
+    {
+      "cardNo": "GD06-038",
+      "family": 1,
+      "rationale": "Sentence-final Lv. split preserves lvRank: HIGHEST + DEAL_DAMAGE",
+      "expected": {
+        "cardNo": "GD06-038",
+        "sourcePrintId": "GD06-038",
+        "name": "Gundam Kimaris Vidar",
+        "type": "UNIT",
+        "color": "Red",
+        "keywords": [
+          {
+            "name": "Breach",
+            "value": 3
+          }
+        ],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【When Paired】Choose 1 enemy Unit with the highest Lv. Deal 3 damage to it.",
+            "timings": [
+              "WHEN_PAIRED"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "lvRank": "HIGHEST",
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "DEAL_DAMAGE",
+                "amount": 3,
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvRank": "HIGHEST",
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "DAMAGED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Direct Damage",
+          "Combat Keywords",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "ST08-001",
+      "family": 1,
+      "rationale": "Hand Lv.-1/cost-1 scaled by ENEMY_UNIT_COUNT plus sentence-final Lv. highest damage",
+      "expected": {
+        "cardNo": "ST08-001",
+        "sourcePrintId": "ST08-001",
+        "name": "Ξ Gundam",
+        "type": "UNIT",
+        "color": "Red",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 0,
+            "raw": "While you have no Units that are Lv.6 or higher in play, this card in your hand gets Lv. -1 and cost -1 for each enemy Unit in play.",
+            "layer": 3,
+            "activeIn": "HAND",
+            "condition": {
+              "kind": "BOARD_CARD_COUNT",
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "min": 0,
+              "max": 0,
+              "lvMin": 6
+            },
+            "modifier": {
+              "type": "COST_REDUCTION",
+              "amount": 1,
+              "lvDelta": 1,
+              "perTarget": {
+                "metric": "ENEMY_UNIT_COUNT",
+                "owner": "ENEMY",
+                "cardType": "UNIT"
+              },
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "zone": "HAND"
+              }
+            }
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【When Paired】Choose 1 enemy Unit with the highest Lv. Deal 3 damage to it.",
+            "timings": [
+              "WHEN_PAIRED"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "lvRank": "HIGHEST",
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "DEAL_DAMAGE",
+                "amount": 3,
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvRank": "HIGHEST",
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "DAMAGED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "lvMin": 6,
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Direct Damage",
+          "Ramp & Cost",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD05-002",
+      "family": 1,
+      "rationale": "Sentence-final Lv. lowest inside IF_PREVIOUS_SUCCEEDED.thenSteps",
+      "expected": {
+        "cardNo": "GD05-002",
+        "sourcePrintId": "GD05-002",
+        "name": "Strike Freedom Gundam",
+        "type": "UNIT",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy】 Choose 1 to 2 of your Units. During this turn, when they destroy an enemy card with battle damage, draw 1.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT",
+                    "count": "UP_TO",
+                    "maxCount": 2,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "GRANT_CLAUSE",
+                "clause": {
+                  "raw": "when they destroy an enemy card with battle damage , draw 1 .",
+                  "timings": [
+                    "WHEN_DESTROY_BY_BATTLE"
+                  ],
+                  "oncePerTurn": false,
+                  "triggerEvent": {
+                    "kind": "WHEN_DESTROY_BY_BATTLE",
+                    "actor": "SELF",
+                    "targetKind": "ANY_ENEMY_CARD",
+                    "damageType": "BATTLE",
+                    "raw": "when they destroy an enemy card with battle damage ,"
+                  },
+                  "steps": [
+                    {
+                      "action": "DRAW",
+                      "count": 1
+                    }
+                  ]
+                },
+                "duration": "THIS_TURN",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": "UP_TO",
+                  "maxCount": 2,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【During Pair】【Attack】You may discard 2. If you do, choose 1 enemy Unit with the lowest Lv. Return it to the bottom of its owner's deck.",
+            "timings": [
+              "DURING_PAIR",
+              "ATTACK"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "DISCARD",
+                "count": 2,
+                "targetOwner": "SELF",
+                "optional": true
+              },
+              {
+                "action": "IF_PREVIOUS_SUCCEEDED",
+                "thenSteps": [
+                  {
+                    "action": "CHOOSE_TARGETS",
+                    "targets": [
+                      {
+                        "owner": "ENEMY",
+                        "cardType": "UNIT",
+                        "count": 1,
+                        "lvRank": "LOWEST",
+                        "bindId": "t1"
+                      }
+                    ]
+                  },
+                  {
+                    "action": "RETURN_TO_DECK",
+                    "position": "BOTTOM",
+                    "target": {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "lvRank": "LOWEST",
+                      "targetRef": "t1"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "TRASH_COUNT_FUEL"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Bounce & Deck",
+          "Card Draw",
+          "Pair Utility",
+          "Trash Fuel"
+        ]
+      }
+    },
+    {
+      "cardNo": "ST08-009",
+      "family": 1,
+      "rationale": "Contraction spacing normalization (won't / opponent's) lowering to FREEZE",
+      "expected": {
+        "cardNo": "ST08-009",
+        "sourcePrintId": "ST08-009",
+        "name": "Jegan Ground Type-A (Man Hunter)",
+        "type": "UNIT",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy】Choose 1 rested enemy Unit that is Lv.2 or lower. It won't be set as active during the start phase of your opponent's next turn.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "state": "RESTED",
+                    "lvMax": 2,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "FREEZE",
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "lvMax": 2,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "RESTED_ENEMY_TARGET"
+          ],
+          "enables": [
+            "RESTED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Rest & Disrupt"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD02-096",
+      "family": 1,
+      "rationale": "Pay its cost to deploy lowers to DEPLOY_FROM_TRASH { free: false }",
+      "expected": {
+        "cardNo": "GD02-096",
+        "sourcePrintId": "GD02-096",
+        "name": "Desil Galette",
+        "type": "PILOT",
+        "color": "Purple",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Burst】Add this card to your hand.",
+            "timings": [
+              "BURST"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "ADD_SELF_TO_HAND"
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【When Linked】You may choose 1 (Vagan) Unit card that is Lv.2 or lower from your trash. Pay its cost to deploy it.",
+            "timings": [
+              "WHEN_LINKED"
+            ],
+            "oncePerTurn": false,
+            "linkRequirement": {
+              "role": "PILOT_MATCHING_UNIT",
+              "names": [
+                "Desil Galette"
+              ],
+              "traits": [
+                "Vagan",
+                "X-Rounder"
+              ],
+              "raw": "[Desil Galette]"
+            },
+            "steps": [
+              {
+                "action": "DEPLOY_FROM_TRASH",
+                "free": false,
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 2,
+                  "trait": "Vagan",
+                  "zone": "TRASH"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "TRASH_COUNT_FUEL"
+          ],
+          "enables": [
+            "DEPLOY_FROM_TRASH"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "LINK",
+            "cardType": "UNIT",
+            "names": [
+              "Desil Galette"
+            ],
+            "traits": [
+              "Vagan",
+              "X-Rounder"
+            ],
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          },
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "Vagan"
+              ],
+              "lvMax": 2,
+              "zone": "TRASH"
+            },
+            "drawWindow": 9,
+            "minHits": 2,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Trash Payoff",
+          "Link Payoff"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD04-050",
+      "family": 1,
+      "rationale": "Paid trash deploy lowers to DEPLOY_FROM_TRASH { free: false }",
+      "expected": {
+        "cardNo": "GD04-050",
+        "sourcePrintId": "GD04-050",
+        "name": "Destiny Gundam",
+        "type": "UNIT",
+        "color": "Purple",
+        "keywords": [
+          {
+            "name": "High-Maneuver",
+            "value": null
+          }
+        ],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【During Pair】【Attack】You may choose 1 (Minerva Squad) Unit card from your trash. Pay its cost to deploy it.",
+            "timings": [
+              "DURING_PAIR",
+              "ATTACK"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "DEPLOY_FROM_TRASH",
+                "free": false,
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "Minerva Squad",
+                  "zone": "TRASH"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "TRASH_COUNT_FUEL"
+          ],
+          "enables": [
+            "DEPLOY_FROM_TRASH"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "Minerva Squad"
+              ],
+              "zone": "TRASH"
+            },
+            "drawWindow": 9,
+            "minHits": 2,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Combat Keywords",
+          "Trash Payoff",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "EB01-072",
+      "family": 2,
+      "rationale": "Dual CHOOSE_TARGETS binding t1/t2 with REST steps",
+      "expected": {
+        "cardNo": "EB01-072",
+        "sourcePrintId": "EB01-072",
+        "name": "Yuu Kajima",
+        "type": "PILOT",
+        "color": "White",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Burst】Add this card to your hand.",
+            "timings": [
+              "BURST"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "ADD_SELF_TO_HAND"
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【When Paired】Choose 1 active friendly Unit with <Blocker> and 1 enemy Unit that is Lv.4 or lower. Rest them.",
+            "timings": [
+              "WHEN_PAIRED"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "state": "ACTIVE",
+                    "keyword": "Blocker",
+                    "bindId": "t1"
+                  },
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "lvMax": 4,
+                    "bindId": "t2"
+                  }
+                ]
+              },
+              {
+                "action": "REST",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "ACTIVE",
+                  "keyword": "Blocker",
+                  "targetRef": "t1"
+                }
+              },
+              {
+                "action": "REST",
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 4,
+                  "targetRef": "t2"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "RESTED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "keyword": "Blocker",
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Rest & Disrupt",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD01-103",
+      "family": 2,
+      "rationale": "Command Pilot dual CHOOSE_TARGETS + GRANT_PILOT_MODE",
+      "expected": {
+        "cardNo": "GD01-103",
+        "sourcePrintId": "GD01-103",
+        "name": "The Stubborn Cog",
+        "type": "COMMAND",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Main】Choose 1 active friendly (Earth Federation) Unit and 1 active enemy Unit. Rest them.",
+            "timings": [
+              "MAIN"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "state": "ACTIVE",
+                    "trait": "Earth Federation",
+                    "bindId": "t1"
+                  },
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "state": "ACTIVE",
+                    "bindId": "t2"
+                  }
+                ]
+              },
+              {
+                "action": "REST",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "ACTIVE",
+                  "trait": "Earth Federation",
+                  "targetRef": "t1"
+                }
+              },
+              {
+                "action": "REST",
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "ACTIVE",
+                  "targetRef": "t2"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 1,
+            "raw": "【Pilot】[Daguza Mackle]",
+            "layer": 2,
+            "activeIn": "HAND",
+            "modifier": {
+              "type": "GRANT_PILOT_MODE",
+              "pilotName": "Daguza Mackle"
+            }
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "PAIRED_COMMAND_MAIN",
+            "RESTED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "Earth Federation"
+              ],
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Rest & Disrupt"
+        ]
+      }
+    },
+    {
+      "cardNo": "EB01-010",
+      "family": 2,
+      "rationale": "Development 3 preserves DEVELOPMENT_EXILE(3) and EXILE count: 3",
+      "expected": {
+        "cardNo": "EB01-010",
+        "sourcePrintId": "EB01-010",
+        "name": "Gundam Barbatos 6th Form",
+        "type": "UNIT",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy<DOT>Development 3】 You may exile the specified number of (G Generation) cards in your trash from the game. If you do, Choose 1 rested enemy Unit. Deal 2 damage to it.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "condition": {
+              "kind": "DEVELOPMENT_EXILE",
+              "count": 3
+            },
+            "steps": [
+              {
+                "action": "EXILE",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "CARD",
+                  "count": 3,
+                  "trait": "G Generation",
+                  "zone": "TRASH"
+                }
+              },
+              {
+                "action": "IF_PREVIOUS_SUCCEEDED",
+                "thenSteps": [
+                  {
+                    "action": "CHOOSE_TARGETS",
+                    "targets": [
+                      {
+                        "owner": "ENEMY",
+                        "cardType": "UNIT",
+                        "count": 1,
+                        "state": "RESTED",
+                        "bindId": "t1"
+                      }
+                    ]
+                  },
+                  {
+                    "action": "DEAL_DAMAGE",
+                    "amount": 2,
+                    "target": {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "state": "RESTED",
+                      "targetRef": "t1"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "TRASH_COUNT_FUEL",
+            "RESTED_ENEMY_TARGET"
+          ],
+          "enables": [
+            "DAMAGED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "traits": [
+                "G Generation"
+              ],
+              "zone": "TRASH"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Direct Damage",
+          "Trash Payoff"
+        ]
+      }
+    },
+    {
+      "cardNo": "ST10-008",
+      "family": 2,
+      "rationale": "Development 2 preserves count: 2 and full-tail IF_PREVIOUS_SUCCEEDED",
+      "expected": {
+        "cardNo": "ST10-008",
+        "sourcePrintId": "ST10-008",
+        "name": "Gundam Barbatos 1st Form",
+        "type": "UNIT",
+        "color": "White",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy<DOT>Development 2】 You may exile the specified number of (G Generation) cards in your trash from the game. If you do, Draw a number of cards equal to the number of enemy players. Then, discard the same number of cards you drew with this effect.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "condition": {
+              "kind": "DEVELOPMENT_EXILE",
+              "count": 2
+            },
+            "steps": [
+              {
+                "action": "EXILE",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "CARD",
+                  "count": 2,
+                  "trait": "G Generation",
+                  "zone": "TRASH"
+                }
+              },
+              {
+                "action": "IF_PREVIOUS_SUCCEEDED",
+                "thenSteps": [
+                  {
+                    "action": "DRAW",
+                    "count": 1,
+                    "scaleBy": {
+                      "metric": "ENEMY_PLAYER_COUNT",
+                      "owner": "ENEMY"
+                    }
+                  },
+                  {
+                    "action": "DISCARD",
+                    "count": 1,
+                    "scaleBy": {
+                      "metric": "DRAWN_COUNT"
+                    },
+                    "targetOwner": "SELF"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "TRASH_COUNT_FUEL"
+          ],
+          "enables": [
+            "TRASH_COUNT_FUEL"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "traits": [
+                "G Generation"
+              ],
+              "zone": "TRASH"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Card Draw",
+          "Trash Payoff",
+          "Trash Fuel"
+        ]
+      }
+    },
+    {
+      "cardNo": "EB01-009",
+      "family": 2,
+      "rationale": "Multiplayer perPlayer EACH_ENEMY_PLAYER quantifier",
+      "expected": {
+        "cardNo": "EB01-009",
+        "sourcePrintId": "EB01-009",
+        "name": "Gundam Full Armor (Thunderbolt) (EX)",
+        "type": "UNIT",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy】All enemy players each choose 1 of their active Units. Rest them.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "state": "ACTIVE",
+                    "perPlayer": "EACH_ENEMY_PLAYER",
+                    "chosenBy": "ENEMY",
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "REST",
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "ACTIVE",
+                  "perPlayer": "EACH_ENEMY_PLAYER",
+                  "chosenBy": "ENEMY",
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "RESTED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Rest & Disrupt"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD05-049",
+      "family": 2,
+      "rationale": "Per-player enemy destroy plus friendly self-sacrifice separation",
+      "expected": {
+        "cardNo": "GD05-049",
+        "sourcePrintId": "GD05-049",
+        "name": "Sazabi",
+        "type": "UNIT",
+        "color": "Purple",
+        "keywords": [
+          {
+            "name": "Suppression",
+            "value": null
+          }
+        ],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Attack】You may choose 1 of your Units. Destroy it. If you do, all enemy players each choose 1 of their non-battling Units. Destroy them.",
+            "timings": [
+              "ATTACK"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "bindId": "t1"
+                  }
+                ],
+                "optional": true
+              },
+              {
+                "action": "DESTROY",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "targetRef": "t1"
+                }
+              },
+              {
+                "action": "IF_PREVIOUS_SUCCEEDED",
+                "thenSteps": [
+                  {
+                    "action": "CHOOSE_TARGETS",
+                    "targets": [
+                      {
+                        "owner": "ENEMY",
+                        "cardType": "UNIT",
+                        "count": 1,
+                        "perPlayer": "EACH_ENEMY_PLAYER",
+                        "chosenBy": "ENEMY",
+                        "bindId": "t2"
+                      }
+                    ]
+                  },
+                  {
+                    "action": "DESTROY",
+                    "target": {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "perPlayer": "EACH_ENEMY_PLAYER",
+                      "chosenBy": "ENEMY",
+                      "targetRef": "t2"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "SELF_SACRIFICE_FODDER"
+          ],
+          "enables": [
+            "SELF_SACRIFICE_TRIGGER"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Combat Keywords",
+          "Enemy Destroy",
+          "Self-Sacrifice"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD01-070",
+      "family": 3,
+      "rationale": "Hand cost -2 lowers to Layer-3 COST_REDUCTION (not AP+2) with primaryClause: false",
+      "expected": {
+        "cardNo": "GD01-070",
+        "sourcePrintId": "GD01-070",
+        "name": "Gundam Aerial",
+        "type": "UNIT",
+        "color": "White",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 0,
+            "raw": "While there are 4 or more Command cards in your trash, this card in your hand gets cost -2.",
+            "layer": 3,
+            "activeIn": "HAND",
+            "condition": {
+              "kind": "TRASH_COUNT_AT_LEAST",
+              "count": 4,
+              "cardType": "COMMAND"
+            },
+            "modifier": {
+              "type": "COST_REDUCTION",
+              "amount": 2,
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "zone": "HAND"
+              }
+            }
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "TRASH_COUNT_FUEL"
+          ],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "COMMAND",
+              "zone": "TRASH"
+            },
+            "drawWindow": 9,
+            "minHits": 2,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Trash Payoff",
+          "Ramp & Cost"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD05-004",
+      "family": 3,
+      "rationale": "Hand Lv.-1 and cost-1 scaled by friendly (Orb) Units",
+      "expected": {
+        "cardNo": "GD05-004",
+        "sourcePrintId": "GD05-004",
+        "name": "Akatsuki (Oowashi)",
+        "type": "UNIT",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 0,
+            "raw": "While you have no Units that are Lv.6 or higher in play, this card in your hand gets Lv. -1 and cost -1 for each of your (Orb) Units in play.",
+            "layer": 3,
+            "activeIn": "HAND",
+            "condition": {
+              "kind": "BOARD_CARD_COUNT",
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "min": 0,
+              "max": 0,
+              "lvMin": 6
+            },
+            "modifier": {
+              "type": "COST_REDUCTION",
+              "amount": 1,
+              "lvDelta": 1,
+              "perTarget": {
+                "metric": "BOARD_UNIT_COUNT",
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "traits": [
+                  "Orb"
+                ]
+              },
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "zone": "HAND"
+              }
+            }
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【When Linked】Choose 1 enemy Unit that is Lv.4 or lower. Return it to its owner's hand.",
+            "timings": [
+              "WHEN_LINKED"
+            ],
+            "oncePerTurn": false,
+            "linkRequirement": {
+              "role": "UNIT_REQUIRES_PILOT",
+              "names": [],
+              "traits": [
+                "Orb"
+              ],
+              "raw": "(Orb) Trait"
+            },
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "lvMax": 4,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "BOUNCE",
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 4,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "lvMin": 6,
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          },
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "Orb"
+              ],
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 2,
+            "primaryClause": false
+          },
+          {
+            "kind": "LINK",
+            "cardType": "PILOT",
+            "traits": [
+              "Orb"
+            ],
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Bounce & Deck",
+          "Ramp & Cost",
+          "Link Payoff"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD03-085",
+      "family": 3,
+      "rationale": "WHEN_PLAYING exactCost: 0 without lowering Lv. (exactLv omitted)",
+      "expected": {
+        "cardNo": "GD03-085",
+        "sourcePrintId": "GD03-085",
+        "name": "Christina Mackenzie",
+        "type": "PILOT",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Burst】Add this card to your hand.",
+            "timings": [
+              "BURST"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "ADD_SELF_TO_HAND"
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "When playing this card from your hand and pairing it with a Unit with \"Gundam NT-1\" in its card name, play this card as if it has 0 cost.",
+            "timings": [
+              "WHEN_PLAYING"
+            ],
+            "oncePerTurn": false,
+            "triggerEvent": {
+              "kind": "WHEN_PLAYING",
+              "actor": "SELF",
+              "raw": "When playing this card from your hand and pairing it with a Unit with \"Gundam NT-1\" in its card name ,"
+            },
+            "condition": {
+              "kind": "SELF_STATE",
+              "pairedWithUnit": {
+                "nameContains": "Gundam NT-1"
+              }
+            },
+            "steps": [
+              {
+                "action": "COST_REDUCTION",
+                "amount": 0,
+                "exactCost": 0,
+                "zone": "HAND"
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "names": [
+                "Gundam NT-1"
+              ],
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Ramp & Cost"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD01-109",
+      "family": 3,
+      "rationale": "LOOK_TOP cardTypes: [UNIT, PILOT] excludes Command Pilots in Deck",
+      "expected": {
+        "cardNo": "GD01-109",
+        "sourcePrintId": "GD01-109",
+        "name": "The Path to Victory or Defeat",
+        "type": "COMMAND",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Main】Look at the top 5 cards of your deck. You may reveal 1 (Operation Meteor)/(G Team) Unit card/Pilot card among them and add it to your hand. Return the remaining cards randomly to the bottom of your deck.",
+            "timings": [
+              "MAIN"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "LOOK_TOP",
+                "count": 5,
+                "pickedDestination": "HAND",
+                "revealSearch": true,
+                "pickOptional": true,
+                "target": {
+                  "owner": "SELF",
+                  "cardTypes": [
+                    "UNIT",
+                    "PILOT"
+                  ],
+                  "count": 1,
+                  "trait": "Operation Meteor",
+                  "traits": [
+                    "Operation Meteor",
+                    "G Team"
+                  ],
+                  "zone": "DECK"
+                },
+                "trait": "Operation Meteor",
+                "randomRemainder": true,
+                "remainderPosition": "BOTTOM"
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardTypes": [
+                "UNIT",
+                "PILOT"
+              ],
+              "traits": [
+                "Operation Meteor",
+                "G Team"
+              ],
+              "zone": "DECK"
+            },
+            "drawWindow": 5,
+            "minHits": 1,
+            "primaryClause": true
+          }
+        ],
+        "effectStyles": [
+          "Deck Search"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD05-026",
+      "family": 3,
+      "rationale": "Multi-name selector anyNames preserves both Gundam Lfrith and Gundnode",
+      "expected": {
+        "cardNo": "GD05-026",
+        "sourcePrintId": "GD05-026",
+        "name": "Gundam Aerial Rebuild",
+        "type": "UNIT",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "Count up the number of your Units with \"Gundam Lfrith\"/\"Gundnode\" in their card name, plus this Unit. All enemy Units whose Lv. is equal to or lower than that number are deployed rested.",
+            "timings": [
+              "CONTINUOUS"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "COUNT_UNITS",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": "ALL",
+                  "anyNames": [
+                    "Gundam Lfrith",
+                    "Gundnode"
+                  ]
+                }
+              },
+              {
+                "action": "RESTRICTION",
+                "rule": "DEPLOYED_RESTED",
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": "ALL",
+                  "lvMaxRef": "COUNTED_VALUE"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "names": [
+                "Gundam Lfrith",
+                "Gundnode"
+              ],
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Rest & Disrupt"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD02-088",
+      "family": 3,
+      "rationale": "Disjunctive anyOf selector branches preserved without collapsing to AND",
+      "expected": {
+        "cardNo": "GD02-088",
+        "sourcePrintId": "GD02-088",
+        "name": "Flit Asuno",
+        "type": "PILOT",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Burst】Add this card to your hand.",
+            "timings": [
+              "BURST"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "ADD_SELF_TO_HAND"
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【When Linked】Look at the top 3 cards of your deck. You may reveal 1 green (Earth Federation) Unit card/1 card with \"AGE Device\" in its card name among them and add it to your hand. Return the remaining cards randomly to the bottom of your deck.",
+            "timings": [
+              "WHEN_LINKED"
+            ],
+            "oncePerTurn": false,
+            "linkRequirement": {
+              "role": "PILOT_MATCHING_UNIT",
+              "names": [
+                "Flit Asuno"
+              ],
+              "traits": [
+                "Earth Federation",
+                "Asuno Family",
+                "X-Rounder"
+              ],
+              "raw": "[Flit Asuno]"
+            },
+            "steps": [
+              {
+                "action": "LOOK_TOP",
+                "count": 3,
+                "pickedDestination": "HAND",
+                "revealSearch": true,
+                "pickOptional": true,
+                "target": {
+                  "owner": "SELF",
+                  "anyOf": [
+                    {
+                      "owner": "ANY",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "trait": "Earth Federation",
+                      "color": "Green"
+                    },
+                    {
+                      "owner": "ANY",
+                      "cardType": "CARD",
+                      "count": 1,
+                      "nameContains": "AGE Device"
+                    }
+                  ],
+                  "count": 1,
+                  "zone": "DECK"
+                },
+                "randomRemainder": true,
+                "remainderPosition": "BOTTOM"
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "LINK",
+            "cardType": "UNIT",
+            "names": [
+              "Flit Asuno"
+            ],
+            "traits": [
+              "Earth Federation",
+              "Asuno Family",
+              "X-Rounder"
+            ],
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Deck Search",
+          "Link Payoff"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD04-091",
+      "family": 3,
+      "rationale": "Selector state: UNDAMAGED preserved",
+      "expected": {
+        "cardNo": "GD04-091",
+        "sourcePrintId": "GD04-091",
+        "name": "Deux Murasame",
+        "type": "PILOT",
+        "color": "Red",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Burst】Add this card to your hand.",
+            "timings": [
+              "BURST"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "ADD_SELF_TO_HAND"
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【Destroyed】Choose 1 undamaged enemy Unit. Deal 1 damage to it.",
+            "timings": [
+              "DESTROYED"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "state": "UNDAMAGED",
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "DEAL_DAMAGE",
+                "amount": 1,
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "UNDAMAGED",
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "SELF_SACRIFICE_TRIGGER"
+          ],
+          "enables": [
+            "DAMAGED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Direct Damage",
+          "Death Trigger"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD05-112",
+      "family": 3,
+      "rationale": "Selector excludeKeyword: Breach plus PAIR_SELF_FROM_TRASH",
+      "expected": {
+        "cardNo": "GD05-112",
+        "sourcePrintId": "GD05-112",
+        "name": "Hoka Kyoten Juzetsujin",
+        "type": "COMMAND",
+        "color": "Red",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Main】Choose 1 of your (MF) Units without <Breach>. It gains <Breach 3> during this turn. After activating this card's 【Main】, you may pair this card from your trash with one of your (MF) Units.",
+            "timings": [
+              "MAIN"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "trait": "MF",
+                    "excludeKeyword": "Breach",
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "GRANT_KEYWORD",
+                "keyword": {
+                  "name": "Breach",
+                  "value": 3
+                },
+                "duration": "THIS_TURN",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "MF",
+                  "excludeKeyword": "Breach",
+                  "targetRef": "t1"
+                }
+              },
+              {
+                "action": "PAIR_SELF_FROM_TRASH",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "MF",
+                  "zone": "BATTLE_AREA"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 1,
+            "raw": "【Pilot】[Sai Saici]",
+            "layer": 2,
+            "activeIn": "HAND",
+            "modifier": {
+              "type": "GRANT_PILOT_MODE",
+              "pilotName": "Sai Saici"
+            }
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "TRASH_COUNT_FUEL"
+          ],
+          "enables": [
+            "SPECIAL_MOVE_ENGINE",
+            "PAIRED_COMMAND_MAIN"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "MF"
+              ],
+              "excludeKeyword": "Breach",
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": true
+          },
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "MF"
+              ],
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": true
+          }
+        ],
+        "effectStyles": [
+          "Combat Keywords",
+          "Trash Payoff",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD04-115",
+      "family": 4,
+      "rationale": "Distinct friendly vs enemy targetRef bindings prevent friendly-fire hijack",
+      "expected": {
+        "cardNo": "GD04-115",
+        "sourcePrintId": "GD04-115",
+        "name": "Backup",
+        "type": "COMMAND",
+        "color": "Purple",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Burst】Choose 1 enemy Unit. Deal 1 damage to it.",
+            "timings": [
+              "BURST"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "DEAL_DAMAGE",
+                "amount": 1,
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【Main】Choose 1 of your Units. When it deals battle damage to an enemy Unit that is Lv.5 or lower during this turn, destroy that enemy Unit.",
+            "timings": [
+              "MAIN"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "GRANT_CLAUSE",
+                "clause": {
+                  "raw": "When it deals battle damage to an enemy Unit that is Lv. 5 or lower during this turn , destroy that enemy Unit .",
+                  "timings": [
+                    "WHEN_DEAL_DAMAGE"
+                  ],
+                  "oncePerTurn": false,
+                  "triggerEvent": {
+                    "kind": "WHEN_DEAL_DAMAGE",
+                    "actor": "SELF",
+                    "targetKind": "UNIT",
+                    "targetFilter": {
+                      "owner": "ENEMY",
+                      "cardType": "UNIT",
+                      "lvMax": 5
+                    },
+                    "damageType": "BATTLE",
+                    "raw": "When it deals battle damage to an enemy Unit that is Lv. 5 or lower during this turn ,"
+                  },
+                  "steps": [
+                    {
+                      "action": "DESTROY",
+                      "target": {
+                        "owner": "ENEMY",
+                        "cardType": "UNIT",
+                        "count": 1
+                      }
+                    }
+                  ]
+                },
+                "duration": "THIS_TURN",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "DAMAGED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Direct Damage",
+          "Enemy Destroy"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD02-021",
+      "family": 4,
+      "rationale": "Multi-sentence If you do nests trailing IF_CONDITION inside IF_PREVIOUS_SUCCEEDED",
+      "expected": {
+        "cardNo": "GD02-021",
+        "sourcePrintId": "GD02-021",
+        "name": "Gundam AGE-1 Normal",
+        "type": "UNIT",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy】You may discard 1 green (Earth Federation) Unit card. If you do, place 1 EX Resource. Then, if you are Lv.7 or higher, draw 1.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "DISCARD",
+                "count": 1,
+                "targetOwner": "SELF",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "trait": "Earth Federation",
+                  "color": "Green",
+                  "zone": "HAND"
+                },
+                "optional": true
+              },
+              {
+                "action": "IF_PREVIOUS_SUCCEEDED",
+                "thenSteps": [
+                  {
+                    "action": "ADD_RESOURCE",
+                    "count": 1,
+                    "ex": true
+                  },
+                  {
+                    "action": "IF_CONDITION",
+                    "condition": {
+                      "kind": "PLAYER_LV_AT_LEAST",
+                      "minLv": 7
+                    },
+                    "thenSteps": [
+                      {
+                        "action": "DRAW",
+                        "count": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "PLAYER_LV_UP"
+          ],
+          "enables": [
+            "TRASH_COUNT_FUEL",
+            "RESOURCE_RAMP"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "Earth Federation"
+              ],
+              "color": "Green",
+              "zone": "HAND"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Card Draw",
+          "Ramp & Cost",
+          "Trash Fuel"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD04-071",
+      "family": 4,
+      "rationale": "Dual trash exile bindings t1/t2 followed by self SET_ACTIVE + CANT_ATTACK",
+      "expected": {
+        "cardNo": "GD04-071",
+        "sourcePrintId": "GD04-071",
+        "name": "Graham's Union Flag Custom Ⅱ (GN Flag)",
+        "type": "UNIT",
+        "color": "White",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Burst】If an enemy (CB) Unit is in play, add this card to your hand.",
+            "timings": [
+              "BURST"
+            ],
+            "oncePerTurn": false,
+            "condition": {
+              "kind": "BOARD_CARD_COUNT",
+              "owner": "ENEMY",
+              "cardType": "UNIT",
+              "min": 1,
+              "traits": [
+                "CB"
+              ]
+            },
+            "steps": [
+              {
+                "action": "ADD_SELF_TO_HAND"
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【Activate<DOT>Main】Choose 1 (Superpower Bloc) card and 1 (UN) card from your trash. Exile them from the game. If you do, set this Unit as active. It can't attack during this turn.",
+            "timings": [
+              "ACTIVATE_MAIN"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "CARD",
+                    "count": 1,
+                    "trait": "Superpower Bloc",
+                    "zone": "TRASH",
+                    "bindId": "t1"
+                  },
+                  {
+                    "owner": "SELF",
+                    "cardType": "CARD",
+                    "count": 1,
+                    "trait": "UN",
+                    "zone": "TRASH",
+                    "bindId": "t2"
+                  }
+                ]
+              },
+              {
+                "action": "EXILE",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "CARD",
+                  "count": 1,
+                  "trait": "Superpower Bloc",
+                  "zone": "TRASH",
+                  "targetRef": "t1"
+                }
+              },
+              {
+                "action": "EXILE",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "CARD",
+                  "count": 1,
+                  "trait": "UN",
+                  "zone": "TRASH",
+                  "targetRef": "t2"
+                }
+              },
+              {
+                "action": "IF_PREVIOUS_SUCCEEDED",
+                "thenSteps": [
+                  {
+                    "action": "SET_ACTIVE",
+                    "target": {
+                      "owner": "SELF",
+                      "self": true,
+                      "cardType": "UNIT"
+                    }
+                  },
+                  {
+                    "action": "CANT_ATTACK",
+                    "duration": "THIS_TURN",
+                    "target": {
+                      "owner": "SELF",
+                      "self": true,
+                      "cardType": "UNIT"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "TRASH_COUNT_FUEL"
+          ],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "traits": [
+                "Superpower Bloc"
+              ],
+              "zone": "TRASH"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          },
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "traits": [
+                "UN"
+              ],
+              "zone": "TRASH"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Blocker & Ready",
+          "Trash Payoff"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD05-034",
+      "family": 4,
+      "rationale": "Multi-sentence If you do / negated tail scoping on battle destroy",
+      "expected": {
+        "cardNo": "GD05-034",
+        "sourcePrintId": "GD05-034",
+        "name": "Gaia Gundam",
+        "type": "UNIT",
+        "color": "Red",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【During Pair】【Once per Turn】When this Unit destroys an enemy shield area card with battle damage, that enemy player may discard 1. If they don't discard with this effect, you may deploy 1 (Phantom Pain) Unit card that is Lv.4 or lower from your hand.",
+            "timings": [
+              "DURING_PAIR",
+              "WHEN_DESTROY_BY_BATTLE"
+            ],
+            "oncePerTurn": true,
+            "triggerEvent": {
+              "kind": "WHEN_DESTROY_BY_BATTLE",
+              "actor": "SELF",
+              "targetKind": "SHIELD",
+              "damageType": "BATTLE",
+              "raw": "When this Unit destroys an enemy shield area card with battle damage ,"
+            },
+            "steps": [
+              {
+                "action": "DISCARD",
+                "count": 1,
+                "targetOwner": "ENEMY",
+                "optional": true
+              },
+              {
+                "action": "IF_PREVIOUS_SUCCEEDED",
+                "negated": true,
+                "thenSteps": [
+                  {
+                    "action": "DEPLOY_FROM_HAND",
+                    "free": true,
+                    "target": {
+                      "owner": "SELF",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "lvMax": 4,
+                      "trait": "Phantom Pain",
+                      "zone": "HAND"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "Phantom Pain"
+              ],
+              "lvMax": 4,
+              "zone": "HAND"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Rest & Disrupt",
+          "Token & Deploy",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD03-118",
+      "family": 4,
+      "rationale": "Cross-sentence targetRef continuity across BOUNCE and IF_CONDITION",
+      "expected": {
+        "cardNo": "GD03-118",
+        "sourcePrintId": "GD03-118",
+        "name": "Awakened Potential",
+        "type": "COMMAND",
+        "color": "White",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Burst】Add this card to your hand.",
+            "timings": [
+              "BURST"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "ADD_SELF_TO_HAND"
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【Action】Choose 1 rested enemy Unit that is Lv.4 or lower. Return it to its owner's hand. Then, if there are 2 or more cards with \"Awakened Potential\" in their card name in your trash, you may choose 1 friendly Unit. It gains <Blocker> during this turn.",
+            "timings": [
+              "ACTION"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "state": "RESTED",
+                    "lvMax": 4,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "BOUNCE",
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "lvMax": 4,
+                  "targetRef": "t1"
+                }
+              },
+              {
+                "action": "IF_CONDITION",
+                "condition": {
+                  "kind": "TRASH_COUNT_AT_LEAST",
+                  "count": 2,
+                  "nameContains": "Awakened Potential"
+                },
+                "thenSteps": [
+                  {
+                    "action": "CHOOSE_TARGETS",
+                    "targets": [
+                      {
+                        "owner": "SELF",
+                        "cardType": "UNIT",
+                        "count": 1,
+                        "bindId": "t2"
+                      }
+                    ],
+                    "optional": true
+                  },
+                  {
+                    "action": "GRANT_KEYWORD",
+                    "keyword": {
+                      "name": "Blocker",
+                      "value": null
+                    },
+                    "duration": "THIS_TURN",
+                    "target": {
+                      "owner": "SELF",
+                      "cardType": "UNIT",
+                      "count": 1,
+                      "targetRef": "t2"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "TRASH_COUNT_FUEL",
+            "RESTED_ENEMY_TARGET"
+          ],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "names": [
+                "Awakened Potential"
+              ],
+              "zone": "TRASH"
+            },
+            "drawWindow": 9,
+            "minHits": 2,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Bounce & Deck",
+          "Blocker & Ready",
+          "Trash Payoff"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD01-003",
+      "family": 4,
+      "rationale": "Exact 12-card trash return gate followed by IF_PREVIOUS_SUCCEEDED",
+      "expected": {
+        "cardNo": "GD01-003",
+        "sourcePrintId": "GD01-003",
+        "name": "Unicorn Gundam 02 Banshee (Destroy Mode)",
+        "type": "UNIT",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【During Link】【Attack】Choose 12 cards from your trash. Return them to their owner's deck and shuffle it. If you do, set this Unit as active. It gains <First Strike> during this turn.",
+            "timings": [
+              "DURING_LINK",
+              "ATTACK"
+            ],
+            "oncePerTurn": false,
+            "linkRequirement": {
+              "role": "UNIT_REQUIRES_PILOT",
+              "names": [
+                "Marida Cruz"
+              ],
+              "traits": [],
+              "raw": "[Marida Cruz]"
+            },
+            "steps": [
+              {
+                "action": "RETURN_TO_DECK",
+                "position": "SHUFFLE",
+                "shuffle": true,
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "CARD",
+                  "count": 12,
+                  "zone": "TRASH"
+                }
+              },
+              {
+                "action": "IF_PREVIOUS_SUCCEEDED",
+                "thenSteps": [
+                  {
+                    "action": "SET_ACTIVE",
+                    "target": {
+                      "owner": "SELF",
+                      "self": true,
+                      "cardType": "UNIT"
+                    }
+                  },
+                  {
+                    "action": "GRANT_KEYWORD",
+                    "keyword": {
+                      "name": "First Strike",
+                      "value": null
+                    },
+                    "duration": "THIS_TURN",
+                    "target": {
+                      "owner": "SELF",
+                      "self": true,
+                      "cardType": "UNIT"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "LINK",
+            "cardType": "PILOT",
+            "names": [
+              "Marida Cruz"
+            ],
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Combat Keywords",
+          "Combat Mobility",
+          "Link Payoff"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD01-045",
+      "family": 5,
+      "rationale": "LOOK_TOP pickedDestination: DEPLOY + DEPLOY_FROM_TOP_DECK + composite ZAFT prerequisite",
+      "expected": {
+        "cardNo": "GD01-045",
+        "sourcePrintId": "GD01-045",
+        "name": "Duel Gundam (Assault Shroud)",
+        "type": "UNIT",
+        "color": "Red",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【When Paired】Look at the top 3 cards of your deck. You may deploy 1 (ZAFT) Unit card that is Lv.4 or lower among them. Return the remaining cards randomly to the bottom of your deck.",
+            "timings": [
+              "WHEN_PAIRED"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "LOOK_TOP",
+                "count": 3,
+                "pickedDestination": "DEPLOY",
+                "trait": "ZAFT",
+                "pickOptional": true,
+                "randomRemainder": true,
+                "remainderPosition": "BOTTOM"
+              },
+              {
+                "action": "DEPLOY_FROM_TOP_DECK",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 4,
+                  "trait": "ZAFT",
+                  "zone": "DECK"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "ZAFT"
+              ],
+              "lvMax": 4,
+              "zone": "DECK"
+            },
+            "drawWindow": 3,
+            "minHits": 1,
+            "primaryClause": true
+          }
+        ],
+        "effectStyles": [
+          "Token & Deploy",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "ST13-005",
+      "family": 5,
+      "rationale": "Mandatory LOOK_TOP(5) prefix with optional pick (pickOptional: true) to HAND",
+      "expected": {
+        "cardNo": "ST13-005",
+        "sourcePrintId": "ST13-005",
+        "name": "GFreD",
+        "type": "UNIT",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy】If 4 or more enemy Units are in play, look at the top 5 cards of your deck. You may reveal 1 Pilot card among them and add it to your hand. Return the remaining cards randomly to the bottom of your deck.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "condition": {
+              "kind": "UNIT_COUNT_AT_LEAST",
+              "owner": "ENEMY",
+              "count": 4
+            },
+            "steps": [
+              {
+                "action": "LOOK_TOP",
+                "count": 5,
+                "pickedDestination": "HAND",
+                "revealSearch": true,
+                "pickOptional": true,
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "PILOT",
+                  "count": 1,
+                  "zone": "DECK"
+                },
+                "randomRemainder": true,
+                "remainderPosition": "BOTTOM"
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "PILOT",
+              "zone": "DECK"
+            },
+            "drawWindow": 5,
+            "minHits": 1,
+            "primaryClause": true
+          }
+        ],
+        "effectStyles": [
+          "Deck Search"
+        ]
+      }
+    },
+    {
+      "cardNo": "EB01-067",
+      "family": 5,
+      "rationale": "LOOK_TOP pickedDestination: TOP scry-reveal distinct from HAND tutor",
+      "expected": {
+        "cardNo": "EB01-067",
+        "sourcePrintId": "EB01-067",
+        "name": "Asuna Elmarit",
+        "type": "PILOT",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Burst】Add this card to your hand.",
+            "timings": [
+              "BURST"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "ADD_SELF_TO_HAND"
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【When Paired】Look at the top 3 cards of your deck. You may reveal 1 (G Generation) Unit card among them and return it to the top of your deck. Return the remaining cards randomly to the bottom of your deck.",
+            "timings": [
+              "WHEN_PAIRED"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "LOOK_TOP",
+                "count": 3,
+                "pickedDestination": "TOP",
+                "revealSearch": true,
+                "pickOptional": true,
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "trait": "G Generation",
+                  "zone": "DECK"
+                },
+                "trait": "G Generation",
+                "randomRemainder": true,
+                "remainderPosition": "BOTTOM"
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "G Generation"
+              ],
+              "zone": "DECK"
+            },
+            "drawWindow": 3,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Deck Search",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "ST13-004",
+      "family": 5,
+      "rationale": "LOOK_TOP pickedDestination: NONE pure scry with TOP_OR_BOTTOM remainder",
+      "expected": {
+        "cardNo": "ST13-004",
+        "sourcePrintId": "ST13-004",
+        "name": "GX-Bit",
+        "type": "UNIT",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy】Look at the top card of your deck. Return it to the top or bottom of your deck.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "LOOK_TOP",
+                "count": 1,
+                "pickedDestination": "NONE",
+                "remainderPosition": "TOP_OR_BOTTOM"
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Deck Search"
+        ]
+      }
+    },
+    {
+      "cardNo": "EB01-041",
+      "family": 5,
+      "rationale": "Plural return to owners hands lowers to BOUNCE (not RETURN_TO_DECK)",
+      "expected": {
+        "cardNo": "EB01-041",
+        "sourcePrintId": "EB01-041",
+        "name": "Strike Freedom Gundam (EX)",
+        "type": "UNIT",
+        "color": "White",
+        "keywords": [
+          {
+            "name": "High-Maneuver",
+            "value": null
+          }
+        ],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy】Choose 1 Unit with 4 or less HP belonging to each enemy player. Return them to their owners' hands.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "countRef": "ENEMY_PLAYERS",
+                    "perPlayer": "EACH_ENEMY_PLAYER",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "hpMax": 4,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "BOUNCE",
+                "target": {
+                  "owner": "ENEMY",
+                  "countRef": "ENEMY_PLAYERS",
+                  "perPlayer": "EACH_ENEMY_PLAYER",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 4,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Combat Keywords",
+          "Bounce & Deck"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD06-042",
+      "family": 5,
+      "rationale": "LOOK_TOP + PAIR_CARD { fromZone: DECK } preserves origin zone",
+      "expected": {
+        "cardNo": "GD06-042",
+        "sourcePrintId": "GD06-042",
+        "name": "Destroy Gundam (MA Mode)",
+        "type": "UNIT",
+        "color": "Red",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy】Look at the top 4 cards of your deck. You may pair 1 (Biological CPU) Pilot card among them with this Unit. Return the remaining cards randomly to the bottom of your deck.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "LOOK_TOP",
+                "count": 4,
+                "pickedDestination": "PAIR",
+                "trait": "Biological CPU",
+                "pickOptional": true,
+                "randomRemainder": true,
+                "remainderPosition": "BOTTOM"
+              },
+              {
+                "action": "PAIR_CARD",
+                "fromZone": "DECK",
+                "target": {
+                  "owner": "SELF",
+                  "self": true,
+                  "cardType": "UNIT"
+                },
+                "pilotFilter": {
+                  "owner": "SELF",
+                  "cardType": "PILOT",
+                  "trait": "Biological CPU",
+                  "zone": "DECK"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "PILOT",
+              "traits": [
+                "Biological CPU"
+              ],
+              "zone": "DECK"
+            },
+            "drawWindow": 4,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD01-066",
+      "family": 6,
+      "rationale": "DEPLOY_TOKEN preserves <Blocker> keyword and typed CAN_ATTACK_DEPLOY_TURN",
+      "expected": {
+        "cardNo": "GD01-066",
+        "sourcePrintId": "GD01-066",
+        "name": "Justice Gundam",
+        "type": "UNIT",
+        "color": "White",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy】Deploy 1 [Fatum-00]((Triple Ship Alliance)<DOT>AP2<DOT>HP2<DOT><Blocker>) Unit token.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "DEPLOY_TOKEN",
+                "count": 1,
+                "ap": 2,
+                "hp": 2,
+                "name": "Fatum-00",
+                "traits": [
+                  "Triple Ship Alliance"
+                ],
+                "keywords": [
+                  {
+                    "name": "Blocker",
+                    "value": null
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【During Pair】【Attack】Choose 1 of your (Triple Ship Alliance) Unit tokens. It may attack on the turn it is deployed.",
+            "timings": [
+              "DURING_PAIR",
+              "ATTACK"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT_TOKEN",
+                    "token": true,
+                    "count": 1,
+                    "trait": "Triple Ship Alliance",
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "CAN_ATTACK_DEPLOY_TURN",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT_TOKEN",
+                  "token": true,
+                  "count": 1,
+                  "trait": "Triple Ship Alliance",
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "SELF_SACRIFICE_FODDER"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "Triple Ship Alliance"
+              ],
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Combat Mobility",
+          "Blocker & Ready",
+          "Token & Deploy",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD06-105",
+      "family": 6,
+      "rationale": "DEPLOY_TOKEN preserves modal tokenOptions choices",
+      "expected": {
+        "cardNo": "GD06-105",
+        "sourcePrintId": "GD06-105",
+        "name": "Grace Under Pressure",
+        "type": "COMMAND",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Main】Deploy 1 [Gundam Calibarn]((Academy)<DOT>AP5<DOT>HP3<DOT><High-Maneuver>) Unit token or 1 [Gundam Aerial Rebuild]((Quiet Zero)<DOT>AP3<DOT>HP5<DOT><Breach 3>) Unit token.",
+            "timings": [
+              "MAIN"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "DEPLOY_TOKEN",
+                "count": 1,
+                "ap": 5,
+                "hp": 3,
+                "name": "Gundam Calibarn",
+                "traits": [
+                  "Academy"
+                ],
+                "keywords": [
+                  {
+                    "name": "High-Maneuver",
+                    "value": null
+                  }
+                ],
+                "tokenOptions": [
+                  {
+                    "ap": 5,
+                    "hp": 3,
+                    "name": "Gundam Calibarn",
+                    "traits": [
+                      "Academy"
+                    ],
+                    "keywords": [
+                      {
+                        "name": "High-Maneuver",
+                        "value": null
+                      }
+                    ]
+                  },
+                  {
+                    "ap": 3,
+                    "hp": 5,
+                    "name": "Gundam Aerial Rebuild",
+                    "traits": [
+                      "Quiet Zero"
+                    ],
+                    "keywords": [
+                      {
+                        "name": "Breach",
+                        "value": 3
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "SELF_SACRIFICE_FODDER"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Combat Keywords",
+          "Token & Deploy"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD06-021",
+      "family": 6,
+      "rationale": "DEPLOY_TOKEN preserves cloneTarget reference",
+      "expected": {
+        "cardNo": "GD06-021",
+        "sourcePrintId": "GD06-021",
+        "name": "Turn X (Top)",
+        "type": "UNIT",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Deploy】Choose 1 of your Unit tokens. Deploy 1 rested Unit token of the same kind.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT_TOKEN",
+                    "token": true,
+                    "count": 1,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "DEPLOY_TOKEN",
+                "count": 1,
+                "rested": true,
+                "cloneTarget": {
+                  "owner": "SELF",
+                  "cardType": "UNIT_TOKEN",
+                  "token": true,
+                  "count": 1,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "SELF_SACRIFICE_FODDER"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Token & Deploy"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD01-081",
+      "family": 6,
+      "rationale": "Compound continuous clause splits into Layer-3 MODIFY_STAT and Layer-2 GRANT_KEYWORD",
+      "expected": {
+        "cardNo": "GD01-081",
+        "sourcePrintId": "GD01-081",
+        "name": "M1 Astray",
+        "type": "UNIT",
+        "color": "White",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 0,
+            "raw": "While you have another (Triple Ship Alliance) Unit in play, this Unit gets AP+1 and <Blocker>.",
+            "layer": 3,
+            "activeIn": "BATTLE_AREA",
+            "condition": {
+              "kind": "BOARD_CARD_COUNT",
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "min": 1,
+              "other": true,
+              "traits": [
+                "Triple Ship Alliance"
+              ]
+            },
+            "duration": "CONTINUOUS",
+            "modifier": {
+              "type": "MODIFY_STAT",
+              "stat": "AP",
+              "delta": 1,
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              }
+            }
+          },
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 1,
+            "raw": "While you have another (Triple Ship Alliance) Unit in play, this Unit gets AP+1 and <Blocker>.",
+            "layer": 2,
+            "activeIn": "BATTLE_AREA",
+            "condition": {
+              "kind": "BOARD_CARD_COUNT",
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "min": 1,
+              "other": true,
+              "traits": [
+                "Triple Ship Alliance"
+              ]
+            },
+            "duration": "CONTINUOUS",
+            "modifier": {
+              "type": "GRANT_KEYWORD",
+              "keyword": {
+                "name": "Blocker",
+                "value": null
+              },
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              }
+            }
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "Triple Ship Alliance"
+              ],
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": true
+          }
+        ],
+        "effectStyles": [
+          "AP Boost",
+          "Blocker & Ready"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD05-030",
+      "family": 6,
+      "rationale": "Typed CAN_ATTACK_DEPLOY_TURN continuous modifier with defenderFilter",
+      "expected": {
+        "cardNo": "GD05-030",
+        "sourcePrintId": "GD05-030",
+        "name": "Michaelis",
+        "type": "UNIT",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 0,
+            "raw": "On the turn this Unit is deployed, it may choose a rested enemy Unit as its attack target and attack it.",
+            "layer": 2,
+            "activeIn": "BATTLE_AREA",
+            "duration": "CONTINUOUS",
+            "modifier": {
+              "type": "CAN_ATTACK_DEPLOY_TURN",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              },
+              "defenderFilter": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "state": "RESTED"
+              }
+            }
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "RESTED_ENEMY_TARGET"
+          ],
+          "enables": []
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Combat Mobility"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD03-033",
+      "family": 6,
+      "rationale": "ScaleMetric SELF_AP with divisor: 4",
+      "expected": {
+        "cardNo": "GD03-033",
+        "sourcePrintId": "GD03-033",
+        "name": "Providence Gundam",
+        "type": "UNIT",
+        "color": "Red",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 0,
+            "raw": "【During Pair<DOT>(ZAFT) Pilot】During your turn, all your (ZAFT) Units get AP+2.",
+            "layer": 3,
+            "activeIn": "BATTLE_AREA",
+            "requiresPair": true,
+            "pairFilter": {
+              "trait": "ZAFT"
+            },
+            "condition": {
+              "kind": "IS_YOUR_TURN"
+            },
+            "duration": "CONTINUOUS",
+            "modifier": {
+              "type": "MODIFY_STAT",
+              "stat": "AP",
+              "delta": 2,
+              "target": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "count": "ALL",
+                "trait": "ZAFT"
+              }
+            }
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【Attack】Choose 1 enemy Unit. Deal 1 damage to it for each 4 AP this Unit has.",
+            "timings": [
+              "ATTACK"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "DEAL_DAMAGE",
+                "amount": 1,
+                "scaleBy": {
+                  "metric": "SELF_AP",
+                  "owner": "SELF",
+                  "divisor": 4
+                },
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "AP_THRESHOLD_5",
+            "DAMAGED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "PILOT",
+              "traits": [
+                "ZAFT"
+              ],
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          },
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "ZAFT"
+              ],
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Direct Damage",
+          "AP Boost",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD01-069",
+      "family": 7,
+      "rationale": "Composite White + UNIT + Blocker prerequisite and Blocker & Ready Effect Style",
+      "expected": {
+        "cardNo": "GD01-069",
+        "sourcePrintId": "GD01-069",
+        "name": "Strike Rouge",
+        "type": "UNIT",
+        "color": "White",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Activate<DOT>Main】【Once per Turn】<RES_COST:1><COST_SEP>Choose 1 of your rested white Units with <Blocker>. Set it as active. It can't attack during this turn.",
+            "timings": [
+              "ACTIVATE_MAIN"
+            ],
+            "oncePerTurn": true,
+            "cost": {
+              "resourceCost": 1
+            },
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "state": "RESTED",
+                    "color": "White",
+                    "keyword": "Blocker",
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "SET_ACTIVE",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "color": "White",
+                  "keyword": "Blocker",
+                  "targetRef": "t1"
+                }
+              },
+              {
+                "action": "CANT_ATTACK",
+                "duration": "THIS_TURN",
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "color": "White",
+                  "keyword": "Blocker",
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "color": "White",
+              "keyword": "Blocker",
+              "zone": "BATTLE_AREA"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": true
+          }
+        ],
+        "effectStyles": [
+          "Blocker & Ready"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD01-023",
+      "family": 7,
+      "rationale": "PAIR_CARD { fromZone: TRASH } + discardFilter prerequisite + TRASH_COUNT_FUEL",
+      "expected": {
+        "cardNo": "GD01-023",
+        "sourcePrintId": "GD01-023",
+        "name": "Char's Gelgoog",
+        "type": "UNIT",
+        "color": "Green",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Activate<DOT>Main】Discard 1 (Zeon)/(Neo Zeon) Unit card<COST_SEP>If a Pilot is not paired with this Unit, choose 1 (Newtype) Pilot card that is Lv.3 or lower from your trash. Pair it with this Unit.",
+            "timings": [
+              "ACTIVATE_MAIN"
+            ],
+            "oncePerTurn": false,
+            "cost": {
+              "discardCount": 1,
+              "discardFilter": {
+                "owner": "SELF",
+                "cardType": "UNIT",
+                "trait": "Zeon",
+                "traits": [
+                  "Zeon",
+                  "Neo Zeon"
+                ],
+                "zone": "HAND"
+              }
+            },
+            "condition": {
+              "kind": "SELF_STATE",
+              "paired": false
+            },
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "PILOT",
+                    "count": 1,
+                    "lvMax": 3,
+                    "trait": "Newtype",
+                    "zone": "TRASH",
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "PAIR_CARD",
+                "fromZone": "TRASH",
+                "target": {
+                  "owner": "SELF",
+                  "self": true,
+                  "cardType": "UNIT"
+                },
+                "pilotFilter": {
+                  "owner": "SELF",
+                  "cardType": "PILOT",
+                  "lvMax": 3,
+                  "trait": "Newtype",
+                  "zone": "TRASH"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "TRASH_COUNT_FUEL"
+          ],
+          "enables": [
+            "TRASH_COUNT_FUEL"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "UNIT",
+              "traits": [
+                "Zeon",
+                "Neo Zeon"
+              ],
+              "zone": "HAND"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": true
+          },
+          {
+            "kind": "TEAMMATE_FILTER",
+            "filter": {
+              "cardType": "PILOT",
+              "traits": [
+                "Newtype"
+              ],
+              "lvMax": 3,
+              "zone": "TRASH"
+            },
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": true
+          }
+        ],
+        "effectStyles": [
+          "Trash Payoff",
+          "Pair Utility",
+          "Trash Fuel"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD02-004",
+      "family": 7,
+      "rationale": "Start-Phase untap skip lowers to FREEZE rather than CANT_SET_ACTIVE",
+      "expected": {
+        "cardNo": "GD02-004",
+        "sourcePrintId": "GD02-004",
+        "name": "Byarlant",
+        "type": "UNIT",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【When Paired】Choose 1 rested enemy Unit with 3 or less HP. It won't be set as active during the start phase of your opponent's next turn.",
+            "timings": [
+              "WHEN_PAIRED"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "state": "RESTED",
+                    "hpMax": 3,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "FREEZE",
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "state": "RESTED",
+                  "hpMax": 3,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "RESTED_ENEMY_TARGET"
+          ],
+          "enables": [
+            "RESTED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Rest & Disrupt",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD06-037",
+      "family": 7,
+      "rationale": "SELF_STATE.battlingEnemy + Layer-4 CANT_SET_ACTIVE aura + DAMAGED_ENEMY_TARGET",
+      "expected": {
+        "cardNo": "GD06-037",
+        "sourcePrintId": "GD06-037",
+        "name": "Reginlaze Julia",
+        "type": "UNIT",
+        "color": "Red",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 0,
+            "raw": "During your turn, while this Unit is battling a damaged enemy Unit, it gains<First Strike>.",
+            "layer": 2,
+            "activeIn": "BATTLE_AREA",
+            "condition": {
+              "kind": "ALL_OF",
+              "conditions": [
+                {
+                  "kind": "IS_YOUR_TURN"
+                },
+                {
+                  "kind": "SELF_STATE",
+                  "battlingEnemy": {
+                    "damaged": true
+                  }
+                }
+              ]
+            },
+            "duration": "CONTINUOUS",
+            "modifier": {
+              "type": "GRANT_KEYWORD",
+              "keyword": {
+                "name": "First Strike",
+                "value": null
+              },
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              }
+            }
+          },
+          {
+            "kind": "CONTINUOUS_MODIFIER",
+            "clauseIndex": 1,
+            "raw": "【During Pair】Enemy Units can't be set as active by enemy effects.",
+            "layer": 4,
+            "activeIn": "BATTLE_AREA",
+            "requiresPair": true,
+            "duration": "CONTINUOUS",
+            "modifier": {
+              "type": "PROHIBITION",
+              "rule": "CANT_SET_ACTIVE",
+              "target": {
+                "owner": "ENEMY",
+                "cardType": "UNIT",
+                "count": "ALL"
+              },
+              "sourceFilter": {
+                "owner": "ENEMY"
+              }
+            }
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "DAMAGED_ENEMY_TARGET"
+          ],
+          "enables": []
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Combat Keywords",
+          "Rest & Disrupt",
+          "Pair Utility"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD05-102",
+      "family": 8,
+      "rationale": "Modal Action command emits 2 mutually-exclusive modalGroup branches",
+      "expected": {
+        "cardNo": "GD05-102",
+        "sourcePrintId": "GD05-102",
+        "name": "Wings of Light",
+        "type": "COMMAND",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Action】 Choose 1 enemy Unit with 5 or less HP. Return it to its owner's hand.",
+            "timings": [
+              "ACTION"
+            ],
+            "oncePerTurn": false,
+            "modalGroup": "modal-1",
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "hpMax": 5,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "BOUNCE",
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "hpMax": 5,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【Action】 Choose 1 Unit. It recovers 3 HP.",
+            "timings": [
+              "ACTION"
+            ],
+            "oncePerTurn": false,
+            "modalGroup": "modal-1",
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ANY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "RECOVER_HP",
+                "amount": 3,
+                "target": {
+                  "owner": "ANY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Bounce & Deck",
+          "Repair & Heal"
+        ]
+      }
+    },
+    {
+      "cardNo": "ST12-015",
+      "family": 8,
+      "rationale": "Modal Action command combines modalGroup with dual CHOOSE_TARGETS on branch 2",
+      "expected": {
+        "cardNo": "ST12-015",
+        "sourcePrintId": "ST12-015",
+        "name": "Two Unicorns",
+        "type": "COMMAND",
+        "color": "Purple",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Action】 Choose 1 enemy Unit that is Lv.2 or lower. Destroy it.",
+            "timings": [
+              "ACTION"
+            ],
+            "oncePerTurn": false,
+            "modalGroup": "modal-1",
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "lvMax": 2,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "DESTROY",
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMax": 2,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【Action】 Choose 1 friendly Unit and 1 enemy Unit that is Lv.5 or higher. Deal 2 damage to them.",
+            "timings": [
+              "ACTION"
+            ],
+            "oncePerTurn": false,
+            "modalGroup": "modal-1",
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "SELF",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "bindId": "t1"
+                  },
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "lvMin": 5,
+                    "bindId": "t2"
+                  }
+                ]
+              },
+              {
+                "action": "DEAL_DAMAGE",
+                "amount": 2,
+                "target": {
+                  "owner": "SELF",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "targetRef": "t1"
+                }
+              },
+              {
+                "action": "DEAL_DAMAGE",
+                "amount": 2,
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "lvMin": 5,
+                  "targetRef": "t2"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "SELF_DAMAGE",
+            "DAMAGED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Direct Damage",
+          "Enemy Destroy",
+          "Self-Damage"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD05-035",
+      "family": 8,
+      "rationale": "Paired Command Pilot execution lowers to ACTIVATE_PAIRED_EFFECT { timing: MAIN }",
+      "expected": {
+        "cardNo": "GD05-035",
+        "sourcePrintId": "GD05-035",
+        "name": "Dragon Gundam",
+        "type": "UNIT",
+        "color": "Red",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Once per Turn】When this Unit destroys an enemy shield area card with damage, choose 1 enemy Unit with 3 or less AP. Deal 2 damage to it.",
+            "timings": [
+              "WHEN_DESTROY_BY_BATTLE"
+            ],
+            "oncePerTurn": true,
+            "triggerEvent": {
+              "kind": "WHEN_DESTROY_BY_BATTLE",
+              "actor": "SELF",
+              "targetKind": "SHIELD",
+              "damageType": "ANY",
+              "raw": "When this Unit destroys an enemy shield area card with damage ,"
+            },
+            "steps": [
+              {
+                "action": "CHOOSE_TARGETS",
+                "targets": [
+                  {
+                    "owner": "ENEMY",
+                    "cardType": "UNIT",
+                    "count": 1,
+                    "apMax": 3,
+                    "bindId": "t1"
+                  }
+                ]
+              },
+              {
+                "action": "DEAL_DAMAGE",
+                "amount": 2,
+                "target": {
+                  "owner": "ENEMY",
+                  "cardType": "UNIT",
+                  "count": 1,
+                  "apMax": 3,
+                  "targetRef": "t1"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【During Link】【Attack】Activate 【Main】 on the card paired with this Unit.",
+            "timings": [
+              "DURING_LINK",
+              "ATTACK"
+            ],
+            "oncePerTurn": false,
+            "linkRequirement": {
+              "role": "UNIT_REQUIRES_PILOT",
+              "names": [
+                "Sai Saici"
+              ],
+              "traits": [],
+              "raw": "[Sai Saici]"
+            },
+            "steps": [
+              {
+                "action": "ACTIVATE_PAIRED_EFFECT",
+                "timing": "MAIN",
+                "target": {
+                  "owner": "SELF",
+                  "self": true,
+                  "cardType": "UNIT"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "PAIRED_COMMAND_MAIN",
+            "AP_REDUCTION"
+          ],
+          "enables": [
+            "DAMAGED_ENEMY_TARGET"
+          ]
+        },
+        "prerequisites": [
+          {
+            "kind": "LINK",
+            "cardType": "PILOT",
+            "names": [
+              "Sai Saici"
+            ],
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          },
+          {
+            "kind": "ENGINE",
+            "engine": "PAIRED_COMMAND_MAIN",
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Direct Damage",
+          "Pair Utility",
+          "Link Payoff"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD06-066",
+      "family": 8,
+      "rationale": "Paired Command Pilot execution lowers to ACTIVATE_PAIRED_EFFECT { timing: ACTION }",
+      "expected": {
+        "cardNo": "GD06-066",
+        "sourcePrintId": "GD06-066",
+        "name": "Shadow Gundam",
+        "type": "UNIT",
+        "color": "White",
+        "keywords": [
+          {
+            "name": "Blocker",
+            "value": null
+          }
+        ],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【During Link】【Attack】Activate 【Action】 on the card paired with this Unit.",
+            "timings": [
+              "DURING_LINK",
+              "ATTACK"
+            ],
+            "oncePerTurn": false,
+            "linkRequirement": {
+              "role": "UNIT_REQUIRES_PILOT",
+              "names": [],
+              "traits": [
+                "Gundam Fighter"
+              ],
+              "raw": "(Gundam Fighter) Trait"
+            },
+            "steps": [
+              {
+                "action": "ACTIVATE_PAIRED_EFFECT",
+                "timing": "ACTION",
+                "target": {
+                  "owner": "SELF",
+                  "self": true,
+                  "cardType": "UNIT"
+                }
+              }
+            ]
+          }
+        ],
+        "synergy": {
+          "requires": [
+            "PAIRED_COMMAND_ACTION"
+          ],
+          "enables": []
+        },
+        "prerequisites": [
+          {
+            "kind": "LINK",
+            "cardType": "PILOT",
+            "traits": [
+              "Gundam Fighter"
+            ],
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          },
+          {
+            "kind": "ENGINE",
+            "engine": "PAIRED_COMMAND_ACTION",
+            "drawWindow": 9,
+            "minHits": 1,
+            "primaryClause": false
+          }
+        ],
+        "effectStyles": [
+          "Blocker & Ready",
+          "Pair Utility",
+          "Link Payoff"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD03-079",
+      "family": 8,
+      "rationale": "ReplacementEffectAst records interceptedTarget: BASE for G-Defenser",
+      "expected": {
+        "cardNo": "GD03-079",
+        "sourcePrintId": "GD03-079",
+        "name": "G-Defenser",
+        "type": "UNIT",
+        "color": "White",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "REPLACEMENT_EFFECT",
+            "clauseIndex": 0,
+            "raw": "When you rest your Base with one of your Units' effects, you may rest this Unit instead.",
+            "scope": "ACTIVE_ZONE",
+            "intercepts": "WOULD_REST",
+            "subject": {
+              "owner": "SELF",
+              "self": true,
+              "cardType": "UNIT"
+            },
+            "interceptedTarget": {
+              "owner": "SELF",
+              "cardType": "BASE",
+              "count": 1
+            },
+            "sourceFilter": {
+              "owner": "SELF"
+            },
+            "optional": true,
+            "duration": "CONTINUOUS",
+            "outcome": {
+              "kind": "REST_OTHER",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "UNIT"
+              }
+            },
+            "maxPerEventInstance": 1
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": []
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Damage Shield"
+        ]
+      }
+    },
+    {
+      "cardNo": "GD05-124",
+      "family": 8,
+      "rationale": "ReplacementEffectAst records interceptedTarget: UNIT and League Militaire sourceFilter",
+      "expected": {
+        "cardNo": "GD05-124",
+        "sourcePrintId": "GD05-124",
+        "name": "White Ark",
+        "type": "BASE",
+        "color": "Blue",
+        "keywords": [],
+        "abilities": [
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 0,
+            "raw": "【Burst】Deploy this card.",
+            "timings": [
+              "BURST"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "DEPLOY_SELF"
+              }
+            ]
+          },
+          {
+            "kind": "EFFECT_CLAUSE",
+            "clauseIndex": 1,
+            "raw": "【Deploy】Add 1 of your Shields to your hand.",
+            "timings": [
+              "DEPLOY"
+            ],
+            "oncePerTurn": false,
+            "steps": [
+              {
+                "action": "ADD_SHIELD_TO_HAND",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "kind": "REPLACEMENT_EFFECT",
+            "clauseIndex": 2,
+            "raw": "During your turn, when you would rest a Unit with a friendly (League Militaire) Unit's effect, you may rest this Base instead.",
+            "scope": "ACTIVE_ZONE",
+            "intercepts": "WOULD_REST",
+            "subject": {
+              "owner": "SELF",
+              "self": true,
+              "cardType": "BASE"
+            },
+            "interceptedTarget": {
+              "owner": "SELF",
+              "cardType": "UNIT",
+              "count": 1
+            },
+            "sourceFilter": {
+              "owner": "SELF",
+              "trait": "League Militaire"
+            },
+            "condition": {
+              "kind": "IS_YOUR_TURN"
+            },
+            "optional": true,
+            "duration": "CONTINUOUS",
+            "outcome": {
+              "kind": "REST_OTHER",
+              "target": {
+                "owner": "SELF",
+                "self": true,
+                "cardType": "BASE"
+              }
+            },
+            "maxPerEventInstance": 1
+          }
+        ],
+        "synergy": {
+          "requires": [],
+          "enables": [
+            "FRIENDLY_BASE_SUPPORT"
+          ]
+        },
+        "prerequisites": [],
+        "effectStyles": [
+          "Damage Shield"
+        ]
+      }
+    }
+  ]
+}
