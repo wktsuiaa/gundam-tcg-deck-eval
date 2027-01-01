@@ -31,9 +31,7 @@ module.exports = defineConfig([
     // shortcut: files not yet split below 500 lines are exempt, remove each entry when its split lands.
     files: [
       'components/CatalogFilterPanel.tsx',
-      'components/DeckWorkspace.tsx',
       'components/MatchSandbox.tsx',
-      'components/StrategyGeneratorPanel.tsx',
     ],
     rules: { 'max-lines': 'off' },
   },

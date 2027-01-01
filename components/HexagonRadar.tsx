@@ -146,10 +146,20 @@ export function HexagonRadar({
           return (
             <g
               key={ax.key}
-              className="cursor-pointer"
+              className="cursor-pointer focus:outline-none"
+              role={onSelectAxis ? 'button' : undefined}
+              tabIndex={onSelectAxis ? 0 : undefined}
+              aria-label={`${ax.label}: ${val}/100${secVal !== null ? ` vs ${secVal}/100` : ''}`}
+              aria-pressed={onSelectAxis ? selectedAxis === ax.key : undefined}
               onMouseEnter={() => setHovered(ax.key)}
               onMouseLeave={() => setHovered(null)}
               onClick={() => onSelectAxis?.(ax.key)}
+              onKeyDown={(e) => {
+                if (onSelectAxis && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  onSelectAxis(ax.key);
+                }
+              }}
             >
               {secondary && secVal !== null && (
                 <circle
@@ -157,6 +167,16 @@ export function HexagonRadar({
                   cy={getPoint(idx, secVal).y}
                   r={3.5}
                   fill={secondaryColor}
+                />
+              )}
+              {selectedAxis === ax.key && (
+                <circle
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={10}
+                  fill="rgba(59,130,246,0.22)"
+                  stroke="rgba(147,197,253,0.75)"
+                  strokeWidth={1.2}
                 />
               )}
               <circle

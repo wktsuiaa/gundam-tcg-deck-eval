@@ -53,7 +53,7 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
     setActiveTab('catalog');
   };
 
-  const { byCardNo } = useMemo(() => resolveCardMap(catalog.cards), [catalog.cards]);
+  const { byPrintId, byCardNo } = useMemo(() => resolveCardMap(catalog.cards), [catalog.cards]);
 
   const cardGroupsByNo = useMemo(() => {
     const groups = groupPrintsByCardNo(catalog.cards);
@@ -302,9 +302,16 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
           initialPrintId={inspected?.printId}
           allCards={catalog.cards}
           banList={banList}
+          activeDeck={activeDeck}
+          byPrintId={byPrintId}
+          byCardNo={byCardNo}
           onAddToDeck={activeDeck ? handleAddToActiveDeck : undefined}
           activeDeckName={activeDeck?.name}
           onSelectCardNo={(cardNo) => setInspected({ cardNo })}
+          onSearchCatalog={(q) => {
+            setInspected(null);
+            handleSearchCatalog(q);
+          }}
           onClose={() => setInspected(null)}
         />
       )}
