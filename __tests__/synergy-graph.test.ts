@@ -642,8 +642,15 @@ describe('O2 Onion-Shell Synergy Graph across 5 real reference decks', () => {
       expect(mismatch, `${mainCmd} <-> GD06-066 missing`).toBeDefined();
       expect(mismatch?.bestLink).toBe(false);
       expect(mismatch?.badge).toBe('Links');
-      expect(mismatch?.benefit.toLowerCase()).toContain("won't re-cast");
+      expect(mismatch?.benefit).toContain("Main won't re-cast");
     }
+
+    // EXILE fodder vs ADD_FROM_TRASH_TO_HAND target distinction on GD05-066 (Shining Gundam)
+    const recurCmd = findPair(graph.mergedPairs, 'GD05-066', 'GD05-120');
+    const exileUnit = findPair(graph.mergedPairs, 'GD05-066', 'GD06-066');
+    expect(recurCmd?.benefit).toContain('Returns Shining Finger from trash');
+    expect(exileUnit?.benefit.toLowerCase()).toContain('exiles');
+    expect(exileUnit?.benefit.toLowerCase()).not.toContain('returns');
 
     // Lowering mismatch verification for GD05-068 and GD06-071 (Special Move) Command triggers
     const superModeTrigger = findPair(graph.mergedPairs, 'GD05-120', 'GD05-068');

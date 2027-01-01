@@ -84,13 +84,6 @@ function SynergyCardTileComponent({
     onSelect(node.id);
   };
 
-  const handleDetailsClick = (ev: React.MouseEvent | React.KeyboardEvent) => {
-    ev.stopPropagation();
-    if ('key' in ev && ev.key !== 'Enter' && ev.key !== ' ') return;
-    if ('key' in ev) ev.preventDefault();
-    onOpenDetails(card);
-  };
-
   return (
     <button
       type="button"
@@ -124,13 +117,7 @@ function SynergyCardTileComponent({
           </span>
 
           {focused ? (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={handleDetailsClick}
-              onKeyDown={handleDetailsClick}
-              className="shrink-0 rounded border border-blue-400/50 bg-blue-500/20 px-1.5 text-[10px] font-semibold leading-4 text-blue-200 hover:bg-blue-500/35"
-            >
+            <span className="shrink-0 rounded border border-blue-400/50 bg-blue-500/20 px-1.5 text-[10px] font-semibold leading-4 text-blue-200">
               Details
             </span>
           ) : (
@@ -143,7 +130,7 @@ function SynergyCardTileComponent({
         <div className="flex h-5 shrink-0 items-center justify-between gap-1.5 text-xs">
           {issueCue ? (
             <span className={`truncate font-medium ${cueTextClass}`}>
-              {issueCue.shortCue}
+              Lv.{card.lv ?? '-'}/C.{card.cost ?? '-'} · {issueCue.shortCue}
             </span>
           ) : (
             <span className="truncate text-slate-400">

@@ -162,7 +162,23 @@ export function summarizePrereqBenefit(
       ? `Checks top ${lookTop.count} to deploy ${tLabel}Unit.`
       : `Checks top ${lookTop.count} to add ${tLabel}card.`;
   }
-  if (steps.some((s) => s.action === 'ADD_FROM_TRASH_TO_HAND')) {
+  const exileTrashStep = steps.find((s) => s.action === 'EXILE' && s.target.zone === 'TRASH');
+  const addTrashStep = steps.find((s) => s.action === 'ADD_FROM_TRASH_TO_HAND');
+  if (
+    exileTrashStep &&
+    exileTrashStep.action === 'EXILE' &&
+    matched &&
+    exileTrashStep.target.cardType === matched.type &&
+    (!addTrashStep ||
+      (addTrashStep.action === 'ADD_FROM_TRASH_TO_HAND' && addTrashStep.target.cardType !== matched.type))
+  ) {
+    const recurKind =
+      addTrashStep && addTrashStep.action === 'ADD_FROM_TRASH_TO_HAND' && addTrashStep.target.cardType === 'COMMAND'
+        ? 'Command'
+        : 'card';
+    return `Exiles from trash to recur a ${recurKind}.`;
+  }
+  if (addTrashStep) {
     return `Returns ${mName} from trash to hand.`;
   }
   const setActive = steps.find((s) => s.action === 'SET_ACTIVE' && s.target.owner === 'SELF');

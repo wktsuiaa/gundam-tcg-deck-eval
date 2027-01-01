@@ -182,7 +182,7 @@ function summarizeSingleSignal(
             bestLink: true,
           };
         }
-        const tName = refireTiming === 'MAIN' ? 'Main' : 'Action';
+        const tName = cmdTimings.has('MAIN') ? 'Main' : 'Action';
         return { text: `Links to attack now (${tName} won't re-cast).`, bestLink: false };
       }
       const srcPhrase = summarizeCardClausePhrase(src, ['WHEN_LINKED', 'WHEN_PAIRED', 'DURING_LINK', 'DESTROYED']);
