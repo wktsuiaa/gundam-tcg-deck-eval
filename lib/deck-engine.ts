@@ -62,3 +62,18 @@ export {
 export type { CardRestrictionKind, CardRestrictionStatus } from './deck-engine/banlist';
 export { buildDeckSynergyGraph } from './deck-engine/synergy-graph';
 export { buildDeckSelectionRationale } from './deck-engine/selection-rationale';
+export {
+  computeReliableCopyTarget,
+  computeDeckLinkStatuses,
+  evaluateCardIdentity,
+  evaluateCardDeckFit,
+} from './deck-engine/card-inspector';
+export type {
+  CardLinkStatus,
+  CardLinkPartner,
+  CardIdentitySummary,
+  PrerequisiteFixTip,
+  DeckTeammateSynergy,
+  CardAxisBar,
+  CardDeckFitSummary,
+} from './deck-engine/card-inspector';
