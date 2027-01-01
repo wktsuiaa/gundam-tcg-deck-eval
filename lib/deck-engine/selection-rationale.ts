@@ -6,13 +6,16 @@ import type {
   HexagonAxes,
   SavedDeck,
 } from '@/types/gundam';
+import type { RuleHit } from '@/lib/effect-parser';
 import { doesPilotLinkUnit, isCommandPilot } from '@/lib/gundam-keywords';
-import { AXIS_LABELS, STRATEGY_FIT_RULES } from './candidate-ranking';
 import { scoreSingleCardSignals } from './card-signals';
-import { blendTargetHexagon } from './constraints';
-import { EMPTY_SYNERGY } from './shared';
-import { normalizeBlueprint, normalizeTraitFocus } from './strategy-meta';
-import { SYNERGY_EDGE_LABELS } from './synergy-graph-meta';
+import { classifyPacingAndStyle, computeHexagonAndBreakdowns } from './hexagon';
+import {
+  AXIS_LABELS,
+  getStrategyMeta,
+  normalizeBlueprint,
+  normalizeTraitFocus,
+} from './strategy-meta';
 
 function resolveCardRole(
   card: GundamCardPrint,
@@ -35,13 +38,11 @@ export function buildDeckSelectionRationale(
 ): DeckSelectionRationale {
   const blueprint = normalizeBlueprint(deck.strategyBlueprint);
   const strategyLabel = blueprint.styles[0] ?? 'Midrange / Value';
+  const strategyMeta = getStrategyMeta(strategyLabel);
+  const favoredStyles = new Set(strategyMeta.favoredEffectStyles);
   const traitFocus = normalizeTraitFocus(blueprint.traitFocus as unknown as string | string[]);
-  const effectStyles = blueprint.effectStyles ?? [];
-  const selectedStyles = new Set(blueprint.styles);
-  const selectedEffects = new Set(effectStyles);
-  const blendedTarget = blendTargetHexagon(blueprint);
+  const target = blueprint.targetHexagon;
 
-  // Merge duplicate entries in mainDeck by cardNo while preserving deck order
   const merged = new Map<string, { card: GundamCardPrint; qty: number }>();
   for (const entry of deck.mainDeck) {
     if (entry.qty <= 0) continue;
@@ -59,13 +60,19 @@ export function buildDeckSelectionRationale(
     return {
       headline: 'Add cards from Catalog or run the Strategy Generator to explain each selection.',
       strategyLabel,
-      pacing: blueprint.pacing,
+      pacing: 'Midrange',
+      tacticalProfile: [],
       colors: blueprint.colors,
       traitFocus,
-      effectStyles,
+      effectStyles: [],
       items: [],
     };
   }
+
+  const hexResult = computeHexagonAndBreakdowns(deckItems);
+  const { pacing, tacticalProfile } = classifyPacingAndStyle(hexResult, deckItems);
+  const cardByNo = new Map(deckItems.map((x) => [x.card.cardNo, x.card]));
+  const topEffectStyles = hexResult.effectStyleSummary.slice(0, 4).map((e) => e.tag);
 
   const traitFreq = new Map<string, number>();
   const units = deckItems.filter((x) => x.card.type === 'UNIT').map((x) => x.card);
@@ -77,25 +84,57 @@ export function buildDeckSelectionRationale(
     }
   }
 
+  const collectPartners = (cardNo: string, tier: 1 | 2) => {
+    const edges = tier === 1 ? hexResult.deckSynergies.tier1 : hexResult.deckSynergies.tier2;
+    const seen = new Set<string>();
+    const out: { cardNo: string; name: string; label: string }[] = [];
+    for (const edge of edges) {
+      if (edge.sourceCardNo !== cardNo && edge.targetCardNo !== cardNo) continue;
+      const partnerNo = edge.sourceCardNo === cardNo ? edge.targetCardNo : edge.sourceCardNo;
+      const key = `${partnerNo}:${edge.label}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const partner = cardByNo.get(partnerNo);
+      if (partner) out.push({ cardNo: partner.cardNo, name: partner.name, label: edge.label });
+    }
+    return out;
+  };
+
   const items: CardSelectionRationale[] = deckItems.map(({ card, qty }) => {
     const sig = scoreSingleCardSignals(card);
     const axisContribs: { axis: keyof HexagonAxes; val: number }[] = [
-      { axis: 'aggro', val: sig.aggro * blendedTarget.aggro },
-      { axis: 'defense', val: sig.defense * blendedTarget.defense },
-      { axis: 'attack', val: sig.attack * blendedTarget.attack },
-      { axis: 'liquidity', val: sig.liquidity * blendedTarget.liquidity },
-      { axis: 'synergy', val: sig.synergy * blendedTarget.synergy },
-      { axis: 'control', val: sig.control * blendedTarget.control },
+      { axis: 'earlySpeed', val: sig.earlySpeed * target.earlySpeed },
+      { axis: 'firepower', val: sig.firepower * target.firepower },
+      { axis: 'defense', val: sig.defense * target.defense },
+      { axis: 'flow', val: sig.flow * target.flow },
+      { axis: 'synergy', val: sig.synergy * target.synergy },
+      { axis: 'control', val: sig.control * target.control },
     ];
     axisContribs.sort((a, b) => b.val - a.val);
-    const primaryAxisLabel = AXIS_LABELS[axisContribs[0].axis];
+    const primaryAxis = axisContribs[0].axis;
+    const primaryAxisLabel = AXIS_LABELS[primaryAxis];
+
+    const prerequisiteEval = hexResult.health.byCardNo[card.cardNo];
+    const tier1Partners = collectPartners(card.cardNo, 1);
+    const tier2Partners = collectPartners(card.cardNo, 2);
+    const matchedEffectStyles = sig.effectStyles.filter((es) => favoredStyles.has(es));
 
     const reasons: string[] = [];
+    const ruleHits: RuleHit[] = [...prerequisiteEval.hits];
     const pushReason = (text: string) => {
       if (text && !reasons.includes(text)) reasons.push(text);
     };
 
-    // 1. Live Link partner in deck
+    // Surface Dead or Shaky prerequisite warnings first so deck flaws stay unmissable.
+    for (const item of prerequisiteEval.items) {
+      if (item.status === 'DEAD') {
+        pushReason(`Warning: ${item.label} (${item.displayText})`);
+      } else if (item.status === 'SHAKY') {
+        pushReason(`Caution: ${item.label} (${item.displayText})`);
+      }
+    }
+
+    // Live Link partners
     let hasLinkPartner = false;
     if (card.type === 'PILOT' || isCommandPilot(card)) {
       const linkedUnits = units.filter((u) => doesPilotLinkUnit(card, u));
@@ -111,28 +150,46 @@ export function buildDeckSelectionRationale(
       }
     }
 
-    // 2. Build Strategy & Effect Style alignment
-    for (const rule of STRATEGY_FIT_RULES) {
-      if (selectedStyles.has(rule.tag) && rule.matches(card, sig) && rule.reason) {
-        pushReason(rule.reason);
+    // Tier 1 & Tier 2 rule-verified Card Synergy partners
+    if (tier1Partners.length > 0) {
+      const first = tier1Partners[0];
+      pushReason(`Tier 1 Card Synergy: ${first.label} with ${first.name}`);
+      ruleHits.push({
+        ruleId: 'rationale:tier1-partner',
+        label: first.label,
+        summary: `Tier 1 Card Synergy partner: ${first.name}`,
+      });
+    }
+    if (tier2Partners.length > 0) {
+      const first = tier2Partners[0];
+      pushReason(`Tier 2 Card Synergy: ${first.label} with ${first.name}`);
+      ruleHits.push({
+        ruleId: 'rationale:tier2-partner',
+        label: first.label,
+        summary: `Tier 2 Card Synergy partner: ${first.name}`,
+      });
+    }
+
+    // Unified Build Deck Strategy rules & system-computed Effect Styles
+    for (const rule of strategyMeta.cardFitRules) {
+      if (rule.predicate(card, sig)) {
+        pushReason(rule.label);
+        ruleHits.push({ ruleId: rule.id, label: rule.label, summary: rule.summary, weight: rule.bonus });
       }
     }
-
-    const matchedEffectStyles = sig.effectStyles.filter((es) => selectedEffects.has(es));
     if (matchedEffectStyles.length > 0) {
-      pushReason(`Supplies ${matchedEffectStyles.join(' & ')} effect`);
+      pushReason(`Supplies ${matchedEffectStyles.join(' & ')} (${strategyLabel})`);
     } else if (sig.effectStyles.length > 0) {
       pushReason(`Provides ${sig.effectStyles.slice(0, 2).join(' & ')}`);
+    } else {
+      pushReason('Stats only');
     }
 
-    // 3. Trait Focus or shared deck Trait cluster
     if (traitFocus.length > 0) {
       const matched = traitFocus.filter((f) =>
         card.traits.some((tr) => tr.toLowerCase().includes(f.toLowerCase()))
       );
-      if (matched.length > 0) {
-        pushReason(`Matches Trait Focus (${matched.join(', ')})`);
-      }
+      if (matched.length > 0) pushReason(`Matches Trait Focus (${matched.join(', ')})`);
     }
     let bestTrait = '';
     let bestTraitCopies = 0;
@@ -147,28 +204,6 @@ export function buildDeckSelectionRationale(
       pushReason(`Shares (${bestTrait}) trait with ${bestTraitCopies} other copies`);
     }
 
-    // 4. Mechanical Synergy Enabler / Payoff from compiledEffect
-    const syn = card.compiledEffect?.synergy ?? EMPTY_SYNERGY;
-    for (const req of syn.requires) {
-      const enabler = deckItems.find(
-        (other) => other.card.cardNo !== card.cardNo && other.card.compiledEffect?.synergy.enables.includes(req)
-      );
-      if (enabler) {
-        pushReason(`${SYNERGY_EDGE_LABELS[req]} payoff unlocked by ${enabler.card.name}`);
-        break;
-      }
-    }
-    for (const en of syn.enables) {
-      const payoff = deckItems.find(
-        (other) => other.card.cardNo !== card.cardNo && other.card.compiledEffect?.synergy.requires.includes(en)
-      );
-      if (payoff) {
-        pushReason(`Enables ${SYNERGY_EDGE_LABELS[en]} for ${payoff.card.name}`);
-        break;
-      }
-    }
-
-    // 5. Curve or keyword fallback
     const kws = card.compiledEffect?.keywords ?? [];
     if (reasons.length < 2 && kws.length > 0) {
       pushReason(`Carries ${kws.slice(0, 2).map((k) => `<${k.name}>`).join(', ')}`);
@@ -181,9 +216,15 @@ export function buildDeckSelectionRationale(
       card,
       qty,
       role: resolveCardRole(card, hasLinkPartner),
+      primaryAxis,
       primaryAxisLabel,
+      effectStyles: sig.effectStyles,
       matchedEffectStyles,
-      reasons: reasons.slice(0, 3),
+      prerequisiteEval,
+      tier1Partners,
+      tier2Partners,
+      reasons: reasons.slice(0, 4),
+      ruleHits,
     };
   });
 
@@ -198,18 +239,22 @@ export function buildDeckSelectionRationale(
   const linkCount = items.filter((i) => i.role.includes('Link')).length;
   const colorLabel = (colors.length > 0 ? colors : blueprint.colors).join('/') || 'Multi-Color';
   const focusNote = traitFocus.length > 0 ? ` centered on (${traitFocus.join(' / ')})` : '';
-  const effectNote = effectStyles.length > 0 ? ` with ${effectStyles.join(' & ')} priorities` : '';
+  const profileNote =
+    tacticalProfile.length > 0
+      ? ` — profile: ${tacticalProfile.map((p) => `${p.tag} ${p.matchPct}%`).join(', ')}`
+      : '';
   const linkNote = linkCount > 0 ? ` Includes ${linkCount} active Link-paired card slots.` : '';
 
-  const headline = `${colorLabel} ${strategyLabel} shell (${blueprint.pacing})${focusNote}${effectNote}.${linkNote}`;
+  const headline = `${colorLabel} ${strategyLabel} shell (${pacing})${focusNote}${profileNote}.${linkNote}`;
 
   return {
     headline,
     strategyLabel,
-    pacing: blueprint.pacing,
+    pacing,
+    tacticalProfile,
     colors: colors.length > 0 ? colors : blueprint.colors,
     traitFocus,
-    effectStyles,
+    effectStyles: topEffectStyles,
     items,
   };
 }

@@ -60,10 +60,10 @@ export function gradeSimulatedHand(
 
   if (liquidity.length > 0) {
     score += 12;
-    reasons.push(`Includes Card Liquidity (${liquidity[0].name}) to smooth draws.`);
+    reasons.push(`Includes Card & Resource Flow (${liquidity[0].name}) to smooth draws.`);
   }
 
-  if (deckPacing === 'Ramp / Combo' && ramps.length > 0) {
+  if (deckPacing === 'Ramp / Late Boss' && ramps.length > 0) {
     score += 15;
     reasons.push(`Hits Resource acceleration (${ramps[0].name}).`);
   }
@@ -95,9 +95,11 @@ export function analyzeDeck(
   const validation = validateDeck(deck, byPrintId, byCardNo, banList);
   const mainExpanded = expandEntries(deck.mainDeck, byPrintId, byCardNo);
 
-  const { hexagon, breakdowns, linkCoveragePct, avgCost, avgLv } =
-    computeHexagonAndBreakdowns(mainExpanded);
-  const { pacing, styles } = classifyPacingAndStyle(hexagon, avgCost, avgLv, mainExpanded);
+  const hexResult = computeHexagonAndBreakdowns(mainExpanded);
+  const { hexagon, breakdowns, linkCoveragePct, avgCost, avgLv, health, effectStyleSummary } =
+    hexResult;
+  const { pacing, pacingHits, styles, tacticalProfile, allStrategyMatches } =
+    classifyPacingAndStyle(hexResult, mainExpanded);
 
   const sortedAxes = [...breakdowns].sort((a, b) => b.score - a.score);
   const strengths: string[] = [];
@@ -113,6 +115,11 @@ export function analyzeDeck(
     strengths.push('Balanced all-around profile without over-committing to a single gimmick.');
   }
 
+  if (health.deadCardCount > 0) {
+    weaknesses.push(
+      `Dead prerequisites (${health.deadCardCount} card${health.deadCardCount === 1 ? '' : 's'} at 0% hit odds); locked effects contribute 0 points.`
+    );
+  }
   for (const ax of [...sortedAxes].reverse().slice(0, 2)) {
     if (ax.score <= 42) weaknesses.push(`Low ${ax.label} (${ax.score}/100): ${ax.summary}`);
   }
@@ -165,7 +172,12 @@ export function analyzeDeck(
     hexagon,
     breakdowns,
     pacing,
+    pacingHits,
     styles,
+    tacticalProfile,
+    allStrategyMatches,
+    health,
+    effectStyleSummary,
     strengths,
     weaknesses,
     avgCost,

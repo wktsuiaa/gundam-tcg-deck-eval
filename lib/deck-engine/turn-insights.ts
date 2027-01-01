@@ -102,7 +102,7 @@ export function generateTurnActionInsights(
           ? `Deploy ${t5Drops[0].name} backed by ${drawCard?.name ?? controlCmd?.name ?? 'secondary interaction'} to seize board control.`
           : `Double-spell two efficient mid-cost cards to out-tempo single-threat turns.`,
       worstAction:
-        pacing === 'Early Rush'
+        pacing === 'Fast / Early Rush'
           ? 'Trading into high-HP defenders instead of pushing remaining Shield lethal with <Breach> / <High-Maneuver>.'
           : 'Ignoring an opposing Link threat on board to greedily deploy an unprotected Base.',
       bestCards: t5Drops.slice(0, 3),
@@ -169,10 +169,10 @@ export function computeTurnWinChances(
 
     // Pacing power curve across turns 1..6
     const pacingCurve = (p: PacingTier, hex: HexagonAxes, turn: number) => {
-      if (p === 'Early Rush') return hex.aggro * (turn <= 3 ? 1.15 : 0.85) + hex.attack * 0.4;
-      if (p === 'Ramp / Combo') return hex.liquidity * 0.65 + (turn >= 4 ? hex.aggro * 1.1 + hex.defense * 0.6 : hex.defense * 0.4);
-      if (p === 'Late-Game Control') return hex.control * 0.6 + hex.defense * 0.6 + (turn >= 4 ? hex.liquidity * 0.9 : 20);
-      return (hex.aggro + hex.attack + hex.synergy) * 0.48 + (turn >= 3 ? hex.liquidity * 0.3 : 10);
+      if (p === 'Fast / Early Rush') return hex.earlySpeed * (turn <= 3 ? 1.15 : 0.85) + hex.firepower * 0.4;
+      if (p === 'Ramp / Late Boss') return hex.flow * 0.65 + (turn >= 4 ? hex.firepower * 1.1 + hex.defense * 0.6 : hex.defense * 0.4);
+      if (p === 'Late-Game Control') return hex.control * 0.6 + hex.defense * 0.6 + (turn >= 4 ? hex.flow * 0.9 : 20);
+      return (hex.earlySpeed + hex.firepower + hex.synergy) * 0.48 + (turn >= 3 ? hex.flow * 0.3 : 10);
     };
 
     const myPower = pacingCurve(analysis.pacing, analysis.hexagon, t) + (earlyUnitCount >= 10 && t <= 2 ? 12 : 0);

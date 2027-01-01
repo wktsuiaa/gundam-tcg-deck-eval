@@ -2,38 +2,28 @@
 
 ## 1. 6-Axis Hexagon Scoring (`computeHexagonAndBreakdowns`)
 
-Every deck is evaluated across six normalized `0–100` axes derived from individual card signals (`scoreSingleCardSignals`):
+Every deck is evaluated across six normalized `0–100` Axis Set 2 corners (`HEXAGON_AXIS_META`) driven by the declarative `CARD_AXIS_RULES` table (`evaluateCardAxisSignals`) and **Formula C2**:
 
-- **Aggro / Pressure**: Rewards Cost ≤ 2 Units, high `AP / Cost` ratios (`≥ 1.5`), `<Breach>`, `<First Strike>`, `<High-Maneuver>`, and `【Attack】` triggers.
-- **Defense / Durability**: Rewards high `HP / Cost` ratios, `<Blocker>`, `<Repair>`, `DAMAGE_PROOF` steps, and Base cards.
-- **Attack / Ping**: Rewards lowered `DEAL_DAMAGE` steps (direct damage), `<Breach>`, `<First Strike>`, `<High-Maneuver>`, `<Suppression>`, `【Attack】` triggers, positive `MODIFY_AP`, and high-AP Units / Pilots. Driven by lowered AST nodes and card attributes, never by raw card text.
-- **Card Liquidity**: Rewards direct card draw (`DRAW`), deck filtering/search (`LOOK_TOP`, `REVEAL_TOP`), Trash recursion, and Resource ramp / cost reduction (`ADD_RESOURCE`, `COST_REDUCTION`).
-- **Synergy / Link**: Combines **Link Coverage %** (percentage of Link Units in the deck with a matching Pilot via `doesPilotLinkUnit`), Pilot density, shared Trait density, and `<Support>`.
-- **Control / Disruption**: Rewards Command density, `REST` / `FREEZE`, negative `MODIFY_AP`, `BOUNCE`, `DEAL_DAMAGE`, and `DESTROY` steps.
+- **Early Speed** (target `94`): Turn 1–2 curve density, opening-hand and Turn 2 double-drop hypergeometric odds (named Team Bonuses), `Combat Mobility`, and `Token & Deploy`.
+- **Firepower / Ping** (target `112`): `Direct Damage`, `AP Boost`, `Combat Keywords` (`<Breach>`, `<First Strike>`, `<High-Maneuver>`, `<Suppression>`), `【Attack】` triggers, and high-AP hitters.
+- **Defense / Survival** (target `92`): High-HP bodies, `BASE` cards, `Blocker & Ready`, `Repair & Heal`, and `Damage Shield`.
+- **Card & Resource Flow** (target `66`): `Card Draw`, `Deck Search`, `Trash Payoff`, and `Ramp & Cost`. `<Support>` contributes zero flow credit.
+- **Synergy / Teamwork** (target `164`): Pilot–Unit Links, `Link Payoff`, `Pair Utility`, Setup/Self-Cost engines, plus named Team Bonuses for Link coverage, top Trait share, and Tier 1 / Tier 2 verified **Card Synergy** edges.
+- **Control / Disruption** (target `64`): Enemy-facing `Enemy Destroy`, `Bounce & Deck`, `Rest & Disrupt`, `AP Shrink`, and `COMMAND` flexibility without double-counting removal or counting `Direct Damage` / self-cost cards.
 
-## 2. Effect Style Detection (`detectEffectStyles` & lowered AST)
+For each card, effect-locked rules are scaled by live 50-card prerequisite reliability (`computeCardEffectReliability`; `Dead 0%` contributes `0` locked-effect points). **Formula C2** maps `pct = (totalPoints / axisTarget) * 100` linearly for `0–80`, and applies `80 + 20 * (1 - exp(-(pct - 80) / 35))` above `80` (clamped to `100`). Every `AxisBreakdown` exposes `rawPoints`, `cardPoints`, `teamBonusPoints`, `targetPoints`, `linearPct`, `teamBonuses`, `topContributors`, and on-demand `ruleHits`.
 
-Card effect text is lowered offline (see [architecture](architecture.md#effect-lowering-pipeline)) into typed abilities and pre-classified into `compiledEffect.effectStyles` via `extractEffectStyles`. `detectEffectStyles` reads the pre-compiled `effectStyles` directly (falling back to `extractEffectStyles` for custom in-memory cards), and `scoreSingleCardSignals` reads only the lowered steps, keywords, and timings. They never regex the prose; text the lowering could not understand appears as a `DIAGNOSTIC` ability and contributes nothing.
+## 2. Effect Style Detection (`detectEffectStyles` & 22 System-Computed Styles)
 
-Each lowered step maps to at most one Effect Style (`effectStyleOfStep`):
+Card effect text is lowered offline (see [architecture](architecture.md#effect-lowering-pipeline)) into typed abilities and pre-classified into `compiledEffect.effectStyles` via the 22 declarative `EFFECT_STYLE_RULES` across 6 folders (`Offense & Combat`, `Enemy Removal & Control`, `Defense & Board`, `Cards, Trash & Resources`, `Pairing & Links`, `Setup & Self-Cost`). `detectEffectStyles` reads `card.compiledEffect.effectStyles` directly (falling back to `extractEffectStyles` only for custom in-memory cards). **Effect Styles** are 100% system-computed and are no longer selected manually in `StrategyBlueprint`.
 
-| Effect Style | Lowered source |
-| --- | --- |
-| `Attack / Ping` | `DEAL_DAMAGE`; keywords `<Breach>`, `<First Strike>`, `<High-Maneuver>`, `<Suppression>` |
-| `Board / Deploy` | `DEPLOY_TOKEN`, `DAMAGE_PROOF`, `RECOVER_HP`; `RESTRICTION` (`SELF`); `REDIRECT_ATTACK_TARGET` (non-forced); keywords `<Blocker>`, `<Repair>` |
-| `Removal / Disrupt` | `DESTROY`, `BOUNCE`, `REST`, `FREEZE`, `MODIFY_AP` with negative delta, `RESTRICTION` (`ENEMY`), `REDIRECT_ATTACK_TARGET` (`MUST_ATTACK_TARGET`) |
-| `Draw / Recursion` | `DRAW`, `LOOK_TOP`, `REVEAL_TOP`, `ADD_FROM_TRASH_TO_HAND`, `DEPLOY_FROM_TRASH` |
-| `Resource / Ramp` | `ADD_RESOURCE`, `COST_REDUCTION`, `SET_ACTIVE` targeting `RESOURCE` or `EX_RESOURCE` |
-| `Link / Synergy` | pair or link timings, `PAIR_SELF_FROM_TRASH`, `PAIR_FROM_HAND`, `<Support>` |
+## 2b. Unified 7 Build Deck Strategies, Auto-Computed Pacing & Honest Sliders
 
-- Steps behind a density gate (for example `ST09-006`) get a `0.5×` baseline discount unless an Enabler from `extractSynergyProfile` is present.
-- Selecting up to 2 Effect Styles in `StrategyBlueprint` awards `+18` fit points per matched style on candidate cards. Self-mill / discard `TRASH_COUNT_FUEL` enablers (such as `GD04-116`) also earn `+18` when `Draw / Recursion` is selected or `DEPLOY_FROM_TRASH` payoffs exist in the deck.
+`TACTICAL_STYLE_META` holds one unified rulebook for all seven **Build Deck Strategies**: `Rush / Aggro`, `Midrange / Value`, `Control / Attrition`, `Ramp / Big Unit`, `Link / Synergy Combo`, `Burn / Ping`, and `Trash / Sacrifice`.
 
-## 2b. Build Deck Strategies
-
-`Rush / Aggro`, `Midrange / Value`, `Control / Attrition`, `Ramp / Big Unit`, `Link / Synergy Combo`, `Burn / Ping`. Each blends a `targetBias` into the target hexagon (`blendTargetHexagon`) and adds a per-card bonus from `STRATEGY_FIT_RULES`. `analyzeDeck` infers up to three of them as the **Deck Tactical Profile** from the finished deck.
-
-Saved blueprints written before this vocabulary are upgraded on load by `normalizeBlueprint` (legacy strategy and effect-style names map to the nearest new one; `targetHexagon.tempo` is dropped and `attack` takes its default, because the two axes measure different things).
+- Each strategy declares an exact 6-axis `targetHexagon` preset (loaded directly into the UI sliders with a reset action; hidden `65/35` `blendTargetHexagon` blending is removed), `favoredEffectStyles`, `deckRatioTargets`, recommendation `cardFitRules`, and weighted `deckProfileRules` (summing to 100).
+- `classifyPacingAndStyle` evaluates declarative `PACING_RULES` (`Fast / Early Rush`, `Midrange`, `Late-Game Control`, `Ramp / Late Boss`) and scores all seven strategies from `0–100%` without brittle keyword counts, returning 1–3 ranked identities in `tacticalProfile`.
+- Saved blueprints are upgraded cleanly by `normalizeBlueprint`, which drops legacy `effectStyles`, `pacing`, and renamed `targetHexagon` keys (`aggro`, `attack`, `tempo`, `liquidity`) without auto-mapping while preserving all saved deck cards.
 
 ## 3. Trait Coherence, Effect Prerequisites & Knowledge Map Enablers (Series & FAQs Excluded)
 

@@ -1,4 +1,11 @@
-import type { BanListRules, DeckEntry, DeckRecommendation, GundamCardPrint, HexagonAxes, StrategyBlueprint, TacticalStyleTag } from '@/types/gundam';
+import type {
+  BanListRules,
+  DeckEntry,
+  DeckRecommendation,
+  GundamCardPrint,
+  HexagonAxes,
+  StrategyBlueprint,
+} from '@/types/gundam';
 import { doesPilotLinkUnit, isCommandPilot } from '@/lib/gundam-keywords';
 import {
   evaluatePrerequisiteOdds,
@@ -8,68 +15,17 @@ import {
   type SynergyNodeKey,
 } from '@/lib/effect-parser';
 import { OFFICIAL_BAN_LIST, findBannedPairConflicts, getEffectiveMaxCopies } from './banlist';
-import { CardSignalScores, collectLoweredSteps, scoreSingleCardSignals } from './card-signals';
-import { blendTargetHexagon, filterPoolByConstraints } from './constraints';
+import { collectLoweredSteps, scoreSingleCardSignals } from './card-signals';
+import { filterPoolByConstraints } from './constraints';
 import { EMPTY_SYNERGY, clamp } from './shared';
-import { normalizeTraitFocus } from './strategy-meta';
+import {
+  AXIS_LABELS,
+  DEFAULT_BLUEPRINT,
+  getStrategyMeta,
+  normalizeTraitFocus,
+} from './strategy-meta';
 
 export { matchesEffectPrerequisite };
-
-export const AXIS_LABELS: Record<keyof HexagonAxes, string> = {
-  aggro: 'Aggro / Pressure',
-  defense: 'Defense / Durability',
-  attack: 'Attack / Ping',
-  liquidity: 'Card Liquidity',
-  synergy: 'Synergy / Link',
-  control: 'Control / Disruption',
-};
-
-export interface StrategyFitRule {
-  tag: TacticalStyleTag;
-  bonus: number;
-  reason?: string;
-  matches: (card: GundamCardPrint, sig: CardSignalScores) => boolean;
-}
-
-/** Per-strategy card bonuses applied when ranking recommendations. */
-export const STRATEGY_FIT_RULES: StrategyFitRule[] = [
-  {
-    tag: 'Link / Synergy Combo',
-    bonus: 14,
-    reason: 'Triggers Link / Synergy payoffs',
-    matches: (c, sig) => Boolean(c.link) || c.type === 'PILOT' || isCommandPilot(c) || sig.hasPairTrigger,
-  },
-  {
-    tag: 'Rush / Aggro',
-    bonus: 16,
-    reason: 'Applies Rush pressure',
-    matches: (c, sig) => sig.hasBreach || sig.hasFirstStrike || (c.type === 'UNIT' && (c.cost ?? 2) <= 2),
-  },
-  {
-    tag: 'Burn / Ping',
-    bonus: 16,
-    reason: 'Adds Burn / Ping damage',
-    matches: (_c, sig) => sig.hasPing || sig.attack >= 40,
-  },
-  {
-    tag: 'Control / Attrition',
-    bonus: 16,
-    reason: 'Fortifies Control / Attrition shell',
-    matches: (c, sig) =>
-      c.type === 'COMMAND' || c.type === 'BASE' || sig.hasRemoval || sig.hasRest || sig.hasRepair || sig.hasBlocker,
-  },
-  {
-    tag: 'Ramp / Big Unit',
-    bonus: 16,
-    matches: (c, sig) => sig.hasRamp || (c.cost ?? 2) >= 5,
-  },
-  {
-    tag: 'Midrange / Value',
-    bonus: 16,
-    reason: 'Feeds Midrange / Value card flow',
-    matches: (_c, sig) => sig.hasDraw || sig.hasSearch,
-  },
-];
 
 export interface UnmetPrereqCheck {
   unmetPrimary: boolean;
@@ -190,7 +146,6 @@ export function rankCandidatesForStrategy(
       ? pool.filter((c) => c.traits.some((tr) => focuses.some((f) => tr.toLowerCase().includes(f.toLowerCase()))))
       : [];
 
-  // Knowledge Map Enabler/Payoff sets across cards already in the deck
   const deckEnablers = new Map<SynergyNodeKey, GundamCardPrint>();
   const deckPayoffs = new Map<SynergyNodeKey, GundamCardPrint>();
   const neededDeckPrereqs: { card: GundamCardPrint; prereq: EffectPrerequisite }[] = [];
@@ -204,21 +159,26 @@ export function rankCandidatesForStrategy(
     }
   }
 
-  const blendedTarget = blendTargetHexagon(blueprint);
+  const target = blueprint.targetHexagon;
   const totalWeight = Math.max(
     1,
-    blendedTarget.aggro +
-      blendedTarget.defense +
-      blendedTarget.attack +
-      blendedTarget.liquidity +
-      blendedTarget.synergy +
-      blendedTarget.control
+    target.earlySpeed +
+      target.firepower +
+      target.defense +
+      target.flow +
+      target.synergy +
+      target.control
   );
 
-  const selectedStyles = new Set(blueprint.styles);
-  const selectedEffects = new Set(blueprint.effectStyles ?? []);
+  const primaryStrategy = blueprint.styles[0] ?? DEFAULT_BLUEPRINT.styles[0];
+  const strategyMeta = getStrategyMeta(primaryStrategy);
+  const selectedStyles = new Set(blueprint.styles.length > 0 ? blueprint.styles : [primaryStrategy]);
+  const strategyFavoredSet = new Set(strategyMeta.favoredEffectStyles);
   const wantsTrashFuel =
-    selectedEffects.has('Trash Payoff') || selectedEffects.has('Trash Fuel') || deckEnablers.has('DEPLOY_FROM_TRASH');
+    selectedStyles.has('Trash / Sacrifice') ||
+    deckEnablers.has('DEPLOY_FROM_TRASH') ||
+    deckEnablers.has('TRASH_COUNT_FUEL') ||
+    deckPayoffs.has('TRASH_COUNT_FUEL');
 
   const scored: RankedInternal[] = [];
 
@@ -231,12 +191,12 @@ export function rankCandidatesForStrategy(
 
     const sig = scoreSingleCardSignals(card);
     const axisContribs: { axis: keyof HexagonAxes; val: number }[] = [
-      { axis: 'aggro', val: sig.aggro * blendedTarget.aggro },
-      { axis: 'defense', val: sig.defense * blendedTarget.defense },
-      { axis: 'attack', val: sig.attack * blendedTarget.attack },
-      { axis: 'liquidity', val: sig.liquidity * blendedTarget.liquidity },
-      { axis: 'synergy', val: sig.synergy * blendedTarget.synergy },
-      { axis: 'control', val: sig.control * blendedTarget.control },
+      { axis: 'earlySpeed', val: sig.earlySpeed * target.earlySpeed },
+      { axis: 'firepower', val: sig.firepower * target.firepower },
+      { axis: 'defense', val: sig.defense * target.defense },
+      { axis: 'flow', val: sig.flow * target.flow },
+      { axis: 'synergy', val: sig.synergy * target.synergy },
+      { axis: 'control', val: sig.control * target.control },
     ];
     axisContribs.sort((a, b) => b.val - a.val);
     const primaryAxis = axisContribs[0].axis;
@@ -245,48 +205,30 @@ export function rankCandidatesForStrategy(
     let coherenceScore = 0;
     const reasons: string[] = [];
 
-    // 1. Multi-Strategy tactical bonuses
-    const cost = card.cost ?? 2;
-    for (const rule of STRATEGY_FIT_RULES) {
-      if (selectedStyles.has(rule.tag) && rule.matches(card, sig)) {
-        fit += rule.bonus;
-        if (rule.reason) reasons.push(rule.reason);
+    // 1. Unified Build Deck Strategy card fit rules
+    for (const styleTag of selectedStyles) {
+      const meta = getStrategyMeta(styleTag);
+      for (const rule of meta.cardFitRules) {
+        if (rule.predicate(card, sig)) {
+          fit += rule.bonus;
+          reasons.push(rule.label);
+        }
       }
     }
 
-    // 2. Effect Style factor bonuses & Self-mill/Discard Trash fuel enablers
+    // 2. Favored Effect Styles derived from selected strategy + Trash Fuel setup bonus
     const candSynergy = card.compiledEffect?.synergy ?? EMPTY_SYNERGY;
-    const matchedEffectStyles = sig.effectStyles.filter((es) => selectedEffects.has(es));
+    const matchedEffectStyles = sig.effectStyles.filter((es) => strategyFavoredSet.has(es));
     if (matchedEffectStyles.length > 0) {
-      fit += matchedEffectStyles.length * 18;
-      reasons.push(`Matches Effect Style: ${matchedEffectStyles.join(', ')}`);
+      fit += matchedEffectStyles.length * 8;
+      reasons.push(`Fits ${primaryStrategy}: ${matchedEffectStyles.join(', ')}`);
     }
     if (wantsTrashFuel && candSynergy.enables.includes('TRASH_COUNT_FUEL')) {
       fit += 18;
-      reasons.push('Feeds Trash Recursion / self-mill setup');
+      reasons.push('Feeds Trash Payoff and self-mill setup');
     }
 
-    // 3. Pacing alignment
-    if (blueprint.pacing === 'Early Rush') {
-      if (cost <= 2) {
-        fit += 15;
-        reasons.push('Ideal Cost ≤2 Rush curve');
-      } else if (cost >= 5) {
-        fit -= 15;
-      }
-    } else if (blueprint.pacing === 'Late-Game Control') {
-      if (cost >= 3 && (sig.hasRest || sig.hasRemoval || sig.hasRepair || sig.hasBlocker)) {
-        fit += 14;
-        reasons.push('Control/defense stabilizer');
-      }
-    } else if (blueprint.pacing === 'Ramp / Combo') {
-      if (sig.hasRamp || cost >= 5) {
-        fit += 15;
-        reasons.push('Supports Ramp payoff curve');
-      }
-    }
-
-    // 4. Trait + Linkage Coherence Counting (Series intentionally excluded per Q9)
+    // 3. Trait + Linkage Coherence Counting (Series intentionally excluded)
     if (focuses.length > 0) {
       const matchedFocuses = focuses.filter((focus) =>
         card.traits.some((tr) => tr.toLowerCase().includes(focus.toLowerCase()))
@@ -297,7 +239,6 @@ export function rankCandidatesForStrategy(
       }
     }
 
-    // Shared Trait overlap with cards already in deck (or dense Trait clusters in pool)
     let sharedTraitHits = 0;
     let bestSharedTrait = '';
     for (const tr of card.traits) {
@@ -317,7 +258,6 @@ export function rankCandidatesForStrategy(
       }
     }
 
-    // Trait-tutoring bonus from compiled AST prerequisites & step targets (never prose regex)
     const unitTraitPrereq =
       card.compiledEffect?.prerequisites.find(
         (p) =>
@@ -335,7 +275,6 @@ export function rankCandidatesForStrategy(
       reasons.push(`Buffs/searches (${refTrait}) formation`);
     }
 
-    // Pilot–Unit Linkage coherence (explicitly counts live Link pairs in deck or eligible pool)
     if (card.type === 'PILOT' || isCommandPilot(card)) {
       const deckLinks = currentUnits.filter((u) => doesPilotLinkUnit(card, u)).length;
       const poolLinks = poolUnits.filter((u) => doesPilotLinkUnit(card, u)).length;
@@ -357,7 +296,6 @@ export function rankCandidatesForStrategy(
       }
     }
 
-    // Knowledge Map Enabler <-> Payoff synergy (restores conditional discount + boosts coherence)
     for (const req of candSynergy.requires) {
       const enabler = deckEnablers.get(req);
       if (enabler && enabler.cardNo !== card.cardNo) {
@@ -384,7 +322,6 @@ export function rankCandidatesForStrategy(
       }
     }
 
-    // 5. Effect Prerequisite penalty (enforces trait/color/pilot presence thresholds)
     const prereqCheck = evaluateCardPrerequisites(card, currentEntries, currentCardObjs, pool, focusPool);
     if (prereqCheck.penalty > 0) {
       fit -= prereqCheck.penalty;

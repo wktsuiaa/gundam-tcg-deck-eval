@@ -18,34 +18,26 @@ import { motion } from 'motion/react';
 import type {
   CardColor,
   DeckGenerationConstraints,
-  EffectStyleTag,
   GundamPackage,
-  PacingTier,
   StrategyBlueprint,
   TacticalStyleTag,
 } from '@/types/gundam';
 import {
   type ConstraintFeasibility,
   DEFAULT_BLUEPRINT,
-  EFFECT_STYLE_META,
+  getStrategyTargetHexagon,
   TACTICAL_STYLE_META,
 } from '@/lib/deck-engine';
 import { CARD_COLOR_META } from '@/lib/gundam-keywords';
 import { HEXAGON_AXIS_META } from '@/components/HexagonRadar';
 
 const COLORS: CardColor[] = ['Blue', 'Green', 'Red', 'Purple', 'White'];
-const PACING_OPTIONS: PacingTier[] = [
-  'Early Rush',
-  'Midrange Tempo',
-  'Late-Game Control',
-  'Ramp / Combo',
-];
 
 type WorkflowStep = 1 | 2 | 3 | 4;
 
 const WORKFLOW_STEPS: { id: WorkflowStep; shortTitle: string; title: string }[] = [
-  { id: 1, shortTitle: 'Identity & Curve', title: '01. Identity & Curve' },
-  { id: 2, shortTitle: 'Strategy & Effects', title: '02. Strategy & Effects' },
+  { id: 1, shortTitle: 'Identity & Traits', title: '01. Identity & Traits' },
+  { id: 2, shortTitle: 'Build Strategy', title: '02. Build Strategy' },
   { id: 3, shortTitle: 'Constraints', title: '03. Constraints' },
   { id: 4, shortTitle: 'Tune & Generate', title: '04. Tune & Generate' },
 ];
@@ -77,7 +69,6 @@ export function StrategyGeneratorPanel({
   const [traitQuery, setTraitQuery] = useState('');
 
   const activeStrategy = blueprint.styles[0] ?? DEFAULT_BLUEPRINT.styles[0];
-  const atMaxEffects = blueprint.effectStyles.length >= 2;
 
   const availableTraits = useMemo(() => {
     const merged = new Set<string>([...blueprint.traitFocus, ...topTraits]);
@@ -88,19 +79,7 @@ export function StrategyGeneratorPanel({
   }, [topTraits, blueprint.traitFocus, traitQuery]);
 
   const selectStrategy = (tag: TacticalStyleTag) => {
-    onUpdateBlueprint({ styles: [tag] });
-  };
-
-  const toggleEffectStyle = (tag: EffectStyleTag) => {
-    const isSelected = blueprint.effectStyles.includes(tag);
-    if (isSelected) {
-      onUpdateBlueprint({
-        effectStyles: blueprint.effectStyles.filter((s) => s !== tag),
-      });
-      return;
-    }
-    if (blueprint.effectStyles.length >= 2) return;
-    onUpdateBlueprint({ effectStyles: [...blueprint.effectStyles, tag] });
+    onUpdateBlueprint({ styles: [tag], targetHexagon: getStrategyTargetHexagon(tag) });
   };
 
   const toggleTraitFocus = (trait: string) => {
@@ -162,14 +141,14 @@ export function StrategyGeneratorPanel({
               Strategy &amp; Constraints Deck Generator
             </h2>
             <p className="text-[11px] text-slate-400 truncate">
-              4-step deck workflow · 1 Build Strategy · Up to 2 Effect Styles · Multi-Trait OR Coherence
+              4-step deck workflow · 1 Build Deck Strategy · Multi-Trait OR Coherence · Auto-computed Pacing
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3 text-xs text-slate-300 shrink-0">
           <span className="hidden md:inline font-mono tabular-nums text-[11px] text-slate-400 whitespace-nowrap">
             {blueprint.colors.length > 0 ? blueprint.colors.join('/') : 'Auto Best 2'} ·{' '}
-            {activeStrategy} · {blueprint.effectStyles.length}/2 effects ·{' '}
+            {activeStrategy} ·{' '}
             {blueprint.traitFocus.length === 0
               ? 'Any Trait'
               : `${blueprint.traitFocus.length} trait(s)`}
@@ -275,27 +254,9 @@ export function StrategyGeneratorPanel({
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="block text-xs font-medium text-slate-300">
-                      Target Pacing
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {PACING_OPTIONS.map((p) => (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => onUpdateBlueprint({ pacing: p })}
-                          className={`rounded-lg border px-3 py-2.5 text-left text-xs font-medium transition-colors whitespace-nowrap ${
-                            blueprint.pacing === p
-                              ? 'border-blue-500/60 bg-blue-500/15 text-white'
-                              : 'border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/[0.04]'
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <p className="rounded-lg border border-white/[0.06] bg-[#0B0E14] px-3 py-2.5 text-[11px] leading-relaxed text-slate-400">
+                    Pacing and Effect Styles are computed automatically from the assembled deck&apos;s curve, Card Synergy links, and Build Deck Strategy.
+                  </p>
                 </div>
 
                 <div className="lg:col-span-6 space-y-2.5">
@@ -416,68 +377,6 @@ export function StrategyGeneratorPanel({
                   </div>
                 </div>
 
-                <div className="space-y-2.5 border-t border-white/[0.08] pt-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="text-xs font-medium text-slate-300">
-                      Effect Styles (optional · select up to 2 card mechanics)
-                    </label>
-                    <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums">
-                      <span
-                        className={
-                          atMaxEffects ? 'text-emerald-300' : 'text-slate-400'
-                        }
-                      >
-                        {blueprint.effectStyles.length}/2 selected
-                      </span>
-                      {blueprint.effectStyles.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => onUpdateBlueprint({ effectStyles: [] })}
-                          className="font-sans text-blue-400 hover:text-blue-300 whitespace-nowrap"
-                        >
-                          Clear Effects
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                    {EFFECT_STYLE_META.map((ef) => {
-                      const active = blueprint.effectStyles.includes(ef.tag);
-                      const disabled = !active && atMaxEffects;
-                      return (
-                        <button
-                          key={ef.tag}
-                          type="button"
-                          disabled={disabled}
-                          aria-pressed={active}
-                          onClick={() => toggleEffectStyle(ef.tag)}
-                          className={`rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                            active
-                              ? 'border-emerald-500/60 bg-emerald-500/12 text-white'
-                              : disabled
-                              ? 'border-white/[0.04] bg-[#0B0E14]/50 text-slate-500 opacity-45 cursor-not-allowed'
-                              : 'border-white/[0.07] bg-[#0B0E14] text-slate-300 hover:border-white/20'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold">{ef.label}</span>
-                            {active && (
-                              <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                            )}
-                          </div>
-                          <p
-                            className={`mt-1 text-[11px] leading-snug ${
-                              disabled ? 'text-slate-600' : 'text-slate-400'
-                            }`}
-                          >
-                            {ef.description}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
               </div>
             )}
 
@@ -696,13 +595,12 @@ export function StrategyGeneratorPanel({
                     >
                       <div className="space-y-0.5 min-w-0">
                         <div className="text-[11px] font-medium text-slate-400">
-                          01. Identity &amp; Curve
+                          01. Identity &amp; Traits
                         </div>
                         <div className="text-xs text-white">
                           {blueprint.colors.length > 0
                             ? blueprint.colors.join(' / ')
-                            : 'Any (Auto Best 2)'}{' '}
-                          · {blueprint.pacing}
+                            : 'Any (Auto Best 2)'}
                         </div>
                         <div className="text-[11px] text-slate-400 truncate">
                           Traits:{' '}
@@ -724,14 +622,11 @@ export function StrategyGeneratorPanel({
                     >
                       <div className="space-y-0.5 min-w-0">
                         <div className="text-[11px] font-medium text-slate-400">
-                          02. Strategy &amp; Effects
+                          02. Build Deck Strategy
                         </div>
                         <div className="text-xs text-white">{activeStrategy}</div>
                         <div className="text-[11px] text-slate-400">
-                          Effects:{' '}
-                          {blueprint.effectStyles.length > 0
-                            ? blueprint.effectStyles.join(' · ')
-                            : 'None selected (optional)'}
+                          Pacing and Effect Styles are auto-computed on build.
                         </div>
                       </div>
                       <span className="inline-flex items-center gap-1 text-[11px] text-blue-400 shrink-0">
@@ -764,8 +659,21 @@ export function StrategyGeneratorPanel({
                 {/* Target Hexagon Sliders + Feasibility & Generate CTA */}
                 <div className="lg:col-span-6 flex flex-col justify-between space-y-4">
                   <div className="space-y-2.5">
-                    <div className="text-xs font-semibold text-slate-200">
-                      Target 6-Axis Hexagon Weights
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-200">
+                        Target 6-Axis Hexagon Weights
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateBlueprint({
+                            targetHexagon: getStrategyTargetHexagon(activeStrategy),
+                          })
+                        }
+                        className="text-[11px] font-medium text-blue-400 hover:text-blue-300 whitespace-nowrap"
+                      >
+                        Reset to strategy defaults
+                      </button>
                     </div>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg border border-white/[0.08] bg-[#0B0E14] p-3.5">
                       {HEXAGON_AXIS_META.map((ax) => (

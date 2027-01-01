@@ -1,28 +1,8 @@
-import type { BanListRules, CardColor, GundamCardPrint, HexagonAxes, StrategyBlueprint } from '@/types/gundam';
+import type { BanListRules, CardColor, GundamCardPrint, StrategyBlueprint } from '@/types/gundam';
 import { doesPilotLinkUnit, isCommandPilot } from '@/lib/gundam-keywords';
 import { OFFICIAL_BAN_LIST, getCardRestrictionStatus, getEffectiveMaxCopies } from './banlist';
-import { MAIN_DECK_TYPES, clamp } from './shared';
-import { DEFAULT_BLUEPRINT, DEFAULT_CONSTRAINTS, TACTICAL_STYLE_META, normalizeTraitFocus } from './strategy-meta';
-
-export function blendTargetHexagon(blueprint: StrategyBlueprint): HexagonAxes {
-  const base = { ...blueprint.targetHexagon };
-  const activeStyles = blueprint.styles.length > 0 ? blueprint.styles : DEFAULT_BLUEPRINT.styles;
-  const styleBiases = activeStyles
-    .map((s) => TACTICAL_STYLE_META.find((m) => m.tag === s)?.targetBias)
-    .filter(Boolean) as Partial<HexagonAxes>[];
-
-  if (styleBiases.length === 0) return base;
-
-  const keys: (keyof HexagonAxes)[] = ['aggro', 'defense', 'attack', 'liquidity', 'synergy', 'control'];
-  for (const key of keys) {
-    const vals = styleBiases.map((b) => b[key]).filter((v): v is number => typeof v === 'number');
-    if (vals.length > 0) {
-      const avgBias = vals.reduce((s, v) => s + v, 0) / vals.length;
-      base[key] = clamp(base[key] * 0.65 + avgBias * 0.35, 10, 98);
-    }
-  }
-  return base;
-}
+import { MAIN_DECK_TYPES } from './shared';
+import { DEFAULT_CONSTRAINTS, normalizeTraitFocus } from './strategy-meta';
 
 export function filterPoolByConstraints(
   allCards: GundamCardPrint[],

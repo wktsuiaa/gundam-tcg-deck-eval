@@ -2,19 +2,9 @@
 
 import React, { useState } from 'react';
 import type { HexagonAxes } from '@/types/gundam';
+import { HEXAGON_AXIS_META } from '@/lib/deck-engine';
 
-export const HEXAGON_AXIS_META: {
-  key: keyof HexagonAxes;
-  label: string;
-  shortLabel: string;
-}[] = [
-  { key: 'aggro', label: 'Aggro / Pressure', shortLabel: 'Aggro' },
-  { key: 'attack', label: 'Attack / Ping', shortLabel: 'Attack' },
-  { key: 'liquidity', label: 'Card Liquidity', shortLabel: 'Liquidity' },
-  { key: 'synergy', label: 'Synergy / Link', shortLabel: 'Synergy' },
-  { key: 'control', label: 'Control / Disruption', shortLabel: 'Control' },
-  { key: 'defense', label: 'Defense / Durability', shortLabel: 'Defense' },
-];
+export { HEXAGON_AXIS_META };
 
 interface HexagonRadarProps {
   primary: HexagonAxes;

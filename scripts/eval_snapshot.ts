@@ -31,6 +31,8 @@ function toSnapshotEntry(a: DeckAnalysis) {
     hexagon: a.hexagon,
     pacing: a.pacing,
     styles: a.styles,
+    tacticalProfile: a.tacticalProfile.map((m) => [m.tag, m.matchPct]),
+    health: { dead: a.health.deadCardCount, shaky: a.health.shakyCardCount },
     strengths: a.strengths,
     weaknesses: a.weaknesses,
     matchups: a.matchups.map((m) => [m.opponentName, m.difficultyScore, m.verdict]),
