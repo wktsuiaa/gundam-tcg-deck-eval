@@ -30,7 +30,7 @@ interface DeckSummaryStripProps {
   onClearHighlightStyle: () => void;
   onToggleFormula: () => void;
   onSelectStrategy?: (tag: TacticalStyleTag) => void;
-  onToggleBanList: () => void;
+  onToggleBanList?: () => void;
   onOpenRules: () => void;
 }
 
@@ -295,18 +295,31 @@ export function DeckSummaryStrip({
               </>
             )}
           </span>
-          <button
-            type="button"
-            onClick={onToggleBanList}
-            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
-              ignoreBanList
-                ? 'border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
-                : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
-            }`}
-          >
-            <ShieldAlert className="h-3 w-3" />
-            <span>{ignoreBanList ? 'Casual (Banlist Off)' : 'Banlist: Official'}</span>
-          </button>
+          {onToggleBanList ? (
+            <button
+              type="button"
+              onClick={onToggleBanList}
+              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                ignoreBanList
+                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+              }`}
+            >
+              <ShieldAlert className="h-3 w-3" />
+              <span>{ignoreBanList ? 'Casual (Banlist Off)' : 'Banlist: Official'}</span>
+            </button>
+          ) : (
+            <span
+              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap ${
+                ignoreBanList
+                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+              }`}
+            >
+              <ShieldAlert className="h-3 w-3" />
+              <span>{ignoreBanList ? 'Casual (Banlist Off)' : 'Banlist: Official'}</span>
+            </span>
+          )}
           {hasRules && (
             <button
               type="button"

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ExternalLink, HelpCircle, Layers, Link2, Minus, Plus, ShieldAlert, X } from 'lucide-react';
+import { ExternalLink, Eye, HelpCircle, Layers, Link2, Minus, Pin, Plus, ShieldAlert, X } from 'lucide-react';
 import type { BanListRules, GundamCardGroup, GundamCardPrint, SavedDeck } from '@/types/gundam';
 import { CARD_COLOR_META, extractCardKeywords } from '@/lib/gundam-keywords';
 import {
@@ -13,16 +13,21 @@ import {
 import { CardArtwork } from '@/components/CardArtwork';
 import { CardDeckFitSection } from '@/components/CardDeckFitSection';
 
+const MAIN_DECK_TYPES = new Set(['UNIT', 'PILOT', 'COMMAND', 'BASE']);
+
 interface CardDetailDrawerProps {
   group: GundamCardGroup;
   initialPrintId?: string;
   allCards: GundamCardPrint[];
   banList?: BanListRules;
   activeDeck?: SavedDeck;
+  isPreviewDeck?: boolean;
+  lockedSeedQty?: number;
   byPrintId?: Map<string, GundamCardPrint>;
   byCardNo?: Map<string, GundamCardPrint>;
   onAddToDeck?: (card: GundamCardPrint) => void;
   onAdjustDeckQty?: (card: GundamCardPrint, delta: number) => void;
+  onTogglePinSeed?: (card: GundamCardPrint, defaultQty: number) => void;
   activeDeckName?: string;
   onSelectCardNo: (cardNo: string) => void;
   onSearchCatalog?: (query: string) => void;
@@ -35,10 +40,13 @@ export function CardDetailDrawer({
   allCards,
   banList = OFFICIAL_BAN_LIST,
   activeDeck,
+  isPreviewDeck = false,
+  lockedSeedQty = 0,
   byPrintId,
   byCardNo,
   onAddToDeck,
   onAdjustDeckQty,
+  onTogglePinSeed,
   activeDeckName,
   onSelectCardNo,
   onSearchCatalog,
@@ -156,46 +164,84 @@ export function CardDetailDrawer({
             )}
 
             <div className="space-y-3 border-t border-white/[0.08] pt-4">
-              {onAdjustDeckQty && deckFit && deckFit.copiesInDeck > 0 ? (
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#131822] px-3 py-2">
-                  <span className="truncate text-xs text-slate-300">
-                    In {activeDeckName ? `"${activeDeckName}"` : 'Active Deck'}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1.5 font-mono text-xs tabular-nums">
-                    <button
-                      type="button"
-                      onClick={() => onAdjustDeckQty(activeCard, -1)}
-                      aria-label={`Remove 1 ${activeCard.name}`}
-                      className="flex h-7 w-7 items-center justify-center rounded border border-white/15 bg-[#0B0E14] text-slate-200 hover:bg-white/10"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-7 text-center font-bold text-white">
-                      ×{deckFit.copiesInDeck}
+              {isPreviewDeck ? (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-blue-400/35 bg-blue-500/10 px-3 py-2.5 text-xs text-blue-100">
+                  <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+                    <Eye className="h-3.5 w-3.5 shrink-0 text-blue-300" />
+                    <span className="truncate">
+                      Previewing {activeDeckName ? `"${activeDeckName}"` : 'Candidate'} (read-only)
                     </span>
+                  </span>
+                  <span className="shrink-0 font-mono font-bold tabular-nums text-white">
+                    {deckFit && deckFit.copiesInDeck > 0 ? `×${deckFit.copiesInDeck}` : 'Not in list'}
+                  </span>
+                </div>
+              ) : (
+                <>
+                  {onAdjustDeckQty && deckFit && deckFit.copiesInDeck > 0 ? (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#131822] px-3 py-2">
+                      <span className="truncate text-xs text-slate-300">
+                        In {activeDeckName ? `"${activeDeckName}"` : 'Active Deck'}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1.5 font-mono text-xs tabular-nums">
+                        <button
+                          type="button"
+                          onClick={() => onAdjustDeckQty(activeCard, -1)}
+                          aria-label={`Remove 1 ${activeCard.name}`}
+                          className="flex h-7 w-7 items-center justify-center rounded border border-white/15 bg-[#0B0E14] text-slate-200 hover:bg-white/10"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="w-7 text-center font-bold text-white">
+                          ×{deckFit.copiesInDeck}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onAdjustDeckQty(activeCard, 1)}
+                          disabled={deckFit.copiesInDeck >= (activeCard.type === 'RESOURCE' ? 10 : 4)}
+                          aria-label={`Add 1 ${activeCard.name}`}
+                          className="flex h-7 w-7 items-center justify-center rounded border border-white/15 bg-[#0B0E14] text-slate-200 hover:bg-white/10 disabled:opacity-35"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : onAddToDeck ? (
                     <button
                       type="button"
-                      onClick={() => onAdjustDeckQty(activeCard, 1)}
-                      disabled={deckFit.copiesInDeck >= (activeCard.type === 'RESOURCE' ? 10 : 4)}
-                      aria-label={`Add 1 ${activeCard.name}`}
-                      className="flex h-7 w-7 items-center justify-center rounded border border-white/15 bg-[#0B0E14] text-slate-200 hover:bg-white/10 disabled:opacity-35"
+                      onClick={() => onAddToDeck(activeCard)}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-500"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-4 w-4" />
+                      <span>
+                        Add to {activeDeckName ? `"${activeDeckName}"` : 'Active Deck'}
+                      </span>
                     </button>
-                  </div>
-                </div>
-              ) : onAddToDeck ? (
-                <button
-                  type="button"
-                  onClick={() => onAddToDeck(activeCard)}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-500"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>
-                    Add to {activeDeckName ? `"${activeDeckName}"` : 'Active Deck'}
-                  </span>
-                </button>
-              ) : null}
+                  ) : null}
+
+                  {onTogglePinSeed && MAIN_DECK_TYPES.has(activeCard.type) && (
+                    <button
+                      type="button"
+                      aria-pressed={lockedSeedQty > 0}
+                      onClick={() =>
+                        onTogglePinSeed(activeCard, Math.max(1, deckFit?.copiesInDeck ?? 1))
+                      }
+                      className={`flex w-full items-center justify-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-medium transition-colors ${
+                        lockedSeedQty > 0
+                          ? 'border-amber-400/55 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                          : 'border-white/10 bg-[#131822] text-slate-200 hover:border-amber-400/45 hover:text-white'
+                      }`}
+                    >
+                      <Pin className="h-3.5 w-3.5" />
+                      <span>
+                        {lockedSeedQty > 0
+                          ? `Pinned as Seed (×${lockedSeedQty}) — Unpin`
+                          : `Pin as Seed (×${Math.max(1, deckFit?.copiesInDeck ?? 1)})`}
+                      </span>
+                    </button>
+                  )}
+                </>
+              )}
 
               <a
                 href={`https://www.gundam-gcg.com/asia-en/cards/detail.php?detailSearch=${encodeURIComponent(
@@ -367,6 +413,7 @@ export function CardDetailDrawer({
             {deckFit && (
               <CardDeckFitSection
                 deckFit={deckFit}
+                isPreview={isPreviewDeck}
                 onSelectCardNo={onSelectCardNo}
                 onSearchCatalog={onSearchCatalog}
               />

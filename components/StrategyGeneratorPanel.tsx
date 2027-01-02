@@ -13,8 +13,11 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  BanListRules,
   CardColor,
+  DeckEntry,
   DeckGenerationConstraints,
+  GundamCardPrint,
   GundamPackage,
   StrategyBlueprint,
   TacticalStyleTag,
@@ -24,10 +27,12 @@ import {
   DEFAULT_BLUEPRINT,
   DEFAULT_CONSTRAINTS,
   getStrategyTargetHexagon,
+  normalizeLockedSeeds,
   TACTICAL_STYLE_META,
 } from '@/lib/deck-engine';
 import { CARD_COLOR_META } from '@/lib/gundam-keywords';
 import { HEXAGON_AXIS_META } from '@/components/HexagonRadar';
+import { LockedSeedPicker } from '@/components/LockedSeedPicker';
 import { StrategyAdvancedDrawer } from '@/components/StrategyAdvancedDrawer';
 
 const COLORS: CardColor[] = ['Blue', 'Green', 'Red', 'Purple', 'White'];
@@ -36,12 +41,18 @@ interface StrategyGeneratorPanelProps {
   open: boolean;
   onToggleOpen: () => void;
   blueprint: StrategyBlueprint;
+  allCards: GundamCardPrint[];
+  byCardNo: Map<string, GundamCardPrint>;
+  activeDeckMainDeck: DeckEntry[];
+  banList: BanListRules;
   packages: GundamPackage[];
   topTraits: string[];
   feasibility: ConstraintFeasibility;
   candidateSlot?: React.ReactNode;
   onUpdateBlueprint: (patch: Partial<StrategyBlueprint>) => void;
   onUpdateConstraints: (patch: Partial<DeckGenerationConstraints>) => void;
+  onUpdateLockedSeeds: (nextSeeds: DeckEntry[]) => void;
+  onInspectCard?: (cardNo: string, printId?: string) => void;
   onGenerate: () => void;
 }
 
@@ -49,16 +60,26 @@ export function StrategyGeneratorPanel({
   open,
   onToggleOpen,
   blueprint,
+  allCards,
+  byCardNo,
+  activeDeckMainDeck,
+  banList,
   packages,
   topTraits,
   feasibility,
   candidateSlot,
   onUpdateBlueprint,
   onUpdateConstraints,
+  onUpdateLockedSeeds,
+  onInspectCard,
   onGenerate,
 }: StrategyGeneratorPanelProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [traitQuery, setTraitQuery] = useState('');
+  const lockedSeeds = useMemo(
+    () => normalizeLockedSeeds(blueprint.lockedSeeds),
+    [blueprint.lockedSeeds]
+  );
 
   const activeStrategy = blueprint.styles[0] ?? DEFAULT_BLUEPRINT.styles[0];
   const strategyDefaults = useMemo(() => getStrategyTargetHexagon(activeStrategy), [activeStrategy]);
@@ -125,6 +146,7 @@ export function StrategyGeneratorPanel({
             {blueprint.traitFocus.length === 0
               ? 'Any Trait'
               : `${blueprint.traitFocus.length} trait(s)`}
+            {lockedSeeds.length > 0 ? ` · ${lockedSeeds.length} seed(s)` : ''}
           </span>
           {open ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
         </div>
@@ -296,22 +318,50 @@ export function StrategyGeneratorPanel({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3.5">
+          <LockedSeedPicker
+            allCards={allCards}
+            byCardNo={byCardNo}
+            lockedSeeds={lockedSeeds}
+            activeDeckMainDeck={activeDeckMainDeck}
+            blueprintColors={blueprint.colors}
+            maxCopiesPerCard={blueprint.constraints.maxCopiesPerCard}
+            banList={banList}
+            ignoreBanList={Boolean(blueprint.constraints.ignoreBanList)}
+            anchoredColors={feasibility.anchoredColors}
+            seedConflicts={feasibility.seedConflicts}
+            onUpdateLockedSeeds={onUpdateLockedSeeds}
+            onInspectCard={onInspectCard}
+          />
+
+          <div className="flex flex-wrap items-start justify-between gap-3 border-t border-white/[0.06] pt-3.5">
             <div
-              className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-3 py-2 text-xs ${
+              className={`flex min-w-0 flex-1 items-start gap-2 rounded-lg border px-3 py-2 text-xs ${
                 feasibility.feasible
                   ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
                   : 'border-red-500/40 bg-red-500/10 text-red-200'
               }`}
             >
               {feasibility.feasible ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
               ) : (
-                <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
               )}
-              <span className="truncate">
-                <strong>Pool Feasibility:</strong> {feasibility.reason}
-              </span>
+              <div className="min-w-0 space-y-1">
+                {feasibility.seedConflicts && feasibility.seedConflicts.length > 0 ? (
+                  <>
+                    <div className="font-semibold">Pool Feasibility — Locked Seed conflict(s):</div>
+                    <ul className="list-disc space-y-0.5 pl-4 text-[11px] leading-snug">
+                      {feasibility.seedConflicts.map((msg, idx) => (
+                        <li key={idx}>{msg}</li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <span className="leading-snug">
+                    <strong>Pool Feasibility:</strong> {feasibility.reason}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -341,7 +391,7 @@ export function StrategyGeneratorPanel({
                 className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-40"
               >
                 <Wand2 className="h-3.5 w-3.5 shrink-0" />
-                <span>Generate Legal 50+10 Deck</span>
+                <span>Generate Top 3 Candidates</span>
               </button>
             </div>
           </div>

@@ -17,7 +17,9 @@ import {
   findBannedPairConflicts,
   getCardRestrictionStatus,
   getEffectiveMaxCopies,
+  normalizeBlueprint,
   resolveCardMap,
+  toggleLockedSeed,
 } from '@/lib/deck-engine';
 import { CatalogWorkspace } from '@/components/CatalogWorkspace';
 import { DeckWorkspace } from '@/components/DeckWorkspace';
@@ -39,7 +41,11 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
   const [hydrated, setHydrated] = useState(false);
 
   // Card Inspector state
-  const [inspected, setInspected] = useState<{ cardNo: string; printId?: string } | null>(null);
+  const [inspected, setInspected] = useState<{
+    cardNo: string;
+    printId?: string;
+    previewDeck?: SavedDeck;
+  } | null>(null);
 
   // Inline action notice
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
@@ -196,6 +202,24 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
     });
   };
 
+  const handleTogglePinSeed = (card: GundamCardPrint, defaultQty: number) => {
+    if (!activeDeck) return;
+    const blueprint = normalizeBlueprint(activeDeck.strategyBlueprint);
+    const alreadyPinned = (blueprint.lockedSeeds ?? []).some((s) => s.cardNo === card.cardNo);
+    const nextSeeds = toggleLockedSeed(blueprint.lockedSeeds, card, defaultQty);
+    handleSaveDeck({
+      ...activeDeck,
+      updatedAt: new Date().toISOString(),
+      strategyBlueprint: { ...blueprint, lockedSeeds: nextSeeds },
+    });
+    const pinnedQty = Math.max(1, Math.min(4, Math.floor(defaultQty)));
+    setSyncNotice(
+      alreadyPinned
+        ? `Unpinned ${card.name} from Locked Seed Cards.`
+        : `Pinned ${card.name} (×${pinnedQty}) as a Locked Seed Card.`
+    );
+  };
+
   const handleDeleteDeck = (id: string) => {
     setDecks((prev) => {
       const remaining = prev.filter((d) => d.id !== id);
@@ -207,6 +231,12 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
   };
 
   const inspectedGroup = inspected ? cardGroupsByNo.get(inspected.cardNo) : undefined;
+  const inspectedIsPreview = Boolean(inspected?.previewDeck);
+  const inspectedLockedSeedQty = inspected
+    ? (normalizeBlueprint(activeDeck?.strategyBlueprint).lockedSeeds ?? []).find(
+        (s) => s.cardNo === inspected.cardNo
+      )?.qty ?? 0
+    : 0;
 
   return (
     <div className="min-h-screen bg-[#0B0E14] text-slate-100">
@@ -304,7 +334,9 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
             onSaveDeck={handleSaveDeck}
             onCreateDeck={handleCreateDeck}
             onDeleteDeck={handleDeleteDeck}
-            onInspectCard={(cardNo, printId) => setInspected({ cardNo, printId })}
+            onInspectCard={(cardNo, printId, previewDeck) =>
+              setInspected({ cardNo, printId, previewDeck })
+            }
             onSearchCatalog={handleSearchCatalog}
           />
         )}
@@ -326,13 +358,18 @@ export function GundamAtlasApp({ initialCatalog }: GundamAtlasAppProps) {
           initialPrintId={inspected?.printId}
           allCards={catalog.cards}
           banList={banList}
-          activeDeck={activeDeck}
+          activeDeck={inspected?.previewDeck ?? activeDeck}
+          isPreviewDeck={inspectedIsPreview}
+          lockedSeedQty={inspectedLockedSeedQty}
           byPrintId={byPrintId}
           byCardNo={byCardNo}
-          onAddToDeck={activeDeck ? handleAddToActiveDeck : undefined}
-          onAdjustDeckQty={activeDeck ? handleAdjustActiveDeckCard : undefined}
-          activeDeckName={activeDeck?.name}
-          onSelectCardNo={(cardNo) => setInspected({ cardNo })}
+          onAddToDeck={!inspectedIsPreview && activeDeck ? handleAddToActiveDeck : undefined}
+          onAdjustDeckQty={!inspectedIsPreview && activeDeck ? handleAdjustActiveDeckCard : undefined}
+          onTogglePinSeed={!inspectedIsPreview && activeDeck ? handleTogglePinSeed : undefined}
+          activeDeckName={inspected?.previewDeck?.name ?? activeDeck?.name}
+          onSelectCardNo={(cardNo) =>
+            setInspected((prev) => ({ cardNo, previewDeck: prev?.previewDeck }))
+          }
           onSearchCatalog={(q) => {
             setInspected(null);
             handleSearchCatalog(q);

@@ -12,6 +12,7 @@ interface HexagonRadarProps {
   secondary?: HexagonAxes | null;
   secondaryLabel?: string;
   secondaryColor?: string;
+  secondaryVariant?: 'default' | 'ghost';
   size?: number;
   onSelectAxis?: (axis: keyof HexagonAxes) => void;
   selectedAxis?: keyof HexagonAxes | null;
@@ -23,11 +24,13 @@ export function HexagonRadar({
   secondary = null,
   secondaryLabel = 'Comparison',
   secondaryColor = '#F59E0B',
+  secondaryVariant = 'default',
   size = 340,
   onSelectAxis,
   selectedAxis = null,
 }: HexagonRadarProps) {
   const [hovered, setHovered] = useState<keyof HexagonAxes | null>(null);
+  const isGhost = secondaryVariant === 'ghost';
 
   const cx = size / 2;
   const cy = size / 2;
@@ -112,14 +115,15 @@ export function HexagonRadar({
           );
         })}
 
-        {/* Secondary polygon (Target Blueprint or Opponent Deck) */}
+        {/* Secondary polygon (Target Blueprint, Opponent Deck, or Current Deck ghost) */}
         {secondary && (
           <polygon
+            data-overlay={isGhost ? 'current-deck-ghost' : undefined}
             points={getPolygonPoints(secondary)}
-            fill={`${secondaryColor}22`}
-            stroke={secondaryColor}
-            strokeWidth={2}
-            strokeDasharray="5 4"
+            fill={isGhost ? 'rgba(148, 163, 184, 0.08)' : `${secondaryColor}22`}
+            stroke={isGhost ? 'rgba(148, 163, 184, 0.65)' : secondaryColor}
+            strokeWidth={isGhost ? 1.6 : 2}
+            strokeDasharray={isGhost ? '4 4' : '5 4'}
           />
         )}
 
@@ -165,8 +169,8 @@ export function HexagonRadar({
                 <circle
                   cx={getPoint(idx, secVal).x}
                   cy={getPoint(idx, secVal).y}
-                  r={3.5}
-                  fill={secondaryColor}
+                  r={isGhost ? 2.5 : 3.5}
+                  fill={isGhost ? 'rgba(148, 163, 184, 0.7)' : secondaryColor}
                 />
               )}
               {selectedAxis === ax.key && (
@@ -221,10 +225,14 @@ export function HexagonRadar({
         </span>
         {secondary && (
           <span className="flex items-center gap-2">
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-sm border border-dashed"
-              style={{ borderColor: secondaryColor, backgroundColor: `${secondaryColor}33` }}
-            />
+            {isGhost ? (
+              <span className="inline-block h-2.5 w-2.5 rounded-sm border border-dashed border-slate-400/70 bg-slate-400/10" />
+            ) : (
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-sm border border-dashed"
+                style={{ borderColor: secondaryColor, backgroundColor: `${secondaryColor}33` }}
+              />
+            )}
             <span>{secondaryLabel}</span>
           </span>
         )}

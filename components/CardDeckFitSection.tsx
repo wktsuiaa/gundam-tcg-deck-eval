@@ -2,16 +2,19 @@
 
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Search, Sparkles } from 'lucide-react';
+import { formatPrerequisiteWindow } from '@/lib/effect-parser';
 import type { CardDeckFitSummary } from '@/lib/deck-engine';
 
 interface CardDeckFitSectionProps {
   deckFit: CardDeckFitSummary;
+  isPreview?: boolean;
   onSelectCardNo: (cardNo: string) => void;
   onSearchCatalog?: (query: string) => void;
 }
 
 export function CardDeckFitSection({
   deckFit,
+  isPreview = false,
   onSelectCardNo,
   onSearchCatalog,
 }: CardDeckFitSectionProps) {
@@ -21,7 +24,7 @@ export function CardDeckFitSection({
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-            2. How it fits your open deck
+            {isPreview ? '2. How it fits this candidate' : '2. How it fits your open deck'}
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -84,10 +87,7 @@ export function CardDeckFitSection({
                     </span>
                   </div>
                   <div className="text-[11px] opacity-85">
-                    Window:{' '}
-                    {item.drawWindow === 9
-                      ? 'Turn 4 (9 cards seen in a 50-card deck)'
-                      : `Top ${item.drawWindow} cards of a 50-card deck`}
+                    Window: {formatPrerequisiteWindow(item)}
                     {item.minHits > 1 ? ` · needs ${item.minHits}+ hits` : ''}
                   </div>
                   {fixTip && (
