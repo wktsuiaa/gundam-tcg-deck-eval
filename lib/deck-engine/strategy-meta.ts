@@ -327,10 +327,33 @@ export function normalizeTraitFocus(raw?: string | string[] | null): string[] {
   return [];
 }
 
+export function normalizeLockedSeeds(
+  raw?: StrategyBlueprint['lockedSeeds'] | null
+): NonNullable<StrategyBlueprint['lockedSeeds']> {
+  if (!Array.isArray(raw)) return [];
+  const byCardNo = new Map<string, { cardNo: string; printId: string; qty: number }>();
+  for (const entry of raw) {
+    if (!entry || typeof entry.cardNo !== 'string') continue;
+    const cardNo = entry.cardNo.trim();
+    const qty = typeof entry.qty === 'number' && Number.isFinite(entry.qty) ? Math.floor(entry.qty) : 0;
+    if (!cardNo || qty <= 0) continue;
+    const printId =
+      typeof entry.printId === 'string' && entry.printId.trim() ? entry.printId.trim() : cardNo;
+    const prev = byCardNo.get(cardNo);
+    if (prev) {
+      prev.qty += qty;
+    } else {
+      byCardNo.set(cardNo, { cardNo, printId, qty });
+    }
+  }
+  return [...byCardNo.values()];
+}
+
 export const DEFAULT_BLUEPRINT: StrategyBlueprint = {
   colors: ['Blue', 'White'],
   styles: ['Link / Synergy Combo'],
   traitFocus: [],
+  lockedSeeds: [],
   targetHexagon: getStrategyTargetHexagon('Link / Synergy Combo'),
   constraints: DEFAULT_CONSTRAINTS,
 };
@@ -355,7 +378,7 @@ const AXIS_KEYS: readonly (keyof HexagonAxes)[] = [
   'control',
 ];
 
-/** Clean-slate ADR-0008 normalization: drops legacy effectStyles, pacing, and renamed targetHexagon keys without auto-mapping. */
+/** Clean-slate ADR-0008/0009 normalization: defaults lockedSeeds to [] and drops legacy keys without auto-mapping. */
 export function normalizeBlueprint(raw?: Partial<StrategyBlueprint> | null): StrategyBlueprint {
   if (!raw) {
     return {
@@ -363,6 +386,7 @@ export function normalizeBlueprint(raw?: Partial<StrategyBlueprint> | null): Str
       colors: [...DEFAULT_BLUEPRINT.colors],
       styles: [...DEFAULT_BLUEPRINT.styles],
       traitFocus: [...DEFAULT_BLUEPRINT.traitFocus],
+      lockedSeeds: [],
       targetHexagon: { ...DEFAULT_BLUEPRINT.targetHexagon },
       constraints: { ...DEFAULT_CONSTRAINTS, allowedPackageCodes: [] },
     };
@@ -388,6 +412,7 @@ export function normalizeBlueprint(raw?: Partial<StrategyBlueprint> | null): Str
     colors: Array.isArray(raw.colors) ? raw.colors : [...DEFAULT_BLUEPRINT.colors],
     styles: [resolvedStrategy],
     traitFocus: normalizeTraitFocus((raw as { traitFocus?: string | string[] }).traitFocus),
+    lockedSeeds: normalizeLockedSeeds(raw.lockedSeeds),
     targetHexagon: baseTarget,
     constraints: {
       ...DEFAULT_CONSTRAINTS,

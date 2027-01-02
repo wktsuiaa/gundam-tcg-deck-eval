@@ -196,6 +196,7 @@ export interface StrategyBlueprint {
   colors: CardColor[]; // empty = Auto Best 2
   styles: TacticalStyleTag[];
   traitFocus: string[];
+  lockedSeeds?: DeckEntry[];
   targetHexagon: HexagonAxes;
   constraints: DeckGenerationConstraints;
 }
@@ -414,6 +415,12 @@ export type {
   DeckSynergyGraph,
 } from './synergy-graph';
 
-export type { CardSelectionRationale, DeckSelectionRationale } from './deck-scoring';
+export type {
+  CardSelectionRationale,
+  DeckSelectionRationale,
+  CorePackageKind,
+  CandidateRankingPillarScore,
+  CandidateDeckResult,
+} from './deck-scoring';
 
 

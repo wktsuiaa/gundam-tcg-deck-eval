@@ -1,9 +1,40 @@
-import type { BanListRules, CardColor, DeckEntry, DeckRecommendation, GundamCardPrint, StrategyBlueprint } from '@/types/gundam';
-import { doesPilotLinkUnit, isCommandPilot } from '@/lib/gundam-keywords';
-import { OFFICIAL_BAN_LIST, findBannedPairConflicts, getEffectiveMaxCopies } from './banlist';
-import { rankCandidatesForStrategy } from './candidate-ranking';
-import { ConstraintFeasibility, evaluateConstraintFeasibility, filterPoolByConstraints } from './constraints';
-import { getStrategyMeta } from './strategy-meta';
+import type {
+  BanListRules,
+  CandidateDeckResult,
+  CardColor,
+  DeckEntry,
+  DeckRecommendation,
+  GundamCardPrint,
+  SavedDeck,
+  StrategyBlueprint,
+} from '@/types/gundam';
+import { OFFICIAL_BAN_LIST } from './banlist';
+import {
+  buildPoolRankingCache,
+  rankCandidatesForStrategy,
+  type PoolRankingCache,
+} from './candidate-ranking';
+import {
+  MIN_CANDIDATE_SLOT_DIFF,
+  countDifferingDeckSlots,
+  scoreCandidateDeck,
+} from './candidate-scoring';
+import {
+  ConstraintFeasibility,
+  evaluateConstraintFeasibility,
+  resolveSeedAnchoredColors,
+} from './constraints';
+import { discoverCandidatePackages, type CorePackage } from './core-packages';
+import { assembleCandidateDeck } from './deck-assembler';
+import { resolveCardMap } from './deck-validation';
+import { normalizeBlueprint, normalizeLockedSeeds } from './strategy-meta';
+
+export interface TopStrategyDecksResult {
+  candidates: CandidateDeckResult[];
+  feasibility: ConstraintFeasibility;
+  resolvedColors: CardColor[];
+  diversityNote?: string;
+}
 
 export function getRecommendedCardsForStrategy(
   allCards: GundamCardPrint[],
@@ -13,10 +44,223 @@ export function getRecommendedCardsForStrategy(
   banList: BanListRules = OFFICIAL_BAN_LIST
 ): DeckRecommendation[] {
   return rankCandidatesForStrategy(allCards, blueprint, currentEntries, limit, banList).map(
-    ({ unmetPrimary: _u, enablesUnitPrereq: _e, ...rec }) => rec
+    ({
+      unmetPrimary: _u,
+      hasDeadPrimary: _dp,
+      hasDeadSecondary: _ds,
+      isFullyActive: _fa,
+      isOrphanPilot: _op,
+      enablesUnitPrereq: _e,
+      enablesDeadOrShakyPrereq: _ed,
+      linksWithDeckUnit: _lw,
+      ...rec
+    }) => rec
   );
 }
 
+function buildResourceDeck(allCards: GundamCardPrint[]): DeckEntry[] {
+  const defaultRes = allCards.find((c) => c.type === 'RESOURCE');
+  return defaultRes ? [{ cardNo: defaultRes.cardNo, printId: defaultRes.printId, qty: 10 }] : [];
+}
+
+function buildAssembledCandidate(
+  pkg: CorePackage,
+  mainDeck: DeckEntry[],
+  resourceDeck: DeckEntry[],
+  blueprint: StrategyBlueprint,
+  byPrintId: Map<string, GundamCardPrint>,
+  byCardNo: Map<string, GundamCardPrint>,
+  banList: BanListRules
+): Omit<CandidateDeckResult, 'rank'> | null {
+  const totalCards = mainDeck.reduce((s, e) => s + e.qty, 0);
+  if (totalCards !== 50) return null;
+
+  const syntheticDeck: SavedDeck = {
+    id: `candidate:${pkg.id}`,
+    name: pkg.label,
+    updatedAt: '',
+    mainDeck,
+    resourceDeck,
+    strategyBlueprint: { ...blueprint, colors: pkg.colors },
+  };
+  const scored = scoreCandidateDeck(syntheticDeck, blueprint, byPrintId, byCardNo, banList);
+  return {
+    id: pkg.id,
+    packageLabel: pkg.label,
+    packageKind: pkg.kind,
+    colors: [...pkg.colors],
+    mainDeck,
+    resourceDeck,
+    overallScore: scored.overallScore,
+    rankingBreakdown: scored.rankingBreakdown,
+    analysis: scored.analysis,
+    aceCardNos: scored.aceCardNos,
+    orphanPilotCount: scored.orphanPilotCount,
+    deadPrimaryCount: scored.deadPrimaryCount,
+  };
+}
+
+function sortCandidatesDeterministically(
+  list: Omit<CandidateDeckResult, 'rank'>[]
+): Omit<CandidateDeckResult, 'rank'>[] {
+  return [...list].sort((a, b) => {
+    const aLegal = a.analysis.validation.isLegal ? 1 : 0;
+    const bLegal = b.analysis.validation.isLegal ? 1 : 0;
+    if (aLegal !== bLegal) return bLegal - aLegal;
+    if ((a.orphanPilotCount === 0) !== (b.orphanPilotCount === 0)) {
+      return a.orphanPilotCount - b.orphanPilotCount;
+    }
+    if ((a.deadPrimaryCount === 0) !== (b.deadPrimaryCount === 0)) {
+      return a.deadPrimaryCount - b.deadPrimaryCount;
+    }
+    if (b.overallScore !== a.overallScore) return b.overallScore - a.overallScore;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+function selectDiverseTop3(
+  ranked: Omit<CandidateDeckResult, 'rank'>[]
+): Omit<CandidateDeckResult, 'rank'>[] {
+  const picked: Omit<CandidateDeckResult, 'rank'>[] = [];
+  for (const cand of ranked) {
+    if (picked.length >= 3) break;
+    const diverseEnough = picked.every(
+      (prev) => countDifferingDeckSlots(cand.mainDeck, prev.mainDeck) >= MIN_CANDIDATE_SLOT_DIFF
+    );
+    if (diverseEnough) picked.push(cand);
+  }
+  return picked;
+}
+
+/** Generates up to 3 deterministic, package-coherent, diverse Candidate Decks (ADR-0009). */
+export function generateTopStrategyDecks(
+  allCards: GundamCardPrint[],
+  rawBlueprint: StrategyBlueprint,
+  banList: BanListRules = OFFICIAL_BAN_LIST
+): TopStrategyDecksResult {
+  const blueprint = normalizeBlueprint(rawBlueprint);
+  const feasibility = evaluateConstraintFeasibility(allCards, blueprint, banList);
+  const { anchoredColors } = resolveSeedAnchoredColors(allCards, blueprint);
+
+  if (!feasibility.feasible) {
+    return {
+      candidates: [],
+      feasibility,
+      resolvedColors: anchoredColors.length > 0 ? anchoredColors : blueprint.colors,
+    };
+  }
+
+  const { byPrintId, byCardNo } = resolveCardMap(allCards);
+  const resourceDeck = buildResourceDeck(allCards);
+  const { packages, poolByColorKey } = discoverCandidatePackages(allCards, blueprint, banList);
+  const lockedCardNos = new Set(normalizeLockedSeeds(blueprint.lockedSeeds).map((s) => s.cardNo));
+  const sharedStaticMetrics = new Map<string, import('./candidate-ranking').StaticCardMetrics>();
+  const cacheByColorKey = new Map<string, PoolRankingCache>();
+  const getPoolCache = (colorKey: string, pool: GundamCardPrint[]): PoolRankingCache => {
+    let cache = cacheByColorKey.get(colorKey);
+    if (!cache) {
+      cache = buildPoolRankingCache(allCards, pool, byCardNo, sharedStaticMetrics);
+      cacheByColorKey.set(colorKey, cache);
+    }
+    return cache;
+  };
+
+  const assembled: Omit<CandidateDeckResult, 'rank'>[] = [];
+  for (const pkg of packages) {
+    const colorKey = pkg.colors.join('/');
+    const pool = poolByColorKey.get(colorKey);
+    if (!pool) continue;
+    const effectiveBp: StrategyBlueprint = { ...blueprint, colors: pkg.colors };
+    const mainDeck = assembleCandidateDeck(
+      allCards,
+      pool,
+      effectiveBp,
+      pkg,
+      byCardNo,
+      banList,
+      undefined,
+      getPoolCache(colorKey, pool)
+    );
+    const built = buildAssembledCandidate(
+      pkg,
+      mainDeck,
+      resourceDeck,
+      blueprint,
+      byPrintId,
+      byCardNo,
+      banList
+    );
+    if (built) assembled.push(built);
+  }
+
+  let sorted = sortCandidatesDeterministically(assembled);
+  let selected = selectDiverseTop3(sorted);
+
+  if (selected.length > 0 && selected.length < 3 && feasibility.maxCards >= 66) {
+    const usedPkgIds = new Set(selected.map((s) => s.id));
+    const alternatePkgs = packages.filter((p) => !usedPkgIds.has(p.id)).slice(0, 4);
+    for (const pkg of alternatePkgs) {
+      if (selected.length >= 3) break;
+      const colorKey = pkg.colors.join('/');
+      const pool = poolByColorKey.get(colorKey);
+      if (!pool) continue;
+      const pkgSeedNos = new Set(pkg.seedCards.map((s) => s.card.cardNo));
+      const softAvoid = new Set<string>();
+      for (const prev of selected) {
+        for (const e of prev.mainDeck) {
+          if (!lockedCardNos.has(e.cardNo) && !pkgSeedNos.has(e.cardNo)) {
+            softAvoid.add(e.cardNo);
+          }
+        }
+      }
+      const effectiveBp: StrategyBlueprint = { ...blueprint, colors: pkg.colors };
+      const mainDeck = assembleCandidateDeck(
+        allCards,
+        pool,
+        effectiveBp,
+        pkg,
+        byCardNo,
+        banList,
+        softAvoid,
+        getPoolCache(colorKey, pool)
+      );
+      const built = buildAssembledCandidate(
+        { ...pkg, id: `${pkg.id}:alt` },
+        mainDeck,
+        resourceDeck,
+        blueprint,
+        byPrintId,
+        byCardNo,
+        banList
+      );
+      if (built) {
+        assembled.push(built);
+        sorted = sortCandidatesDeterministically(assembled);
+        selected = selectDiverseTop3(sorted);
+      }
+    }
+  }
+
+  const candidates: CandidateDeckResult[] = selected.map((cand, idx) => ({
+    ...cand,
+    rank: (idx + 1) as 1 | 2 | 3,
+  }));
+
+  let diversityNote: string | undefined;
+  if (candidates.length < 3) {
+    const noun = candidates.length === 1 ? '1 distinct Candidate Deck' : `${candidates.length} distinct Candidate Decks`;
+    diversityNote = `Current constraints and Locked Seed Cards support ${noun} (candidates must differ by at least ${MIN_CANDIDATE_SLOT_DIFF} of 50 slots). Relax a constraint or unlock seeds for more distinct builds.`;
+  }
+
+  return {
+    candidates,
+    feasibility,
+    resolvedColors: candidates[0]?.colors ?? (anchoredColors.length > 0 ? anchoredColors : blueprint.colors),
+    ...(diversityNote ? { diversityNote } : {}),
+  };
+}
+
+/** Backward-compatible single-deck entry point returning the #1 ranked Candidate Deck. */
 export function generateStrategyDeck(
   allCards: GundamCardPrint[],
   blueprint: StrategyBlueprint,
@@ -27,186 +271,12 @@ export function generateStrategyDeck(
   resolvedColors: CardColor[];
   feasibility: ConstraintFeasibility;
 } {
-  const feasibility = evaluateConstraintFeasibility(allCards, blueprint, banList);
-  const resourceCards = allCards.filter((c) => c.type === 'RESOURCE');
-
-  if (!feasibility.feasible) {
-    return {
-      mainDeck: [],
-      resourceDeck: [],
-      resolvedColors: blueprint.colors,
-      feasibility,
-    };
-  }
-
-  const maxCopies = blueprint.constraints?.maxCopiesPerCard ?? 4;
-  const ignoreBanList = Boolean(blueprint.constraints?.ignoreBanList);
-  let effectiveBlueprint = blueprint;
-
-  // Resolve "Any (Auto Best 2)" colors if colors array is empty
-  if (blueprint.colors.length === 0) {
-    const colorPool: CardColor[] = ['Blue', 'Green', 'Red', 'Purple', 'White'];
-    let bestPair: CardColor[] = ['Blue', 'White'];
-    let bestScore = -Infinity;
-
-    for (let i = 0; i < colorPool.length; i++) {
-      for (let j = i + 1; j < colorPool.length; j++) {
-        const candidateColors: CardColor[] = [colorPool[i], colorPool[j]];
-        const candBlueprint = { ...blueprint, colors: candidateColors };
-        const candPool = filterPoolByConstraints(allCards, candBlueprint, banList);
-        const candSlots = candPool.reduce(
-          (s, card) => s + getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList),
-          0
-        );
-        if (candSlots < 50) continue;
-        const rankedTop = getRecommendedCardsForStrategy(allCards, candBlueprint, [], 25, banList);
-        const sumScore = rankedTop.reduce((s, r) => s + r.fitScore + r.coherenceScore * 0.4, 0);
-        if (sumScore > bestScore) {
-          bestScore = sumScore;
-          bestPair = candidateColors;
-        }
-      }
-    }
-    effectiveBlueprint = { ...blueprint, colors: bestPair };
-  }
-
-  const primaryStrategy = effectiveBlueprint.styles[0] ?? 'Midrange / Value';
-  const ratios = getStrategyMeta(primaryStrategy).deckRatioTargets;
-  const targetUnits = ratios.units;
-  const targetPilots = ratios.pilots;
-  const targetBases = ratios.bases;
-  const targetCommands = 50 - targetUnits - targetPilots - targetBases;
-
-  const allByCardNo = new Map<string, GundamCardPrint>();
-  for (const c of allCards) {
-    const prev = allByCardNo.get(c.cardNo);
-    if (!prev || (prev.isParallel && !c.isParallel)) allByCardNo.set(c.cardNo, c);
-  }
-
-  const chosen = new Map<string, { card: GundamCardPrint; qty: number }>();
-  let total = 0;
-
-  const toEntries = (): DeckEntry[] =>
-    [...chosen.values()].map(({ card, qty }) => ({ cardNo: card.cardNo, printId: card.printId, qty }));
-
-  const addCopies = (card: GundamCardPrint, desiredQty: number): number => {
-    if (total >= 50) return 0;
-    const effectiveMax = getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList);
-    if (effectiveMax <= 0) return 0;
-    if (
-      !ignoreBanList &&
-      !chosen.has(card.cardNo) &&
-      findBannedPairConflicts(card, new Set(chosen.keys()), allByCardNo, banList).length > 0
-    ) {
-      return 0;
-    }
-    const existing = chosen.get(card.cardNo)?.qty ?? 0;
-    const room = Math.min(effectiveMax - existing, 50 - total, desiredQty);
-    if (room <= 0) return 0;
-    chosen.set(card.cardNo, { card, qty: existing + room });
-    total += room;
-    return room;
-  };
-
-  // Pass 1: Units ranked against pool & Trait Focus
-  const pass1Units = rankCandidatesForStrategy(allCards, effectiveBlueprint, [], 400, banList);
-  let unitTotal = 0;
-  let earlyUnitTotal = 0;
-  const minEarlyUnits = ratios.minEarlyUnits;
-
-  for (const { card, unmetPrimary } of pass1Units) {
-    if (earlyUnitTotal >= minEarlyUnits || unitTotal >= targetUnits) break;
-    if (card.type === 'UNIT' && (card.cost ?? 9) <= 2 && !unmetPrimary) {
-      const added = addCopies(card, Math.min(maxCopies, minEarlyUnits - earlyUnitTotal, targetUnits - unitTotal));
-      earlyUnitTotal += added;
-      unitTotal += added;
-    }
-  }
-  for (const { card, unmetPrimary } of pass1Units) {
-    if (unitTotal >= targetUnits) break;
-    if (card.type === 'UNIT' && !unmetPrimary) {
-      const prev = chosen.get(card.cardNo)?.qty ?? 0;
-      const effectiveMax = getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList);
-      if (prev >= effectiveMax) continue;
-      const added = addCopies(card, Math.min(Math.min(3, effectiveMax), targetUnits - unitTotal, effectiveMax - prev));
-      unitTotal += added;
-    }
-  }
-
-  // Pass 2: Pilots & Bases re-scored against chosen Units
-  const chosenUnits = [...chosen.values()].filter((x) => x.card.type === 'UNIT').map((x) => x.card);
-  const pass2Ranked = rankCandidatesForStrategy(allCards, effectiveBlueprint, toEntries(), 400, banList);
-  const pilotRanked = pass2Ranked
-    .filter((r) => (r.card.type === 'PILOT' || isCommandPilot(r.card)) && !r.unmetPrimary)
-    .map((r) => {
-      const linkMatches = chosenUnits.filter((u) => doesPilotLinkUnit(r.card, u)).length;
-      return { ...r, score: r.fitScore + linkMatches * 35 + (r.enablesUnitPrereq ? 50 : 0) };
-    })
-    .sort((a, b) => b.score - a.score);
-
-  let pilotTotal = 0;
-  for (const { card, enablesUnitPrereq } of pilotRanked) {
-    if (pilotTotal >= targetPilots) break;
-    const effectiveMax = getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList);
-    const cap = enablesUnitPrereq ? effectiveMax : Math.min(3, effectiveMax);
-    pilotTotal += addCopies(card, Math.min(cap, targetPilots - pilotTotal));
-  }
-
-  let baseTotal = 0;
-  for (const { card, unmetPrimary } of pass2Ranked) {
-    if (baseTotal >= targetBases) break;
-    if (card.type === 'BASE' && !unmetPrimary) {
-      const effectiveMax = getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList);
-      baseTotal += addCopies(card, Math.min(Math.min(2, effectiveMax), targetBases - baseTotal));
-    }
-  }
-
-  // Pass 3: Commands & remaining slots re-scored against chosen Units + Pilots + Bases
-  const pass3Ranked = rankCandidatesForStrategy(allCards, effectiveBlueprint, toEntries(), 400, banList);
-  let cmdTotal = 0;
-  for (const { card, unmetPrimary } of pass3Ranked) {
-    if (cmdTotal >= targetCommands || total >= 50) break;
-    if (card.type === 'COMMAND' && !unmetPrimary) {
-      const effectiveMax = getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList);
-      cmdTotal += addCopies(card, Math.min(Math.min(3, effectiveMax), targetCommands - cmdTotal, 50 - total));
-    }
-  }
-
-  for (const { card, unmetPrimary } of pass3Ranked) {
-    if (total >= 50) break;
-    if (unmetPrimary) continue;
-    const prev = chosen.get(card.cardNo)?.qty ?? 0;
-    const effectiveMax = getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList);
-    if (prev < effectiveMax) {
-      addCopies(card, Math.min(effectiveMax - prev, 50 - total));
-    }
-  }
-
-  // Fallback only if constrained pool cannot reach 50 without relaxing primary prerequisites
-  for (const { card } of pass3Ranked) {
-    if (total >= 50) break;
-    const prev = chosen.get(card.cardNo)?.qty ?? 0;
-    const effectiveMax = getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList);
-    if (prev < effectiveMax) {
-      addCopies(card, Math.min(effectiveMax - prev, 50 - total));
-    }
-  }
-
-  const mainDeck: DeckEntry[] = [...chosen.values()].map(({ card, qty }) => ({
-    cardNo: card.cardNo,
-    printId: card.printId,
-    qty,
-  }));
-
-  const defaultRes = resourceCards[0];
-  const resourceDeck: DeckEntry[] = defaultRes
-    ? [{ cardNo: defaultRes.cardNo, printId: defaultRes.printId, qty: 10 }]
-    : [];
-
+  const result = generateTopStrategyDecks(allCards, blueprint, banList);
+  const top = result.candidates[0];
   return {
-    mainDeck,
-    resourceDeck,
-    resolvedColors: effectiveBlueprint.colors,
-    feasibility,
+    mainDeck: top?.mainDeck ?? [],
+    resourceDeck: top?.resourceDeck ?? [],
+    resolvedColors: top?.colors ?? result.resolvedColors,
+    feasibility: result.feasibility,
   };
 }

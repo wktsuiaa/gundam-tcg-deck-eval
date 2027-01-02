@@ -6,6 +6,7 @@ export {
   EFFECT_STYLE_META,
   DEFAULT_CONSTRAINTS,
   normalizeTraitFocus,
+  normalizeLockedSeeds,
   DEFAULT_BLUEPRINT,
   normalizeBlueprint,
   getStrategyMeta,
@@ -34,9 +35,34 @@ export { META_ARCHETYPES, evaluateMatchupBetween } from './deck-engine/matchup';
 export type { MetaArchetype } from './deck-engine/matchup';
 export { generateTurnActionInsights, computeTurnWinChances } from './deck-engine/turn-insights';
 export { gradeSimulatedHand, analyzeDeck } from './deck-engine/analysis';
-export { filterPoolByConstraints, evaluateConstraintFeasibility } from './deck-engine/constraints';
-export type { ConstraintFeasibility } from './deck-engine/constraints';
-export { getRecommendedCardsForStrategy, generateStrategyDeck } from './deck-engine/strategy-deck';
+export {
+  FIVE_CARD_COLORS,
+  resolveSeedAnchoredColors,
+  enumerateCandidateColorSets,
+  filterPoolByConstraints,
+  evaluateConstraintFeasibility,
+} from './deck-engine/constraints';
+export type { ConstraintFeasibility, SeedColorResolution } from './deck-engine/constraints';
+export {
+  CANDIDATE_RANKING_RULES,
+  MIN_CANDIDATE_SLOT_DIFF,
+  countDifferingDeckSlots,
+  scoreCandidateDeck,
+} from './deck-engine/candidate-scoring';
+export type {
+  CandidateRankingPillarId,
+  CandidateRankingContext,
+  CandidateRankingRule,
+  ScoredCandidateEvaluation,
+} from './deck-engine/candidate-scoring';
+export { discoverCandidatePackages } from './deck-engine/core-packages';
+export type { CorePackage, PackageSeedPick } from './deck-engine/core-packages';
+export {
+  getRecommendedCardsForStrategy,
+  generateTopStrategyDecks,
+  generateStrategyDeck,
+} from './deck-engine/strategy-deck';
+export type { TopStrategyDecksResult } from './deck-engine/strategy-deck';
 export {
   exportDeckToText,
   parseDeckFromText,

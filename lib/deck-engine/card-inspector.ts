@@ -342,11 +342,15 @@ export function evaluateCardDeckFit(
   const fixTips: PrerequisiteFixTip[] = prerequisiteEval.items
     .filter((item) => item.status === 'DEAD' || item.status === 'SHAKY')
     .map((item) => {
-      const targetMatches = computeReliableCopyTarget(50, item.drawWindow, item.minHits);
+      const targetMatches = computeReliableCopyTarget(50, item.effectiveWindow, item.minHits);
       const addNeeded = Math.max(1, targetMatches - item.matchCount);
       const targetText = item.label.replace(/^Requires\s+/i, '');
       const windowNote =
-        item.drawWindow === 9 ? 'by Turn 4 (9 cards seen)' : `in the top ${item.drawWindow} cards`;
+        item.playTurn === null
+          ? `in the top ${item.effectiveWindow} cards`
+          : item.drawSearchBoost > 0
+          ? `by Turn ${item.playTurn} (${item.baseWindow} base + ${item.drawSearchBoost} Draw/Search = ${item.effectiveWindow} cards)`
+          : `by Turn ${item.playTurn} (${item.baseWindow} cards seen)`;
       const tip =
         item.status === 'DEAD'
           ? `Add ${addNeeded}+ more matching card${addNeeded === 1 ? '' : 's'} (${targetText}) to hit 50%+ odds ${windowNote} (${targetMatches} total needed).`
