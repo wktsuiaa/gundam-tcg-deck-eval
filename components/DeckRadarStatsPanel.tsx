@@ -11,6 +11,8 @@ interface DeckRadarStatsPanelProps {
   analysis: DeckAnalysis;
   selectedAxis: keyof HexagonAxes | null;
   showFormula: boolean;
+  comparisonHexagon?: HexagonAxes | null;
+  comparisonLabel?: string;
   onSelectAxis: (axis: keyof HexagonAxes) => void;
   onInspectCard: (cardNo: string) => void;
 }
@@ -27,6 +29,8 @@ export function DeckRadarStatsPanel({
   analysis,
   selectedAxis,
   showFormula,
+  comparisonHexagon = null,
+  comparisonLabel,
   onSelectAxis,
   onInspectCard,
 }: DeckRadarStatsPanelProps) {
@@ -65,6 +69,9 @@ export function DeckRadarStatsPanel({
           <HexagonRadar
             primary={analysis.hexagon}
             primaryLabel={deckName}
+            secondary={comparisonHexagon}
+            secondaryLabel={comparisonLabel}
+            secondaryVariant={comparisonHexagon ? 'ghost' : 'default'}
             selectedAxis={effectiveAxis}
             onSelectAxis={onSelectAxis}
             size={300}

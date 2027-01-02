@@ -64,6 +64,16 @@ export {
 } from './deck-engine/strategy-deck';
 export type { TopStrategyDecksResult } from './deck-engine/strategy-deck';
 export {
+  computeCandidateDiffSummary,
+  buildCandidatePreviewDeck,
+  applyCandidateToDeck,
+  createSavedDeckFromCandidate,
+  toggleLockedSeed,
+  updateLockedSeedQty,
+  pinDeckAsLockedSeeds,
+} from './deck-engine/candidate-preview';
+export type { CandidateDiffSummary } from './deck-engine/candidate-preview';
+export {
   exportDeckToText,
   parseDeckFromText,
   encodeDeckShareParam,

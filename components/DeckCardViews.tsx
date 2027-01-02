@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Compass, LayoutGrid, Minus, Network, Plus, X } from 'lucide-react';
+import { Compass, Eye, LayoutGrid, Minus, Network, Plus, X } from 'lucide-react';
 import type {
   BanListRules,
   DeckAnalysis,
@@ -10,14 +10,9 @@ import type {
   GundamCardPrint,
   SavedDeck,
 } from '@/types/gundam';
-import { CARD_COLOR_META } from '@/lib/gundam-keywords';
-import {
-  type CardLinkStatus,
-  findBannedPairConflicts,
-  getCardRestrictionStatus,
-  getEffectiveMaxCopies,
-} from '@/lib/deck-engine';
+import type { CardLinkStatus } from '@/lib/deck-engine';
 import { CardArtwork } from '@/components/CardArtwork';
+import { DeckGridCardTile } from '@/components/DeckGridCardTile';
 import { DeckStoryList } from '@/components/DeckStoryList';
 import { SynergyGraphPanel } from '@/components/SynergyGraphPanel';
 import type { DeckHealthFilter } from '@/components/DeckSummaryStrip';
@@ -39,6 +34,9 @@ interface DeckCardViewsProps {
   healthFilter: DeckHealthFilter;
   highlightedStyle: EffectStyleTag | null;
   showFormula: boolean;
+  readOnly?: boolean;
+  lockedSeedQtyByNo?: ReadonlyMap<string, number>;
+  onTogglePinSeed?: (card: GundamCardPrint, defaultQty: number) => void;
   onChangeDeckView: (view: DeckViewMode) => void;
   onClearHealthFilter: () => void;
   onClearHighlightStyle: () => void;
@@ -69,6 +67,9 @@ export function DeckCardViews({
   healthFilter,
   highlightedStyle,
   showFormula,
+  readOnly = false,
+  lockedSeedQtyByNo,
+  onTogglePinSeed,
   onChangeDeckView,
   onClearHealthFilter,
   onClearHighlightStyle,
@@ -77,7 +78,10 @@ export function DeckCardViews({
   onSearchCatalog,
 }: DeckCardViewsProps) {
   const [storyTypeFilter, setStoryTypeFilter] = useState<'ALL' | 'UNIT' | 'PILOT' | 'COMMAND' | 'BASE'>('ALL');
-  const mainQtyByNo = useMemo(() => new Map(deck.mainDeck.map((e) => [e.cardNo, e.qty])), [deck.mainDeck]);
+  const mainDeckCardNos = useMemo(
+    () => new Set(deck.mainDeck.filter((e) => e.qty > 0).map((e) => e.cardNo)),
+    [deck.mainDeck]
+  );
   const highlightedCardNos = useMemo(() => {
     if (!highlightedStyle) return null;
     const summary = analysis.effectStyleSummary.find((s) => s.tag === highlightedStyle);
@@ -142,15 +146,22 @@ export function DeckCardViews({
               <X className="h-3 w-3" />
             </button>
           )}
-          {onSearchCatalog && (
-            <button
-              type="button"
-              onClick={() => onSearchCatalog('')}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-1.5 text-xs font-medium text-blue-300 hover:bg-white/[0.06]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Cards in Catalog</span>
-            </button>
+          {readOnly ? (
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-blue-400/35 bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-200">
+              <Eye className="h-3.5 w-3.5" />
+              <span>Read-only preview</span>
+            </span>
+          ) : (
+            onSearchCatalog && (
+              <button
+                type="button"
+                onClick={() => onSearchCatalog('')}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 bg-[#0B0E14] px-3 py-1.5 text-xs font-medium text-blue-300 hover:bg-white/[0.06]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Cards in Catalog</span>
+              </button>
+            )
           )}
         </div>
       </div>
@@ -202,220 +213,131 @@ export function DeckCardViews({
         }
 
         return (
-        <div className="space-y-6">
-          {(['UNIT', 'PILOT', 'COMMAND', 'BASE'] as const).map((cardType) => {
-            const entries = deck.mainDeck
-              .map((e) => ({ entry: e, card: byPrintId.get(e.printId) ?? byCardNo.get(e.cardNo) }))
-              .filter((x): x is { entry: typeof x.entry; card: GundamCardPrint } =>
-                Boolean(x.card && x.card.type === cardType)
-              )
-              .filter((x) =>
-                matchesHealth(analysis.health.byCardNo[x.card.cardNo]?.worstStatus, healthFilter)
-              )
-              .sort((a, b) => (a.card.cost ?? 0) - (b.card.cost ?? 0) || a.card.cardNo.localeCompare(b.card.cardNo));
+          <div className="space-y-6">
+            {(['UNIT', 'PILOT', 'COMMAND', 'BASE'] as const).map((cardType) => {
+              const entries = deck.mainDeck
+                .map((e) => ({ entry: e, card: byPrintId.get(e.printId) ?? byCardNo.get(e.cardNo) }))
+                .filter((x): x is { entry: typeof x.entry; card: GundamCardPrint } =>
+                  Boolean(x.card && x.card.type === cardType)
+                )
+                .filter((x) =>
+                  matchesHealth(analysis.health.byCardNo[x.card.cardNo]?.worstStatus, healthFilter)
+                )
+                .sort((a, b) => (a.card.cost ?? 0) - (b.card.cost ?? 0) || a.card.cardNo.localeCompare(b.card.cardNo));
 
-            if (healthFilter !== 'ALL' && entries.length === 0) return null;
-            const count = entries.reduce((s, x) => s + x.entry.qty, 0);
+              if (healthFilter !== 'ALL' && entries.length === 0) return null;
+              const count = entries.reduce((s, x) => s + x.entry.qty, 0);
 
-            return (
-              <div key={cardType} className="space-y-3">
-                <div className="flex items-center justify-between border-b border-white/[0.06] pb-1.5 text-xs font-semibold text-slate-300">
-                  <span>{cardType}</span>
-                  <span className="font-mono tabular-nums text-slate-400">{count}</span>
+              return (
+                <div key={cardType} className="space-y-3">
+                  <div className="flex items-center justify-between border-b border-white/[0.06] pb-1.5 text-xs font-semibold text-slate-300">
+                    <span>{cardType}</span>
+                    <span className="font-mono tabular-nums text-slate-400">{count}</span>
+                  </div>
+                  {entries.length === 0 ? (
+                    <div className="py-1 text-xs text-slate-500">None added yet</div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                      {entries.map(({ entry, card }) => (
+                        <DeckGridCardTile
+                          key={card.cardNo}
+                          entry={entry}
+                          card={card}
+                          banList={banList}
+                          ignoreBanList={ignoreBanList}
+                          mainDeckCardNos={mainDeckCardNos}
+                          byCardNo={byCardNo}
+                          evalResult={analysis.health.byCardNo[card.cardNo]}
+                          linkStatus={linkStatuses[card.cardNo] ?? 'NONE'}
+                          isDimmed={Boolean(highlightedCardNos && !highlightedCardNos.has(card.cardNo))}
+                          isStyleHighlighted={Boolean(highlightedCardNos?.has(card.cardNo))}
+                          readOnly={readOnly}
+                          lockedSeedQty={lockedSeedQtyByNo?.get(card.cardNo) ?? 0}
+                          onInspectCard={onInspectCard}
+                          onAdjustDeckCard={onAdjustDeckCard}
+                          onTogglePinSeed={readOnly ? undefined : onTogglePinSeed}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
-                {entries.length === 0 ? (
-                  <div className="py-1 text-xs text-slate-500">None added yet</div>
+              );
+            })}
+
+            {healthFilter === 'ALL' && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b border-white/[0.06] pb-1.5 text-xs font-semibold text-slate-300">
+                  <span>RESOURCE DECK</span>
+                  <span className="font-mono tabular-nums text-slate-400">
+                    {analysis.validation.resourceCount} / 10
+                  </span>
+                </div>
+                {deck.resourceDeck.length === 0 ? (
+                  readOnly ? (
+                    <div className="py-1 text-xs text-slate-500">No Resource cards in this candidate.</div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = allCards.find((c) => c.type === 'RESOURCE');
+                        if (res) onAdjustDeckCard(res, 10);
+                      }}
+                      className="w-full rounded-md border border-dashed border-white/15 py-2.5 text-xs text-blue-300 hover:bg-white/[0.04]"
+                    >
+                      + Fill 10 Standard Resource Cards
+                    </button>
+                  )
                 ) : (
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                    {entries.map(({ entry, card }) => {
-                      const cMeta = CARD_COLOR_META[card.color] ?? CARD_COLOR_META.Colorless;
-                      const restriction = getCardRestrictionStatus(card, banList);
-                      const effectiveMax = getEffectiveMaxCopies(card, 4, banList, ignoreBanList);
-                      const pairConflicts = ignoreBanList
-                        ? []
-                        : findBannedPairConflicts(card, new Set(mainQtyByNo.keys()), byCardNo, banList);
-                      const evalResult = analysis.health.byCardNo[card.cardNo];
-                      const firstIssue = evalResult?.items.find((i) => i.status === evalResult.worstStatus);
-                      const linkStatus = linkStatuses[card.cardNo] ?? 'NONE';
-                      const isHighlighted = !highlightedCardNos || highlightedCardNos.has(card.cardNo);
-
+                    {deck.resourceDeck.map((entry) => {
+                      const card = byPrintId.get(entry.printId) ?? byCardNo.get(entry.cardNo);
+                      if (!card) return null;
                       return (
-                        <div
-                          key={card.cardNo}
-                          className={`group flex flex-col transition-opacity ${
-                            isHighlighted ? 'opacity-100' : 'opacity-35'
-                          }`}
-                        >
+                        <div key={card.cardNo} className="group flex flex-col">
                           <button
                             type="button"
                             onClick={() => onInspectCard(card.cardNo, card.printId)}
-                            className={`relative aspect-[5/7] w-full overflow-hidden rounded-lg border bg-[#0B0E14] transition-transform duration-150 group-hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                              highlightedCardNos?.has(card.cardNo)
-                                ? 'border-blue-400 ring-2 ring-blue-400/70'
-                                : 'border-white/10 group-hover:border-blue-500/60'
-                            }`}
-                            aria-label={`Inspect ${card.name} (${card.cardNo})`}
+                            className="relative aspect-[5/7] w-full overflow-hidden rounded-lg border border-white/10 bg-[#0B0E14] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:border-blue-500/60"
                           >
                             <CardArtwork card={card} className="h-full w-full" />
-                            {(restriction.status === 'BANNED' ||
-                              restriction.status === 'RESTRICTED' ||
-                              pairConflicts.length > 0) && (
-                              <span
-                                className={`absolute left-1.5 top-1.5 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
-                                  restriction.status === 'BANNED' || pairConflicts.length > 0
-                                    ? 'bg-red-600 text-white'
-                                    : 'bg-amber-500 text-slate-950'
-                                }`}
-                              >
-                                {restriction.status === 'BANNED'
-                                  ? 'BANNED'
-                                  : pairConflicts.length > 0
-                                  ? 'PAIR BAN'
-                                  : `MAX ${restriction.maxCopies}`}
-                              </span>
-                            )}
-                            {evalResult && evalResult.worstStatus !== 'RELIABLE' && (
-                              <span
-                                title={firstIssue?.displayText}
-                                className={`absolute right-1.5 top-1.5 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold shadow ${
-                                  evalResult.worstStatus === 'DEAD'
-                                    ? 'bg-red-600 text-white'
-                                    : 'bg-amber-400 text-slate-950'
-                                }`}
-                              >
-                                {evalResult.worstStatus === 'DEAD'
-                                  ? 'Dead · 0%'
-                                  : firstIssue?.displayText.split(' (')[0] ?? 'Shaky'}
-                              </span>
-                            )}
-                            {linkStatus !== 'NONE' && (
-                              <span
-                                className={`absolute bottom-1.5 left-1.5 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold shadow ${
-                                  linkStatus === 'LINKED'
-                                    ? 'bg-emerald-600/90 text-white'
-                                    : 'bg-amber-500/95 text-slate-950'
-                                }`}
-                              >
-                                {linkStatus === 'LINKED' ? 'Linked' : 'Unpaired'}
-                              </span>
-                            )}
                             <span className="absolute bottom-1.5 right-1.5 rounded bg-black/85 px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums text-white shadow">
                               ×{entry.qty}
                             </span>
                           </button>
-
                           <div className="mt-2 min-w-0">
-                            <div className="truncate text-xs font-semibold text-slate-100" title={card.name}>
-                              {card.name}
-                            </div>
-                            <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-slate-400">
-                              <span
-                                className="h-2 w-2 shrink-0 rounded-xs"
-                                style={{ backgroundColor: cMeta.hex }}
-                              />
-                              <span>{card.cardNo}</span>
-                              <span aria-hidden="true">·</span>
-                              <span>Lv{card.lv ?? '-'} C{card.cost ?? '-'}</span>
-                            </div>
+                            <div className="truncate text-xs font-semibold text-slate-200">{card.name}</div>
+                            <div className="font-mono text-[11px] text-slate-400">{card.cardNo}</div>
                           </div>
-
-                          <div className="mt-2 flex items-center gap-1.5 font-mono tabular-nums">
-                            <button
-                              type="button"
-                              onClick={() => onAdjustDeckCard(card, -1)}
-                              className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/10"
-                              aria-label={`Remove 1 ${card.name}`}
-                            >
-                              <Minus className="h-3.5 w-3.5" />
-                            </button>
-                            <span className="px-2 text-xs font-semibold text-white">×{entry.qty}</span>
-                            <button
-                              type="button"
-                              onClick={() => onAdjustDeckCard(card, 1)}
-                              disabled={entry.qty >= effectiveMax}
-                              className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/10 disabled:opacity-30"
-                              aria-label={`Add 1 ${card.name}`}
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
+                          {!readOnly && (
+                            <div className="mt-2 flex items-center gap-1.5 font-mono tabular-nums">
+                              <button
+                                type="button"
+                                onClick={() => onAdjustDeckCard(card, -1)}
+                                className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/10"
+                                aria-label={`Remove 1 ${card.name}`}
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="px-2 text-xs font-semibold text-white">×{entry.qty}</span>
+                              <button
+                                type="button"
+                                onClick={() => onAdjustDeckCard(card, 1)}
+                                disabled={entry.qty >= 10}
+                                className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/10 disabled:opacity-30"
+                                aria-label={`Add 1 ${card.name}`}
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
                   </div>
                 )}
               </div>
-            );
-          })}
-
-          {healthFilter === 'ALL' && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between border-b border-white/[0.06] pb-1.5 text-xs font-semibold text-slate-300">
-                <span>RESOURCE DECK</span>
-                <span className="font-mono tabular-nums text-slate-400">
-                  {analysis.validation.resourceCount} / 10
-                </span>
-              </div>
-              {deck.resourceDeck.length === 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const res = allCards.find((c) => c.type === 'RESOURCE');
-                    if (res) onAdjustDeckCard(res, 10);
-                  }}
-                  className="w-full rounded-md border border-dashed border-white/15 py-2.5 text-xs text-blue-300 hover:bg-white/[0.04]"
-                >
-                  + Fill 10 Standard Resource Cards
-                </button>
-              ) : (
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                  {deck.resourceDeck.map((entry) => {
-                    const card = byPrintId.get(entry.printId) ?? byCardNo.get(entry.cardNo);
-                    if (!card) return null;
-                    return (
-                      <div key={card.cardNo} className="group flex flex-col">
-                        <button
-                          type="button"
-                          onClick={() => onInspectCard(card.cardNo, card.printId)}
-                          className="relative aspect-[5/7] w-full overflow-hidden rounded-lg border border-white/10 bg-[#0B0E14] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:border-blue-500/60"
-                        >
-                          <CardArtwork card={card} className="h-full w-full" />
-                          <span className="absolute bottom-1.5 right-1.5 rounded bg-black/85 px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums text-white shadow">
-                            ×{entry.qty}
-                          </span>
-                        </button>
-                        <div className="mt-2 min-w-0">
-                          <div className="truncate text-xs font-semibold text-slate-200">{card.name}</div>
-                          <div className="font-mono text-[11px] text-slate-400">{card.cardNo}</div>
-                        </div>
-                        <div className="mt-2 flex items-center gap-1.5 font-mono tabular-nums">
-                          <button
-                            type="button"
-                            onClick={() => onAdjustDeckCard(card, -1)}
-                            className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/10"
-                            aria-label={`Remove 1 ${card.name}`}
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="px-2 text-xs font-semibold text-white">×{entry.qty}</span>
-                          <button
-                            type="button"
-                            onClick={() => onAdjustDeckCard(card, 1)}
-                            disabled={entry.qty >= 10}
-                            className="flex h-7 flex-1 items-center justify-center rounded border border-white/10 bg-[#0B0E14] text-slate-300 hover:bg-white/10 disabled:opacity-30"
-                            aria-label={`Add 1 ${card.name}`}
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+            )}
+          </div>
         );
       })()}
 

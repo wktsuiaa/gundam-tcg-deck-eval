@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Layers, Swords } from 'lucide-react';
 import type {
-  DeckAnalysis,
   DeckGenerationConstraints,
   EffectStyleTag,
   GundamCardPrint,
@@ -17,21 +16,18 @@ import type {
 import {
   OFFICIAL_BAN_LIST,
   STARTER_PRESETS,
-  analyzeDeck,
-  buildDeckSelectionRationale,
-  buildDeckSynergyGraph,
   buildOfficialReferenceDeckFromCatalog,
   buildStarterDeckFromCatalog,
-  computeDeckLinkStatuses,
   createBlankCustomDeck,
   evaluateConstraintFeasibility,
   findBannedPairConflicts,
-  generateStrategyDeck,
   getEffectiveMaxCopies,
   getStrategyTargetHexagon,
   normalizeBlueprint,
   resolveCardMap,
 } from '@/lib/deck-engine';
+import { CandidateDeckPicker } from '@/components/CandidateDeckPicker';
+import { CandidatePreviewBanner } from '@/components/CandidatePreviewBanner';
 import { DeckCardViews, type DeckViewMode } from '@/components/DeckCardViews';
 import { DeckExportModal, DeckImportModal } from '@/components/DeckImportExportModals';
 import { DeckManagementBar, OfficialReferenceDeckSelect } from '@/components/DeckManagementBar';
@@ -41,6 +37,7 @@ import { DeckRadarStatsPanel } from '@/components/DeckRadarStatsPanel';
 import { DeckSummaryStrip, type DeckHealthFilter } from '@/components/DeckSummaryStrip';
 import { RulesModal } from '@/components/RulesModal';
 import { StrategyGeneratorPanel } from '@/components/StrategyGeneratorPanel';
+import { useCandidatePreview } from '@/components/useCandidatePreview';
 
 interface DeckWorkspaceProps {
   allCards: GundamCardPrint[];
@@ -52,7 +49,7 @@ interface DeckWorkspaceProps {
   onSaveDeck: (deck: SavedDeck) => void;
   onCreateDeck: (deck: SavedDeck) => void;
   onDeleteDeck: (id: string) => void;
-  onInspectCard: (cardNo: string, printId?: string) => void;
+  onInspectCard: (cardNo: string, printId?: string, previewDeck?: SavedDeck) => void;
   onSearchCatalog?: (query: string) => void;
 }
 
@@ -91,53 +88,6 @@ export function DeckWorkspace({
     setSelectedAxis(null);
   };
 
-  const analysis: DeckAnalysis | null = useMemo(() => {
-    if (!activeDeck) return null;
-    return analyzeDeck(activeDeck, byPrintId, byCardNo, banList);
-  }, [activeDeck, byPrintId, byCardNo, banList]);
-
-  const linkStatuses = useMemo(
-    () => (activeDeck ? computeDeckLinkStatuses(activeDeck, byPrintId, byCardNo) : {}),
-    [activeDeck, byPrintId, byCardNo]
-  );
-
-  const synergyFlawCount = useMemo(() => {
-    if (!activeDeck) return 0;
-    const g = buildDeckSynergyGraph(activeDeck, byPrintId, byCardNo);
-    return g.summary.errorCount + g.summary.warningCount;
-  }, [activeDeck, byPrintId, byCardNo]);
-
-  const selectionRationale = useMemo(
-    () => (activeDeck ? buildDeckSelectionRationale(activeDeck, byPrintId, byCardNo) : null),
-    [activeDeck, byPrintId, byCardNo]
-  );
-
-  const deckPool50 = useMemo(() => {
-    if (!activeDeck) return [];
-    const pool: GundamCardPrint[] = [];
-    for (const entry of activeDeck.mainDeck) {
-      const card = byPrintId.get(entry.printId) ?? byCardNo.get(entry.cardNo);
-      if (card) {
-        for (let i = 0; i < entry.qty; i += 1) pool.push(card);
-      }
-    }
-    return pool;
-  }, [activeDeck, byPrintId, byCardNo]);
-
-  const deckUniqueCards = useMemo(() => {
-    if (!activeDeck) return [];
-    const seen = new Set<string>();
-    const out: GundamCardPrint[] = [];
-    for (const e of activeDeck.mainDeck) {
-      const c = byPrintId.get(e.printId) ?? byCardNo.get(e.cardNo);
-      if (c && !seen.has(c.cardNo)) {
-        seen.add(c.cardNo);
-        out.push(c);
-      }
-    }
-    return out;
-  }, [activeDeck, byPrintId, byCardNo]);
-
   const blueprint = useMemo(
     () => normalizeBlueprint(activeDeck?.strategyBlueprint),
     [activeDeck?.strategyBlueprint]
@@ -161,6 +111,36 @@ export function DeckWorkspace({
     setStrategyOpen(true);
   };
 
+  const feasibility = useMemo(
+    () => evaluateConstraintFeasibility(allCards, blueprint, banList),
+    [allCards, blueprint, banList]
+  );
+
+  const preview = useCandidatePreview({
+    allCards,
+    byPrintId,
+    byCardNo,
+    banList,
+    decksCount: decks.length,
+    activeDeck,
+    blueprint,
+    feasibilityFeasible: feasibility.feasible,
+    onUpdateBlueprint: updateBlueprint,
+    onSaveDeck,
+    onCreateDeck,
+    onResetTransientFilters: resetTransientFilters,
+  });
+
+  const {
+    displayedDeck,
+    displayedAnalysis,
+    linkStatuses,
+    synergyFlawCount,
+    selectionRationale,
+    deckPool50,
+    deckUniqueCards,
+  } = preview;
+
   // Popular traits for Trait Focus filter (Series excluded per domain contract)
   const topTraits = useMemo(() => {
     const seen = new Set<string>();
@@ -176,11 +156,6 @@ export function DeckWorkspace({
       .sort((a, b) => b[1] - a[1])
       .map(([t]) => t);
   }, [allCards]);
-
-  const feasibility = useMemo(
-    () => evaluateConstraintFeasibility(allCards, blueprint, banList),
-    [allCards, blueprint, banList]
-  );
 
   const adjustDeckCard = (card: GundamCardPrint, delta: number) => {
     if (!activeDeck) return;
@@ -217,31 +192,12 @@ export function DeckWorkspace({
     });
   };
 
-  const handleGenerateFromStrategy = () => {
-    if (!activeDeck || !feasibility.feasible) return;
-    const generated = generateStrategyDeck(allCards, blueprint, banList);
-    if (generated.mainDeck.length === 0) return;
-    const styleLabel = blueprint.styles[0] ?? 'Custom';
-    const colorLabel = generated.resolvedColors.join('/') || 'Custom';
-
-    onSaveDeck({
-      ...activeDeck,
-      name: activeDeck.name.startsWith('Custom Deck')
-        ? `${colorLabel} ${styleLabel}`
-        : activeDeck.name,
-      updatedAt: new Date().toISOString(),
-      mainDeck: generated.mainDeck,
-      resourceDeck: generated.resourceDeck,
-      strategyBlueprint: {
-        ...blueprint,
-        colors: blueprint.colors.length === 0 ? generated.resolvedColors : blueprint.colors,
-      },
-    });
-    resetTransientFilters();
-    setStrategyOpen(false);
+  const handleInspectDisplayedCard = (cardNo: string, printId?: string) => {
+    onInspectCard(cardNo, printId, preview.previewDeck ?? undefined);
   };
 
   const handleCreateNewBlank = () => {
+    preview.resetPreview();
     resetTransientFilters();
     onCreateDeck(createBlankCustomDeck(decks.length + 1));
     setSubTab('deck');
@@ -250,6 +206,7 @@ export function DeckWorkspace({
   };
 
   const handleCloneStarter = (code: string) => {
+    preview.resetPreview();
     resetTransientFilters();
     onCreateDeck(buildStarterDeckFromCatalog(code, allCards));
     setSubTab('deck');
@@ -259,13 +216,14 @@ export function DeckWorkspace({
   const handleLoadOfficialReferenceDeck = (deckId: string) => {
     const refDeck = buildOfficialReferenceDeckFromCatalog(deckId, allCards);
     if (!refDeck) return;
+    preview.resetPreview();
     resetTransientFilters();
     onCreateDeck(refDeck);
     setSubTab('deck');
     setDeckView('grid');
   };
 
-  if (!activeDeck || !analysis) {
+  if (!activeDeck || !displayedDeck || !displayedAnalysis) {
     return (
       <div className="space-y-4 rounded-xl border border-white/[0.08] bg-[#131822] p-12 text-center">
         <h2 className="font-display text-2xl font-bold text-white">No Active Deck</h2>
@@ -308,12 +266,19 @@ export function DeckWorkspace({
     );
   }
 
+  const currentDeckCount = activeDeck.mainDeck.reduce((sum, e) => sum + e.qty, 0);
+  const comparisonHexagon =
+    preview.isPreviewing && activeDeck.mainDeck.length > 0 && preview.activeDeckAnalysis
+      ? preview.activeDeckAnalysis.hexagon
+      : null;
+
   return (
     <div className="space-y-4">
       <DeckManagementBar
         decks={decks}
         activeDeck={activeDeck}
         onSelectDeck={(id) => {
+          preview.resetPreview();
           resetTransientFilters();
           onSelectDeck(id);
         }}
@@ -326,6 +291,7 @@ export function DeckWorkspace({
         onOpenImport={() => setImportOpen(true)}
         onOpenExport={() => setExportOpen(true)}
         onDeleteDeck={() => {
+          preview.resetPreview();
           resetTransientFilters();
           onDeleteDeck(activeDeck.id);
         }}
@@ -357,22 +323,58 @@ export function DeckWorkspace({
         </div>
       </div>
 
+      {preview.generationResult && preview.generationResult.candidates.length > 0 && (
+        <CandidatePreviewBanner
+          currentDeckName={activeDeck.name}
+          currentDeckCount={currentDeckCount}
+          candidates={preview.generationResult.candidates}
+          previewCandidate={preview.previewCandidate}
+          diffSummary={preview.diffSummary}
+          onSelectCurrent={preview.handleSelectCurrent}
+          onSelectCandidate={preview.handleSelectCandidate}
+          onApplyCandidate={preview.handleApplyCandidate}
+          onSaveAsNewDeck={preview.handleSaveCandidateAsNew}
+          onDismissCandidates={preview.resetPreview}
+        />
+      )}
+
       {subTab === 'deck' && (
         <div className="space-y-4">
           <StrategyGeneratorPanel
             open={strategyOpen}
             onToggleOpen={() => setStrategyOpen((v) => !v)}
             blueprint={blueprint}
+            allCards={allCards}
+            byCardNo={byCardNo}
+            activeDeckMainDeck={activeDeck.mainDeck}
+            banList={banList}
             packages={packages}
             topTraits={topTraits}
             feasibility={feasibility}
+            candidateSlot={
+              <CandidateDeckPicker
+                result={preview.generationResult}
+                currentDeckMain={activeDeck.mainDeck}
+                byCardNo={byCardNo}
+                previewCandidateId={preview.previewCandidate?.id ?? null}
+                showFormula={showFormula}
+                isStale={preview.isStale}
+                onSelectCandidate={preview.handleSelectCandidate}
+                onToggleFormula={() => setShowFormula((v) => !v)}
+              />
+            }
             onUpdateBlueprint={updateBlueprint}
             onUpdateConstraints={updateConstraints}
-            onGenerate={handleGenerateFromStrategy}
+            onUpdateLockedSeeds={preview.handleUpdateLockedSeeds}
+            onInspectCard={(cardNo, printId) => onInspectCard(cardNo, printId)}
+            onGenerate={() => {
+              preview.handleGenerate();
+              setStrategyOpen(true);
+            }}
           />
 
           <DeckSummaryStrip
-            analysis={analysis}
+            analysis={displayedAnalysis}
             ignoreBanList={Boolean(blueprint.constraints.ignoreBanList)}
             hasRules={Boolean(rules)}
             healthFilter={healthFilter}
@@ -391,21 +393,23 @@ export function DeckWorkspace({
             }
             onClearHighlightStyle={() => setHighlightedStyle(null)}
             onToggleFormula={() => setShowFormula((v) => !v)}
-            onSelectStrategy={handleSelectStrategy}
-            onToggleBanList={() =>
-              updateConstraints({ ignoreBanList: !blueprint.constraints.ignoreBanList })
+            onSelectStrategy={preview.isPreviewing ? undefined : handleSelectStrategy}
+            onToggleBanList={
+              preview.isPreviewing
+                ? undefined
+                : () => updateConstraints({ ignoreBanList: !blueprint.constraints.ignoreBanList })
             }
             onOpenRules={() => setRulesOpen(true)}
           />
 
           <DeckCardViews
-            deck={activeDeck}
+            deck={displayedDeck}
             allCards={allCards}
             byPrintId={byPrintId}
             byCardNo={byCardNo}
             banList={banList}
             ignoreBanList={Boolean(blueprint.constraints.ignoreBanList)}
-            analysis={analysis}
+            analysis={displayedAnalysis}
             selectionRationale={selectionRationale}
             linkStatuses={linkStatuses}
             synergyFlawCount={synergyFlawCount}
@@ -413,43 +417,48 @@ export function DeckWorkspace({
             healthFilter={healthFilter}
             highlightedStyle={highlightedStyle}
             showFormula={showFormula}
+            readOnly={preview.isPreviewing}
+            lockedSeedQtyByNo={preview.lockedSeedQtyByNo}
+            onTogglePinSeed={preview.handleTogglePinSeed}
             onChangeDeckView={setDeckView}
             onClearHealthFilter={() => setHealthFilter('ALL')}
             onClearHighlightStyle={() => setHighlightedStyle(null)}
-            onAdjustDeckCard={adjustDeckCard}
-            onInspectCard={onInspectCard}
+            onAdjustDeckCard={preview.isPreviewing ? () => {} : adjustDeckCard}
+            onInspectCard={handleInspectDisplayedCard}
             onSearchCatalog={onSearchCatalog}
           />
 
           <DeckRadarStatsPanel
-            deckName={activeDeck.name}
-            analysis={analysis}
+            deckName={displayedDeck.name}
+            analysis={displayedAnalysis}
             selectedAxis={selectedAxis}
             showFormula={showFormula}
+            comparisonHexagon={comparisonHexagon}
+            comparisonLabel={`Current: ${activeDeck.name}`}
             onSelectAxis={setSelectedAxis}
-            onInspectCard={(cardNo) => onInspectCard(cardNo)}
+            onInspectCard={(cardNo) => handleInspectDisplayedCard(cardNo)}
           />
         </div>
       )}
 
       {subTab === 'matchups' && (
         <DeckMatchupsTab
-          activeDeck={activeDeck}
+          activeDeck={displayedDeck}
           decks={decks}
           allCards={allCards}
           byPrintId={byPrintId}
           byCardNo={byCardNo}
-          analysis={analysis}
+          analysis={displayedAnalysis}
         />
       )}
 
       {subTab === 'playbook' && (
         <DeckPlaybookTab
-          key={activeDeck.id}
-          analysis={analysis}
+          key={displayedDeck.id}
+          analysis={displayedAnalysis}
           deckPool50={deckPool50}
           deckUniqueCards={deckUniqueCards}
-          onInspectCard={onInspectCard}
+          onInspectCard={handleInspectDisplayedCard}
         />
       )}
 
@@ -458,7 +467,10 @@ export function DeckWorkspace({
           activeDeck={activeDeck}
           byPrintId={byPrintId}
           byCardNo={byCardNo}
-          onSaveDeck={onSaveDeck}
+          onSaveDeck={(updated) => {
+            preview.resetPreview();
+            onSaveDeck(updated);
+          }}
           onClose={() => setImportOpen(false)}
         />
       )}
