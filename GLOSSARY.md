@@ -5,8 +5,16 @@ Deck construction, tactical profiling, and matchup evaluation for the Gundam Car
 ## Language
 
 **Strategy Blueprint**:
-The player's deck-building preferences and restrictions—target colors, **Trait Focus**, **Build Deck Strategy**, **Generation Constraints**, and 6-axis Hexagon weights—used to score recommendations and generate a deck (while pacing and **Effect Styles** are system-computed).
+The player's deck-building preferences and restrictions—target colors, **Trait Focus**, **Build Deck Strategy**, **Generation Constraints**, optional **Locked Seed Cards**, and 6-axis Hexagon weights—used to score recommendations and generate **Candidate Decks** (while pacing and **Effect Styles** are system-computed).
 _Avoid_: Filter preset, generator config
+
+**Locked Seed Card**:
+A player-pinned Main Deck card with an exact copy count inside a **Strategy Blueprint** that deck generation must include verbatim and build around, auto-anchoring colors and validated fail-closed against **Pool Feasibility** and **Deck Legality**.
+_Avoid_: Must-include, pinned staple, forced slot
+
+**Candidate Deck**:
+One of up to three distinct, legal 50-card Main Decks generated around different core packages for a **Strategy Blueprint**, ranked deterministically for side-by-side comparison and non-destructive preview before applying or saving.
+_Avoid_: Draft deck, recommendation variant, generated preset
 
 **Build Deck Strategy**:
 The single primary tactical identity chosen by the player to guide how a generated deck wins (one of Rush / Aggro, Midrange / Value, Control / Attrition, Ramp / Big Unit, Link / Synergy Combo, Burn / Ping, or Trash / Sacrifice).
@@ -25,7 +33,7 @@ A hard rule limiting which cards are eligible for recommendations and deck gener
 _Avoid_: Soft preference, recommendation weight
 
 **Pool Feasibility**:
-Whether the eligible card pool remaining after applying all Generation Constraints can legally form a 50-card Main Deck under the configured copy limit.
+Whether the eligible card pool remaining after applying all **Generation Constraints** and **Locked Seed Cards** can legally form a 50-card Main Deck under the configured copy limit and **Deck Legality** rules.
 _Avoid_: Deck legality
 
 **Deck Legality**:
