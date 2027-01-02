@@ -110,3 +110,35 @@ export interface DeckSelectionRationale {
   effectStyles: EffectStyleTag[];
   items: CardSelectionRationale[];
 }
+
+export type CorePackageKind =
+  | 'LINK_CLUSTER'
+  | 'TRAIT_CLUSTER'
+  | 'MECHANICAL_ENGINE'
+  | 'SEED_ANCHORED';
+
+export interface CandidateRankingPillarScore {
+  ruleId: string;
+  label: string;
+  summary: string;
+  weight: number;
+  score: number;
+  ratio: number;
+  detail: string;
+}
+
+export interface CandidateDeckResult {
+  rank: 1 | 2 | 3;
+  id: string;
+  packageLabel: string;
+  packageKind: CorePackageKind;
+  colors: import('./gundam').CardColor[];
+  mainDeck: import('./gundam').DeckEntry[];
+  resourceDeck: import('./gundam').DeckEntry[];
+  overallScore: number;
+  rankingBreakdown: CandidateRankingPillarScore[];
+  analysis: import('./gundam').DeckAnalysis;
+  aceCardNos: string[];
+  orphanPilotCount: number;
+  deadPrimaryCount: number;
+}

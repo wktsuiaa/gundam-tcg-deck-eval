@@ -771,11 +771,14 @@ describe('ADR-0008 Declarative Effect Style, Composite Effect Prerequisite, Hype
 
     const rougeShaky = evaluateCardPrerequisitesInDeck(strikeRouge, [{ card: whiteBlocker, qty: 3 }], 50);
     expect(rougeShaky.worstStatus).toBe('SHAKY');
-    expect(rougeShaky.items[0].hitPct).toBe(46);
+    expect(rougeShaky.items[0].baseWindow).toBe(8);
+    expect(rougeShaky.items[0].effectiveWindow).toBe(8);
+    expect(rougeShaky.items[0].playTurn).toBe(3);
+    expect(rougeShaky.items[0].hitPct).toBe(41);
 
     const rougeReliable = evaluateCardPrerequisitesInDeck(strikeRouge, [{ card: whiteBlocker, qty: 4 }], 50);
     expect(rougeReliable.worstStatus).toBe('RELIABLE');
-    expect(rougeReliable.items[0].hitPct).toBe(56);
+    expect(rougeReliable.items[0].hitPct).toBe(51);
 
     // Hard mechanical engine check: GD03-062 GX-Bit requires DEPLOY_FROM_TRASH
     const gxBit = hydrate('GD03-062');
@@ -895,5 +898,195 @@ describe('ADR-0008 Declarative Effect Style, Composite Effect Prerequisite, Hype
     // Tier 1 composite teammate filter edge: GD01-045 Duel Gundam <- ST09-006 (Lv.4 ZAFT Unit)
     const duelComposite = evaluateCardPairSynergy(hydrate('ST09-006'), hydrate('GD01-045'));
     expect(duelComposite.some((e) => e.tier === 1 && e.kind === 'COMPOSITE_PREREQ')).toBe(true);
+  });
+
+  it('scales non-DECK prerequisite windows by owner Lv. (Turns 3-7) with bounded Draw/Filter/Search boost and hard guardrails (ADR-0009)', () => {
+    const overflowing = hydrate('GD01-118'); // Lv.2 White Command: Draw 2, discard 1
+    const airframe = hydrate('GD05-111'); // Lv.1 Red Command: Discard 1; if you do, draw 2
+    const pathToVictory = hydrate('GD01-109'); // Lv.2 Green Command: LOOK_TOP 5 (Operation Meteor)/(G Team)
+    const whiteBlocker = hydrate('ST01-009'); // White UNIT with <Blocker>
+    const strikeRouge = hydrate('GD01-069'); // Lv.3 Unit -> Turn 3 baseWindow 8
+
+    // 1. Lv. 3 owner (Turn 3 = 8 base) + 4x GD01-118 (+2 boost -> 10 effective) flips 3 matches from Shaky (42%) to Reliable (50%+)
+    const lv3WithOverflowing = evaluateCardPrerequisitesInDeck(
+      strikeRouge,
+      [
+        { card: whiteBlocker, qty: 3 },
+        { card: overflowing, qty: 4 },
+      ],
+      50
+    );
+    expect(lv3WithOverflowing.items[0].playTurn).toBe(3);
+    expect(lv3WithOverflowing.items[0].baseWindow).toBe(8);
+    expect(lv3WithOverflowing.items[0].drawSearchBoost).toBe(2);
+    expect(lv3WithOverflowing.items[0].effectiveWindow).toBe(10);
+    expect(lv3WithOverflowing.items[0].drawWindow).toBe(10);
+    expect(lv3WithOverflowing.items[0].status).toBe('RELIABLE');
+
+    // 2. Combining 4x GD01-118 (2) + 4x GD05-111 (2) + extra draw caps boost strictly at +4
+    const lv3Capped = evaluateCardPrerequisitesInDeck(
+      strikeRouge,
+      [
+        { card: whiteBlocker, qty: 3 },
+        { card: overflowing, qty: 4 },
+        { card: airframe, qty: 4 },
+        { card: hydrate('GD01-100'), qty: 4 }, // Lv.3 Draw 2
+      ],
+      50
+    );
+    expect(lv3Capped.items[0].drawSearchBoost).toBe(4);
+    expect(lv3Capped.items[0].effectiveWindow).toBe(12);
+
+    // 3. Lv. 6 boss scales to Turn 6 (baseWindow = 11); Lv. 8+ clamps to Turn 7 (baseWindow = 12)
+    const lv6Boss: GundamCardPrint = {
+      ...strikeRouge,
+      cardNo: 'TST-LV6',
+      printId: 'TST-LV6',
+      lv: 6,
+    };
+    const lv6Eval = evaluateCardPrerequisitesInDeck(
+      lv6Boss,
+      [
+        { card: whiteBlocker, qty: 3 },
+        { card: overflowing, qty: 4 },
+      ],
+      50
+    );
+    expect(lv6Eval.items[0].playTurn).toBe(6);
+    expect(lv6Eval.items[0].baseWindow).toBe(11);
+    expect(lv6Eval.items[0].drawSearchBoost).toBe(2);
+    expect(lv6Eval.items[0].effectiveWindow).toBe(13);
+
+    const lv8Boss: GundamCardPrint = {
+      ...strikeRouge,
+      cardNo: 'TST-LV8',
+      printId: 'TST-LV8',
+      lv: 8,
+    };
+    const lv8Eval = evaluateCardPrerequisitesInDeck(lv8Boss, [{ card: whiteBlocker, qty: 3 }], 50);
+    expect(lv8Eval.items[0].playTurn).toBe(7);
+    expect(lv8Eval.items[0].baseWindow).toBe(12);
+    expect(lv8Eval.items[0].drawSearchBoost).toBe(0);
+    expect(lv8Eval.items[0].effectiveWindow).toBe(12);
+
+    // 4. Higher-Lv draw cards (lv > playTurn) and Burst-only draw cards do NOT boost earlier playTurn
+    const lv5DrawUnit: GundamCardPrint = {
+      ...overflowing,
+      cardNo: 'TST-LV5-DRAW',
+      printId: 'TST-LV5-DRAW',
+      lv: 5,
+    };
+    const burstOnlyDraw: GundamCardPrint = {
+      ...overflowing,
+      cardNo: 'TST-BURST-DRAW',
+      printId: 'TST-BURST-DRAW',
+      lv: 1,
+      effect: '【Burst】Draw 2.',
+      compiledEffect: compileCardEffect({
+        cardNo: 'TST-BURST-DRAW',
+        printId: 'TST-BURST-DRAW',
+        name: 'Burst Only Draw',
+        type: 'COMMAND',
+        color: 'White',
+        ap: null,
+        effect: '【Burst】Draw 2.',
+      }),
+    };
+    const lv3NoLateOrBurst = evaluateCardPrerequisitesInDeck(
+      strikeRouge,
+      [
+        { card: whiteBlocker, qty: 3 },
+        { card: lv5DrawUnit, qty: 4 },
+        { card: burstOnlyDraw, qty: 4 },
+      ],
+      50
+    );
+    expect(lv3NoLateOrBurst.items[0].drawSearchBoost).toBe(0);
+    expect(lv3NoLateOrBurst.items[0].effectiveWindow).toBe(8);
+
+    // 5. Target-matching LOOK_TOP Deck Search boosts matching prereqs, NOT unrelated prereqs; Dead-gated draw adds 0
+    const deadGatedDraw: GundamCardPrint = {
+      ...overflowing,
+      cardNo: 'TST-DEAD-DRAW',
+      printId: 'TST-DEAD-DRAW',
+      lv: 2,
+      effect: '【Main】Draw 2.',
+      compiledEffect: {
+        ...overflowing.compiledEffect!,
+        prerequisites: [
+          {
+            kind: 'TEAMMATE_FILTER',
+            filter: { traits: ['NonexistentTrait'], zone: 'BATTLE_AREA' },
+            drawWindow: 9,
+            minHits: 1,
+            primaryClause: true,
+          },
+        ],
+      },
+    };
+    const withDeadDraw = evaluateCardPrerequisitesInDeck(
+      strikeRouge,
+      [
+        { card: whiteBlocker, qty: 3 },
+        { card: deadGatedDraw, qty: 4 },
+      ],
+      50
+    );
+    expect(withDeadDraw.items[0].drawSearchBoost).toBe(0);
+
+    const deathscythe = hydrate('GD01-025'); // Requires (Operation Meteor) PILOT
+    const duoPilot = hydrate('GD01-090'); // (Operation Meteor) PILOT
+    const deathscythePrereq = deathscythe.compiledEffect!.prerequisites[0];
+    const meteorWithSearch = evaluatePrerequisiteOdds(
+      deathscythe,
+      deathscythePrereq,
+      [
+        { card: duoPilot, qty: 2 },
+        { card: pathToVictory, qty: 2 }, // LOOK_TOP 5 matching (Operation Meteor) Pilot -> 2 * 5 * 0.25 = 2.5 -> round 3
+      ],
+      50
+    );
+    expect(meteorWithSearch.drawSearchBoost).toBe(3);
+
+    const unrelatedSearch = evaluateCardPrerequisitesInDeck(
+      strikeRouge,
+      [
+        { card: whiteBlocker, qty: 3 }, // not Operation Meteor / G Team
+        { card: pathToVictory, qty: 4 },
+      ],
+      50
+    );
+    expect(unrelatedSearch.items[0].drawSearchBoost).toBe(0);
+
+    // 6. Hard guardrails: blind DECK LOOK_TOP stays strictly at N, and 0 matches stays Dead (0%) even with +4 draw
+    const duel = hydrate('GD01-045');
+    const zaftLowLv = hydrate('ST09-006');
+    const duelWithDraws = evaluatePrerequisiteOdds(
+      duel,
+      duel.compiledEffect!.prerequisites[0],
+      [
+        { card: zaftLowLv, qty: 8 },
+        { card: overflowing, qty: 4 },
+        { card: airframe, qty: 4 },
+      ],
+      50
+    );
+    expect(duelWithDraws.playTurn).toBeNull();
+    expect(duelWithDraws.baseWindow).toBe(3);
+    expect(duelWithDraws.drawSearchBoost).toBe(0);
+    expect(duelWithDraws.effectiveWindow).toBe(3);
+    expect(duelWithDraws.drawWindow).toBe(3);
+    expect(duelWithDraws.hitPct).toBe(41);
+
+    const zeroMatchWithDraws = evaluateCardPrerequisitesInDeck(
+      strikeRouge,
+      [
+        { card: overflowing, qty: 4 },
+        { card: airframe, qty: 4 },
+      ],
+      50
+    );
+    expect(zeroMatchWithDraws.items[0].status).toBe('DEAD');
+    expect(zeroMatchWithDraws.items[0].hitPct).toBe(0);
   });
 });

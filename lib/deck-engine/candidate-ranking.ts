@@ -15,7 +15,12 @@ import {
   type SynergyNodeKey,
 } from '@/lib/effect-parser';
 import { OFFICIAL_BAN_LIST, findBannedPairConflicts, getEffectiveMaxCopies } from './banlist';
-import { collectLoweredSteps, scoreSingleCardSignals } from './card-signals';
+import {
+  evaluateCardPrerequisites,
+  getActiveEffectStyles,
+  type UnmetPrereqCheck,
+} from './candidate-prerequisites';
+import { collectLoweredSteps, evaluateCardAxisSignals, scoreSingleCardSignals } from './card-signals';
 import { filterPoolByConstraints } from './constraints';
 import { EMPTY_SYNERGY, clamp } from './shared';
 import {
@@ -25,71 +30,118 @@ import {
   normalizeTraitFocus,
 } from './strategy-meta';
 
-export { matchesEffectPrerequisite };
+export { matchesEffectPrerequisite, evaluateCardPrerequisites, getActiveEffectStyles };
+export type { UnmetPrereqCheck };
 
-export interface UnmetPrereqCheck {
-  unmetPrimary: boolean;
-  penalty: number;
-  reasons: string[];
+export interface StaticCardMetrics {
+  sig: ReturnType<typeof scoreSingleCardSignals>;
+  unconditionalPoints: HexagonAxes;
+  lockedPoints: HexagonAxes;
+  refTrait?: string;
 }
 
-export function evaluateCardPrerequisites(
-  card: GundamCardPrint,
-  currentEntries: DeckEntry[],
-  currentCardObjs: { card: GundamCardPrint; qty: number }[],
+export interface CachedCardMetrics extends StaticCardMetrics {
+  poolLinkCount: number;
+  maxPoolTraitFreq: number;
+}
+
+export interface PoolRankingCache {
+  allByCardNo: Map<string, GundamCardPrint>;
+  metricsByNo: Map<string, CachedCardMetrics>;
+}
+
+/** Precomputes static per-card metrics for a pool so iterative live-deck assembly runs in O(pool) per pick. */
+export function buildPoolRankingCache(
+  allCards: GundamCardPrint[],
   pool: GundamCardPrint[],
-  focusPool: GundamCardPrint[]
-): UnmetPrereqCheck {
-  const prereqs = card.compiledEffect?.prerequisites ?? [];
-  if (prereqs.length === 0) return { unmetPrimary: false, penalty: 0, reasons: [] };
-
-  let unmetPrimary = false;
-  let penalty = 0;
-  const reasons: string[] = [];
-  const hasDeckContext = currentEntries.length > 0;
-
-  for (const prereq of prereqs) {
-    const label = formatPrerequisiteLabel(prereq);
-    if (hasDeckContext) {
-      const odds = evaluatePrerequisiteOdds(card, prereq, currentCardObjs, 50);
-      if (odds.status === 'DEAD') {
-        if (prereq.primaryClause) unmetPrimary = true;
-        penalty += prereq.primaryClause ? 70 : 30;
-        reasons.push(`${label} (${odds.displayText})`);
-      } else if (odds.status === 'SHAKY') {
-        if (prereq.primaryClause) unmetPrimary = true;
-        penalty += Math.round((prereq.primaryClause ? 70 : 30) * (1 - odds.reliabilityFactor));
-        reasons.push(`${label} (${odds.displayText})`);
-      }
-    } else if (
-      focusPool.length > 0 &&
-      prereq.kind === 'TEAMMATE_FILTER' &&
-      Boolean(prereq.filter?.traits?.length || prereq.anyOf?.some((s) => s.traits?.length))
-    ) {
-      // shortcut: blank-deck check infers trait availability from focusPool rather than brute-forcing sub-archetype shares; upgrade to full archetype graph if multi-subtrait pools proliferate
-      const met = focusPool.some((c) => c.cardNo !== card.cardNo && matchesEffectPrerequisite(c, prereq, card));
-      if (!met) {
-        if (prereq.primaryClause) unmetPrimary = true;
-        penalty += prereq.primaryClause ? 70 : 30;
-        reasons.push(label);
-      }
-    } else {
-      const poolMatches = pool.filter((c) => c.cardNo !== card.cardNo && matchesEffectPrerequisite(c, prereq, card)).length;
-      const met = poolMatches >= (prereq.minHits >= 2 ? 2 : 1);
-      if (!met) {
-        if (prereq.primaryClause) unmetPrimary = true;
-        penalty += prereq.primaryClause ? 70 : 30;
-        reasons.push(label);
-      }
+  existingAllByCardNo?: Map<string, GundamCardPrint>,
+  sharedStaticMetrics?: Map<string, StaticCardMetrics>
+): PoolRankingCache {
+  const allByCardNo = existingAllByCardNo ?? new Map<string, GundamCardPrint>();
+  if (!existingAllByCardNo) {
+    for (const c of allCards) {
+      const prev = allByCardNo.get(c.cardNo);
+      if (!prev || (prev.isParallel && !c.isParallel)) allByCardNo.set(c.cardNo, c);
     }
   }
 
-  return { unmetPrimary, penalty, reasons };
+  const poolTraitFreq = new Map<string, number>();
+  const poolUnits: GundamCardPrint[] = [];
+  const poolPilots: GundamCardPrint[] = [];
+  for (const c of pool) {
+    for (const tr of c.traits) {
+      poolTraitFreq.set(tr.toLowerCase(), (poolTraitFreq.get(tr.toLowerCase()) ?? 0) + 1);
+    }
+    if (c.type === 'UNIT') poolUnits.push(c);
+    if (c.type === 'PILOT' || isCommandPilot(c)) poolPilots.push(c);
+  }
+
+  const metricsByNo = new Map<string, CachedCardMetrics>();
+  for (const card of pool) {
+    let base = sharedStaticMetrics?.get(card.cardNo);
+    if (!base) {
+      const sig = scoreSingleCardSignals(card);
+      const fullEval = evaluateCardAxisSignals(card, 1);
+      const unitTraitPrereq =
+        card.compiledEffect?.prerequisites.find(
+          (p) =>
+            p.kind === 'TEAMMATE_FILTER' &&
+            Boolean(p.filter?.traits?.[0]) &&
+            (!p.filter?.cardType || p.filter.cardType === 'UNIT')
+        ) ?? null;
+      const stepTrait = collectLoweredSteps(card)
+        .steps.map((x) => ('target' in x.step ? x.step.target?.trait ?? x.step.target?.traits?.[0] : undefined))
+        .find(Boolean);
+      const refTrait =
+        (unitTraitPrereq?.kind === 'TEAMMATE_FILTER' ? unitTraitPrereq.filter?.traits?.[0] : undefined) ?? stepTrait;
+      base = {
+        sig,
+        unconditionalPoints: fullEval.unconditionalPoints,
+        lockedPoints: fullEval.lockedPoints,
+        refTrait,
+      };
+      sharedStaticMetrics?.set(card.cardNo, base);
+    }
+
+    let poolLinkCount = 0;
+    if (card.type === 'PILOT' || isCommandPilot(card)) {
+      poolLinkCount = poolUnits.filter((u) => doesPilotLinkUnit(card, u)).length;
+    } else if (card.type === 'UNIT' && card.link) {
+      poolLinkCount = poolPilots.filter((p) => doesPilotLinkUnit(p, card)).length;
+    }
+
+    const maxPoolTraitFreq =
+      card.traits.length > 0
+        ? Math.max(...card.traits.map((t) => poolTraitFreq.get(t.toLowerCase()) ?? 0))
+        : 0;
+
+    metricsByNo.set(card.cardNo, {
+      ...base,
+      poolLinkCount,
+      maxPoolTraitFreq,
+    });
+  }
+
+  return { allByCardNo, metricsByNo };
+}
+
+export interface RankCandidatesOptions {
+  preFilteredPool?: GundamCardPrint[];
+  cache?: PoolRankingCache;
+  packageFocusTraits?: readonly string[];
+  lockedCardNos?: ReadonlySet<string>;
+  softAvoidCardNos?: ReadonlySet<string>;
 }
 
 export interface RankedInternal extends DeckRecommendation {
   unmetPrimary: boolean;
+  hasDeadPrimary: boolean;
+  hasDeadSecondary: boolean;
+  isFullyActive: boolean;
+  isOrphanPilot: boolean;
   enablesUnitPrereq: boolean;
+  enablesDeadOrShakyPrereq: boolean;
+  linksWithDeckUnit: boolean;
 }
 
 export function rankCandidatesForStrategy(
@@ -97,15 +149,13 @@ export function rankCandidatesForStrategy(
   blueprint: StrategyBlueprint,
   currentEntries: DeckEntry[],
   limit = 24,
-  banList: BanListRules = OFFICIAL_BAN_LIST
+  banList: BanListRules = OFFICIAL_BAN_LIST,
+  options: RankCandidatesOptions = {}
 ): RankedInternal[] {
-  const pool = filterPoolByConstraints(allCards, blueprint, banList);
+  const pool = options.preFilteredPool ?? filterPoolByConstraints(allCards, blueprint, banList);
+  const cache = options.cache ?? buildPoolRankingCache(allCards, pool);
+  const { allByCardNo, metricsByNo } = cache;
   const uniqueByNo = new Map(pool.map((c) => [c.cardNo, c]));
-  const allByCardNo = new Map<string, GundamCardPrint>();
-  for (const c of allCards) {
-    const prev = allByCardNo.get(c.cardNo);
-    if (!prev || (prev.isParallel && !c.isParallel)) allByCardNo.set(c.cardNo, c);
-  }
 
   const maxCopies = blueprint.constraints?.maxCopiesPerCard ?? 4;
   const ignoreBanList = Boolean(blueprint.constraints?.ignoreBanList);
@@ -128,19 +178,11 @@ export function rankCandidatesForStrategy(
   }
   const selectedCardNos = new Set(currentCounts.keys());
 
-  const poolTraitFreq = new Map<string, number>();
-  for (const c of pool) {
-    for (const tr of c.traits) {
-      poolTraitFreq.set(tr.toLowerCase(), (poolTraitFreq.get(tr.toLowerCase()) ?? 0) + 1);
-    }
-  }
-
   const currentUnits = currentCards.filter((c) => c.type === 'UNIT');
   const currentPilots = currentCards.filter((c) => c.type === 'PILOT' || isCommandPilot(c));
-  const poolUnits = pool.filter((c) => c.type === 'UNIT');
-  const poolPilots = pool.filter((c) => c.type === 'PILOT' || isCommandPilot(c));
 
   const focuses = normalizeTraitFocus(blueprint.traitFocus as unknown as string | string[]);
+  const packageTraitsLower = (options.packageFocusTraits ?? []).map((t) => t.toLowerCase());
   const focusPool =
     focuses.length > 0
       ? pool.filter((c) => c.traits.some((tr) => focuses.some((f) => tr.toLowerCase().includes(f.toLowerCase()))))
@@ -148,14 +190,16 @@ export function rankCandidatesForStrategy(
 
   const deckEnablers = new Map<SynergyNodeKey, GundamCardPrint>();
   const deckPayoffs = new Map<SynergyNodeKey, GundamCardPrint>();
-  const neededDeckPrereqs: { card: GundamCardPrint; prereq: EffectPrerequisite }[] = [];
+  const neededDeckPrereqs: { card: GundamCardPrint; prereq: EffectPrerequisite; isDead: boolean }[] = [];
   for (const { card: c } of currentCardObjs) {
     const prof = c.compiledEffect?.synergy ?? EMPTY_SYNERGY;
     for (const k of prof.enables) if (!deckEnablers.has(k)) deckEnablers.set(k, c);
     for (const k of prof.requires) if (!deckPayoffs.has(k)) deckPayoffs.set(k, c);
     for (const p of c.compiledEffect?.prerequisites ?? []) {
       const odds = evaluatePrerequisiteOdds(c, p, currentCardObjs, 50);
-      if (odds.status !== 'RELIABLE') neededDeckPrereqs.push({ card: c, prereq: p });
+      if (odds.status !== 'RELIABLE') {
+        neededDeckPrereqs.push({ card: c, prereq: p, isDead: odds.status === 'DEAD' });
+      }
     }
   }
 
@@ -183,20 +227,24 @@ export function rankCandidatesForStrategy(
   const scored: RankedInternal[] = [];
 
   for (const card of pool) {
+    if (options.lockedCardNos?.has(card.cardNo)) continue;
     const effectiveMax = getEffectiveMaxCopies(card, maxCopies, banList, ignoreBanList);
     if ((currentCounts.get(card.cardNo) ?? 0) >= effectiveMax) continue;
     if (!ignoreBanList && findBannedPairConflicts(card, selectedCardNos, allByCardNo, banList).length > 0) {
       continue;
     }
 
-    const sig = scoreSingleCardSignals(card);
+    const prereqCheck = evaluateCardPrerequisites(card, currentEntries, currentCardObjs, pool, focusPool);
+    const cached = metricsByNo.get(card.cardNo)!;
+    const sig = cached.sig;
+    const rel = prereqCheck.reliability;
     const axisContribs: { axis: keyof HexagonAxes; val: number }[] = [
-      { axis: 'earlySpeed', val: sig.earlySpeed * target.earlySpeed },
-      { axis: 'firepower', val: sig.firepower * target.firepower },
-      { axis: 'defense', val: sig.defense * target.defense },
-      { axis: 'flow', val: sig.flow * target.flow },
-      { axis: 'synergy', val: sig.synergy * target.synergy },
-      { axis: 'control', val: sig.control * target.control },
+      { axis: 'earlySpeed', val: clamp((cached.unconditionalPoints.earlySpeed + cached.lockedPoints.earlySpeed * rel) * 18) * target.earlySpeed },
+      { axis: 'firepower', val: clamp((cached.unconditionalPoints.firepower + cached.lockedPoints.firepower * rel) * 18) * target.firepower },
+      { axis: 'defense', val: clamp((cached.unconditionalPoints.defense + cached.lockedPoints.defense * rel) * 18) * target.defense },
+      { axis: 'flow', val: clamp((cached.unconditionalPoints.flow + cached.lockedPoints.flow * rel) * 18) * target.flow },
+      { axis: 'synergy', val: clamp((cached.unconditionalPoints.synergy + cached.lockedPoints.synergy * rel) * 18) * target.synergy },
+      { axis: 'control', val: clamp((cached.unconditionalPoints.control + cached.lockedPoints.control * rel) * 18) * target.control },
     ];
     axisContribs.sort((a, b) => b.val - a.val);
     const primaryAxis = axisContribs[0].axis;
@@ -205,30 +253,49 @@ export function rankCandidatesForStrategy(
     let coherenceScore = 0;
     const reasons: string[] = [];
 
-    // 1. Unified Build Deck Strategy card fit rules
+    // 1. Unified Build Deck Strategy card fit rules (scaled by live reliability for working-half cards)
+    const activeStyles = getActiveEffectStyles(card, prereqCheck, sig.effectStyles);
+    const activeStyleSet = new Set(activeStyles);
+    const effectiveSig =
+      prereqCheck.deadPrereqs.length > 0
+        ? {
+            ...sig,
+            effectStyles: activeStyles,
+            hasDraw: activeStyleSet.has('Card Draw'),
+            hasSearch: activeStyleSet.has('Deck Search'),
+            hasRamp: activeStyleSet.has('Ramp & Cost'),
+            hasRest: activeStyleSet.has('Rest & Disrupt'),
+            hasRemoval:
+              activeStyleSet.has('Enemy Destroy') ||
+              activeStyleSet.has('Bounce & Deck') ||
+              activeStyleSet.has('AP Shrink'),
+            hasPing: activeStyleSet.has('Direct Damage'),
+          }
+        : sig;
+
     for (const styleTag of selectedStyles) {
       const meta = getStrategyMeta(styleTag);
       for (const rule of meta.cardFitRules) {
-        if (rule.predicate(card, sig)) {
+        if (rule.predicate(card, effectiveSig)) {
           fit += rule.bonus;
           reasons.push(rule.label);
         }
       }
     }
 
-    // 2. Favored Effect Styles derived from selected strategy + Trash Fuel setup bonus
+    // 2. Favored Effect Styles: 0 strategy credit for dead secondary Effect Styles (ADR-0009)
     const candSynergy = card.compiledEffect?.synergy ?? EMPTY_SYNERGY;
-    const matchedEffectStyles = sig.effectStyles.filter((es) => strategyFavoredSet.has(es));
+    const matchedEffectStyles = activeStyles.filter((es) => strategyFavoredSet.has(es));
     if (matchedEffectStyles.length > 0) {
       fit += matchedEffectStyles.length * 8;
       reasons.push(`Fits ${primaryStrategy}: ${matchedEffectStyles.join(', ')}`);
     }
-    if (wantsTrashFuel && candSynergy.enables.includes('TRASH_COUNT_FUEL')) {
+    if (wantsTrashFuel && !prereqCheck.hasDeadPrimary && candSynergy.enables.includes('TRASH_COUNT_FUEL')) {
       fit += 18;
       reasons.push('Feeds Trash Payoff and self-mill setup');
     }
 
-    // 3. Trait + Linkage Coherence Counting (Series intentionally excluded)
+    // 3. Trait + Package + Linkage Coherence Counting (Series intentionally excluded)
     if (focuses.length > 0) {
       const matchedFocuses = focuses.filter((focus) =>
         card.traits.some((tr) => tr.toLowerCase().includes(focus.toLowerCase()))
@@ -236,6 +303,12 @@ export function rankCandidatesForStrategy(
       if (matchedFocuses.length > 0) {
         coherenceScore += card.type === 'COMMAND' ? 32 : 56;
         reasons.push(`Trait coherence: (${matchedFocuses.join(', ')})`);
+      }
+    }
+    if (packageTraitsLower.length > 0) {
+      const matchesPackageTrait = card.traits.some((tr) => packageTraitsLower.includes(tr.toLowerCase()));
+      if (matchesPackageTrait) {
+        coherenceScore += 18;
       }
     }
 
@@ -251,48 +324,48 @@ export function rankCandidatesForStrategy(
     if (sharedTraitHits > 0) {
       coherenceScore += Math.min(28, sharedTraitHits * 4);
       reasons.push(`Shares (${bestSharedTrait}) trait with ${sharedTraitHits} card(s) in deck`);
-    } else if (card.traits.length > 0) {
-      const maxPoolTrait = Math.max(...card.traits.map((t) => poolTraitFreq.get(t.toLowerCase()) ?? 0));
-      if (maxPoolTrait >= 6) {
-        coherenceScore += 10;
-      }
+    } else if (cached.maxPoolTraitFreq >= 6) {
+      coherenceScore += 10;
     }
 
-    const unitTraitPrereq =
-      card.compiledEffect?.prerequisites.find(
-        (p) =>
-          p.kind === 'TEAMMATE_FILTER' &&
-          Boolean(p.filter?.traits?.[0]) &&
-          (!p.filter?.cardType || p.filter.cardType === 'UNIT')
-      ) ?? null;
-    const stepTrait = collectLoweredSteps(card)
-      .steps.map((x) => ('target' in x.step ? x.step.target?.trait ?? x.step.target?.traits?.[0] : undefined))
-      .find(Boolean);
-    const refTrait =
-      (unitTraitPrereq?.kind === 'TEAMMATE_FILTER' ? unitTraitPrereq.filter?.traits?.[0] : undefined) ?? stepTrait;
-    if (refTrait && (deckTraitFreq.get(refTrait.toLowerCase()) ?? 0) >= 2) {
+    if (cached.refTrait && (deckTraitFreq.get(cached.refTrait.toLowerCase()) ?? 0) >= 2) {
       coherenceScore += 20;
-      reasons.push(`Buffs/searches (${refTrait}) formation`);
+      reasons.push(`Buffs/searches (${cached.refTrait}) formation`);
     }
 
+    let linksWithDeckUnit = false;
+    let isOrphanPilot = false;
+    let linkActiveInDeck = true;
     if (card.type === 'PILOT' || isCommandPilot(card)) {
       const deckLinks = currentUnits.filter((u) => doesPilotLinkUnit(card, u)).length;
-      const poolLinks = poolUnits.filter((u) => doesPilotLinkUnit(card, u)).length;
+      const poolLinks = cached.poolLinkCount;
+      linksWithDeckUnit = deckLinks > 0;
+      isOrphanPilot = card.type === 'PILOT' && currentUnits.length > 0 && deckLinks === 0;
       if (deckLinks > 0) {
         coherenceScore += 36 + Math.min(18, deckLinks * 6);
         reasons.push(`Links with ${deckLinks} Unit(s) in deck`);
-      } else if (poolLinks > 0) {
+      } else if (poolLinks > 0 && card.type !== 'PILOT') {
+        coherenceScore += 12;
+        reasons.push(`Links with ${poolLinks} Unit(s) in set pool`);
+      } else if (poolLinks > 0 && currentUnits.length === 0) {
         coherenceScore += 14;
         reasons.push(`Links with ${poolLinks} Unit(s) in set pool`);
       }
+      if (isOrphanPilot) {
+        fit -= 45;
+        linkActiveInDeck = false;
+      }
     } else if (card.type === 'UNIT' && card.link) {
       const deckLinks = currentPilots.filter((p) => doesPilotLinkUnit(p, card)).length;
-      const poolLinks = poolPilots.filter((p) => doesPilotLinkUnit(p, card)).length;
+      const poolLinks = cached.poolLinkCount;
       if (deckLinks > 0) {
         coherenceScore += 34;
         reasons.push(`Links with Pilot in deck (${card.link})`);
       } else if (poolLinks > 0) {
-        coherenceScore += 14;
+        coherenceScore += 10;
+        linkActiveInDeck = false;
+      } else {
+        linkActiveInDeck = false;
       }
     }
 
@@ -313,19 +386,29 @@ export function rankCandidatesForStrategy(
     }
 
     let enablesUnitPrereq = false;
+    let enablesDeadOrShakyPrereq = false;
     for (const need of neededDeckPrereqs) {
       if (need.card.cardNo !== card.cardNo && matchesEffectPrerequisite(card, need.prereq, need.card)) {
-        coherenceScore += need.prereq.primaryClause ? 30 : 14;
+        coherenceScore += need.prereq.primaryClause ? (need.isDead ? 40 : 30) : 14;
         enablesUnitPrereq = true;
+        enablesDeadOrShakyPrereq = true;
         reasons.push(`Enables ${need.card.name} (${formatPrerequisiteLabel(need.prereq)})`);
         break;
       }
     }
 
-    const prereqCheck = evaluateCardPrerequisites(card, currentEntries, currentCardObjs, pool, focusPool);
-    if (prereqCheck.penalty > 0) {
+    // 4. Full-Kit Activation Priority vs. Partially-Effective Cards (ADR-0009)
+    const hasPrereqs = (card.compiledEffect?.prerequisites.length ?? 0) > 0;
+    const isFullyActive = prereqCheck.penalty === 0 && linkActiveInDeck;
+    if (isFullyActive) {
+      fit += hasPrereqs ? 10 : 6;
+    } else if (prereqCheck.penalty > 0) {
       fit -= prereqCheck.penalty;
       reasons.unshift(...prereqCheck.reasons);
+    }
+
+    if (options.softAvoidCardNos?.has(card.cardNo)) {
+      fit -= 18;
     }
 
     const combinedFit = clamp(fit + coherenceScore * 0.65);
@@ -341,10 +424,21 @@ export function rankCandidatesForStrategy(
         reasons[0] ??
         `${AXIS_LABELS[primaryAxis]} specialist (${card.color} ${card.type}, Lv.${card.lv ?? '-'})`,
       unmetPrimary: prereqCheck.unmetPrimary,
+      hasDeadPrimary: prereqCheck.hasDeadPrimary,
+      hasDeadSecondary: prereqCheck.hasDeadSecondary,
+      isFullyActive,
+      isOrphanPilot,
       enablesUnitPrereq,
+      enablesDeadOrShakyPrereq,
+      linksWithDeckUnit,
     });
   }
 
-  scored.sort((a, b) => b.fitScore - a.fitScore || b.coherenceScore - a.coherenceScore);
+  scored.sort(
+    (a, b) =>
+      b.fitScore - a.fitScore ||
+      b.coherenceScore - a.coherenceScore ||
+      a.card.cardNo.localeCompare(b.card.cardNo)
+  );
   return scored.slice(0, limit);
 }

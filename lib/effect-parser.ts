@@ -69,8 +69,11 @@ export type {
 } from './effect-parser/prerequisites.ts';
 export {
   PREREQUISITE_ODDS_RULES,
+  MAX_DRAW_SEARCH_WINDOW_BOOST,
+  DRAW_SEARCH_DIG_WEIGHT,
   hypergeometricHitProbability,
   formatPrerequisiteOdds,
+  formatPrerequisiteWindow,
   evaluatePrerequisiteOdds,
   evaluateCardPrerequisitesInDeck,
 } from './effect-parser/prerequisite-odds.ts';
