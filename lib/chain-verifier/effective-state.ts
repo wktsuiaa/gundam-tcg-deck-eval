@@ -187,11 +187,30 @@ export function effectivePlayCost(card: GundamCardPrint, state: ChainMatchState,
   for (const ab of getCardAbilities(card).abilities) {
     if (ab.kind === 'CONTINUOUS_MODIFIER' && ab.layer === 3 && ab.modifier.type === 'COST_REDUCTION') {
       if (evaluateCondition(ab.condition, state, side)) {
-        cost -= ab.modifier.amount;
+        const mult = ab.modifier.perTarget ? evaluateScaleMetric(ab.modifier.perTarget, state, side) : 1;
+        cost -= ab.modifier.amount * mult;
       }
     }
   }
   return Math.max(0, cost);
+}
+
+export function effectivePlayLv(card: GundamCardPrint, state: ChainMatchState, side: ChainSide): number {
+  let lv = card.lv ?? 1;
+  for (const ab of getCardAbilities(card).abilities) {
+    if (
+      ab.kind === 'CONTINUOUS_MODIFIER' &&
+      ab.layer === 3 &&
+      ab.modifier.type === 'COST_REDUCTION' &&
+      ab.modifier.lvDelta !== undefined
+    ) {
+      if (evaluateCondition(ab.condition, state, side)) {
+        const mult = ab.modifier.perTarget ? evaluateScaleMetric(ab.modifier.perTarget, state, side) : 1;
+        lv -= ab.modifier.lvDelta * mult;
+      }
+    }
+  }
+  return Math.max(0, lv);
 }
 
 export function canAttackOnDeployTurn(
@@ -232,6 +251,27 @@ export function isFrozenByEnemyAura(
         cm.modifier.type === 'FREEZE_AURA' &&
         matchesTargetSelectorSimple(unit, cm.modifier.target, state, enemySide, eu)
     )
+  );
+}
+
+export function isSetActiveBlockedByEnemyAura(
+  unit: ChainUnitInstance,
+  state: ChainMatchState,
+  unitSide: ChainSide,
+  effectSourceSide: ChainSide
+): boolean {
+  const enemySide: ChainSide = unitSide === 'A' ? 'B' : 'A';
+  return state.players[enemySide].battleArea.some((eu) =>
+    getActiveContinuousModifiers(eu, state, enemySide).some((cm) => {
+      if (cm.layer !== 4 || cm.modifier.type !== 'PROHIBITION') return false;
+      const allRules = [cm.modifier.rule, ...(cm.modifier.additionalRules ?? [])];
+      if (!allRules.includes('CANT_SET_ACTIVE')) return false;
+      if (!matchesTargetSelectorSimple(unit, cm.modifier.target, state, enemySide, eu)) return false;
+      const srcOwner = cm.modifier.sourceFilter?.owner;
+      if (srcOwner === 'ENEMY' && effectSourceSide === enemySide) return false;
+      if (srcOwner === 'SELF' && effectSourceSide !== enemySide) return false;
+      return true;
+    })
   );
 }
 

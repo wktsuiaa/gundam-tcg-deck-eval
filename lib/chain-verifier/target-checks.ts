@@ -193,8 +193,11 @@ export function assertMandatoryTargetsHelper(
   cost: ActivationCost | undefined,
   findLegal: (sel: TargetSelector, s: ChainSide, self?: ChainUnitInstance, bindings?: Map<string, string[]>) => { side: ChainSide; unit: ChainUnitInstance }[]
 ): void {
-  if (cost?.restTarget && findLegal(cost.restTarget, side, selfUnit).length === 0) {
-    throw new ChainFailError('NO_LEGAL_TARGET', 'No legal target for restTarget activation cost.');
+  if (cost?.restTarget) {
+    const restCandidates = findLegal(cost.restTarget, side, selfUnit);
+    if (restCandidates.length < requiredTargetCount(cost.restTarget, restCandidates.length)) {
+      throw new ChainFailError('NO_LEGAL_TARGET', 'No legal target for restTarget activation cost.');
+    }
   }
   if (cost?.destroyTarget && findLegal(cost.destroyTarget, side, selfUnit).length === 0) {
     throw new ChainFailError('NO_LEGAL_TARGET', 'No legal target for destroyTarget activation cost.');
